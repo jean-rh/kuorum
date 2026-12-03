@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "cobro:prueba": "tsx scripts/cobro-prueba.ts"
+    "cobro:prueba": "tsx scripts/cobro-prueba.ts",
+    "webhook:simular": "tsx scripts/simular-webhook.ts"
   },
   "dependencies": {
     "next": "16.5.0",
