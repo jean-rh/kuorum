@@ -61,17 +61,16 @@ export async function POST(request: Request) {
 
   // Otros eventos (p. ej. de cuentas bancarias) no confirman pagos.
   if (!(TIPOS_PAGO as readonly string[]).includes(tipo.data.type)) {
-    console.info("[webhook pey] Evento ignorado", { tipo: tipo.data.type, webhookId: webhookId.data });
+    console.info(`[webhook pey] Evento ignorado: tipo=${tipo.data.type} webhookId=${webhookId.data}`);
     return new Response(null, { status: 200 });
   }
 
   const evento = eventoPago.safeParse(payload);
   if (!evento.success) {
     // 200: reintentar no lo va a arreglar. Solo nombres de campo, sin valores.
-    console.warn("[webhook pey] Pago con forma inesperada", {
-      webhookId: webhookId.data,
-      campos: evento.error.issues.map((i) => i.path.join(".")),
-    });
+    console.warn(
+      `[webhook pey] Pago con forma inesperada: webhookId=${webhookId.data} campos=${evento.error.issues.map((i) => i.path.join(".")).join(",")}`,
+    );
     return new Response(null, { status: 200 });
   }
 
@@ -86,27 +85,21 @@ export async function POST(request: Request) {
 
   if (error) {
     // 500: la transacción se deshizo (incluido el webhook-id) y pey reintenta.
-    console.error("[webhook pey] confirmar_pago falló", {
-      webhookId: webhookId.data,
-      numRef: e.numRef,
-      codigo: error.code,
-      mensaje: error.message,
-    });
+    console.error(
+      `[webhook pey] confirmar_pago falló: webhookId=${webhookId.data} numRef=${e.numRef} codigo=${error.code} mensaje=${error.message}`,
+    );
     return new Response(null, { status: 500 });
   }
 
-  // Sin datos personales: solo ids técnicos, numRef y montos.
-  const registro = {
-    resultado,
-    tipo: e.type,
-    webhookId: webhookId.data,
-    numRef: e.numRef,
-    montoCentavos: Math.round(e.amount * 100),
-  };
-  if (typeof resultado === "string" && RESULTADOS_AVISO.has(resultado)) {
-    console.warn("[webhook pey] Pago que requiere atención", registro);
+  // Sin datos personales: solo ids técnicos, numRef y montos. Todo en el texto
+  // del mensaje para que se lea igual en la terminal, en el archivo de log y en Vercel.
+  const registro = `resultado=${String(resultado)} tipo=${e.type} numRef=${e.numRef} montoCentavos=${Math.round(e.amount * 100)} webhookId=${webhookId.data}`;
+  if (resultado === "duplicado") {
+    console.info(`[webhook pey] Evento repetido, ignorado: ${registro}`);
+  } else if (typeof resultado === "string" && RESULTADOS_AVISO.has(resultado)) {
+    console.warn(`[webhook pey] Pago que requiere atención: ${registro}`);
   } else {
-    console.info("[webhook pey] Pago procesado", registro);
+    console.info(`[webhook pey] Pago procesado: ${registro}`);
   }
 
   return new Response(null, { status: 200 });
