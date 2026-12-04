@@ -41,7 +41,7 @@ type Fila = {
   status: "comprometido" | "apartado" | "confirmado" | "vencido" | "cancelado";
   expires_at: string | null;
   offer: { slug: string; name: string } | null;
-  members: { alias: string; phone: string; share_cents: number; charges: Cobro[] }[];
+  members: { alias: string; phone: string; share_cents: number; payment_status: string; charges: Cobro[] }[];
 };
 
 type Cobro = {
@@ -65,7 +65,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   await io();
   const { data, error } = await createAdminClient()
     .from("reservations")
-    .select("id, status, expires_at, offer:offers(slug, name), members(alias, phone, share_cents, charges(num_ref, method, status, qr_image, simulated, amount_cents, created_at))")
+    .select("id, status, expires_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges(num_ref, method, status, qr_image, simulated, amount_cents, created_at))")
     .eq("id", id.data)
     .maybeSingle<Fila>();
 
@@ -90,10 +90,24 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     data.status === "cancelado" ||
     (data.status === "apartado" && (!data.expires_at || new Date(data.expires_at).getTime() <= ahora));
   const pagado = data.status === "confirmado";
+  const porDevolver = integrante.payment_status === "reembolso_pendiente";
+  const enRevision = !pagado && integrante.charges.some((c) => c.status === "revisar");
 
   return (
     <>
-      {pagado ? (
+      {porDevolver ? (
+        <Estado
+          clase="bg-ambar text-tinta"
+          titulo="Recibimos tu pago, pero ya no había lugar"
+          texto="Tu pago llegó después de que venció tu apartado y los lugares ya se habían ocupado. El organizador te va a devolver tu dinero."
+        />
+      ) : enRevision ? (
+        <Estado
+          clase="bg-ambar text-tinta"
+          titulo="Estamos revisando tu pago"
+          texto="Recibimos un pago por un monto distinto al de tu lugar. El organizador lo va a revisar y te va a contactar."
+        />
+      ) : pagado ? (
         <Estado clase="bg-verde text-white" titulo="¡Pagado!" texto="Tu lugar está confirmado. Nos vemos ahí." />
       ) : vencido ? (
         <Estado
@@ -133,7 +147,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         </dl>
       </section>
 
-      {!pagado && !vencido ? (
+      {!pagado && !vencido && !porDevolver && !enRevision ? (
         <Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />
       ) : null}
 

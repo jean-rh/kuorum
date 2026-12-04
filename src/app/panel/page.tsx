@@ -65,6 +65,56 @@ async function cargarOfertas(supabase: ClienteSupabase, duenoId: string) {
   return { ofertas, error };
 }
 
+type PagoPorAtender = {
+  oferta: string;
+  alias: string;
+  celular4: string;
+  num_ref: string;
+  estado: "revisar" | "reembolso_pendiente";
+  esperado: number;
+  recibido: number | null;
+  pagado_en: string | null;
+};
+
+// Solo las ofertas del usuario de la sesión (la función filtra con auth.uid()).
+async function cargarPagosPorAtender(supabase: ClienteSupabase): Promise<PagoPorAtender[]> {
+  const { data, error } = await supabase.rpc("mis_pagos_por_atender");
+  if (error) console.error("[panel] No se pudieron leer los pagos por atender", error.code, error.message);
+  return (data as PagoPorAtender[] | null) ?? [];
+}
+
+function PagosPorAtender({ pagos }: { pagos: PagoPorAtender[] }) {
+  return (
+    <section className="mt-10">
+      <h2 className="font-titulo text-xl font-bold text-tinta">Pagos por atender</h2>
+      <p className="mt-1 text-sm text-tinta/60">Pagos que llegaron pero no se pudieron confirmar solos.</p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {pagos.map((p) => (
+          <li key={p.num_ref} className="rounded-2xl border border-ambar/40 bg-ambar/10 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-titulo text-base font-semibold text-tinta">{p.alias}</p>
+                <p className="truncate text-xs text-tinta/60">
+                  {p.oferta} · •• •••• {p.celular4}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-ambar/20 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                {p.estado === "reembolso_pendiente" ? "Reembolso pendiente" : "Revisar monto"}
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-tinta/70">
+              {p.estado === "reembolso_pendiente"
+                ? `Pagó ${formatearPesos(p.recibido ?? p.esperado)} cuando ya no había lugar. Hay que devolverle su dinero.`
+                : `Pagó ${formatearPesos(p.recibido ?? 0)} y se esperaban ${formatearPesos(p.esperado)}.`}
+            </p>
+            <p className="mt-1 text-xs text-tinta/50">Referencia CoDi: {p.num_ref}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // Lee la sesión (cookies): va dentro de Suspense. El proxy ya filtró, pero se
 // vuelve a verificar aquí porque el proxy es solo un filtro rápido.
 async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchParams">) {
@@ -76,7 +126,10 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
   const correo = typeof data.claims.email === "string" ? data.claims.email : "";
   const { creada } = await searchParams;
 
-  const { ofertas, error } = await cargarOfertas(supabase, duenoId);
+  const [{ ofertas, error }, pagos] = await Promise.all([
+    cargarOfertas(supabase, duenoId),
+    cargarPagosPorAtender(supabase),
+  ]);
 
   return (
     <section className="mt-10">
@@ -157,6 +210,8 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
           })}
         </ul>
       )}
+
+      {pagos.length ? <PagosPorAtender pagos={pagos} /> : null}
     </section>
   );
 }

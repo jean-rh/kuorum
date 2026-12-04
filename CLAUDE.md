@@ -60,6 +60,8 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Cada cobro tiene un `numRef` único de 1 a 7 dígitos (columna `charges.num_ref`). La vigencia del cobro es lo que le queda al apartado, con mínimo 360 segundos por regla de pey.
 - Si pey falla al apartar, el lugar se libera de inmediato. El error completo solo se registra en el servidor.
 - Para simular un pago: `npm run webhook:simular -- --numRef <numRef> --monto <pesos>` (agrega `--push` si el cobro fue por push).
+- El webhook confirma pagos con `confirmar_pago` (`supabase/migrations/0007_confirmar.sql`), en una sola transacción: un webhook-id se procesa una vez, el cobro se busca por `numRef` y, si el monto no coincide, queda en `revisar`. Un pago tardío se confirma solo si todavía hay lugar; si no, queda en `reembolso_pendiente`. Los dos casos aparecen en "Pagos por atender" del panel.
+- Los logs del webhook no llevan datos personales: solo webhook-id, numRef, tipo y montos.
 
 ## Identidad visual
 
