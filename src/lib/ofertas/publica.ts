@@ -22,6 +22,7 @@ export type OfertaPublica = {
   units: number;
   group_size: number;
   min_units: number | null;
+  payment_window_minutes: number;
   disponibles: number | null;
   juntados: number | null;
 };
@@ -34,7 +35,7 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
   const supabase = await createClient();
   const { data: o, error } = await supabase
     .from("offers")
-    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units")
+    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes")
     .eq("slug", slug.data)
     .eq("published", true)
     .maybeSingle();

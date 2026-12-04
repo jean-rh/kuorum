@@ -50,7 +50,8 @@ function Esqueleto() {
 }
 
 async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
-  const o = await obtenerOfertaPublica((await params).slug);
+  const { slug } = await params;
+  const o = await obtenerOfertaPublica(slug);
   if (!o) notFound();
 
   await io();
@@ -115,7 +116,13 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         </section>
       ) : null}
 
-      <BotonApartar estado={cerrada ? "cerrada" : agotada ? "agotada" : "abierta"} />
+      <BotonApartar
+        estado={cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
+        slug={slug}
+        disponible={!enEquipo && !o.min_units}
+        precio={pesos(o.unit_price_cents)}
+        minutosPago={o.payment_window_minutes}
+      />
     </>
   );
 }
