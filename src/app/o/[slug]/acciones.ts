@@ -1,7 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { userAgent } from "next/server";
 import { CAMPOS_APARTAR, esquemaSlug, validarApartado, type CampoApartar } from "@/lib/apartados/esquema";
+import { generarCobro, liberarApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -58,6 +61,16 @@ export async function apartarLugar(
       errorGeneral: mensaje ?? "No pudimos apartar tu lugar. Inténtalo de nuevo.",
       alias: validacion.datos.alias,
     };
+  }
+
+  // En celular no se puede escanear la propia pantalla: el cobro llega como push.
+  const { device } = userAgent({ headers: await headers() });
+  const metodo = device.type === "mobile" || device.type === "tablet" ? "push" : "qr";
+
+  const cobro = await generarCobro(idReservacion, metodo);
+  if (!cobro.ok) {
+    await liberarApartado(idReservacion);
+    return { errorGeneral: "No pudimos generar el cobro. Intenta de nuevo.", alias: validacion.datos.alias };
   }
 
   redirect(`/o/${slug.data}/apartado/${idReservacion}`);

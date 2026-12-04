@@ -1,0 +1,47 @@
+"use client";
+
+import { useActionState } from "react";
+import { cambiarMetodo, type EstadoCambio } from "./acciones";
+
+const inicial: EstadoCambio = {};
+
+const TEXTOS = {
+  qr: { boton: "Prefiero QR", enviando: "Generando QR…" },
+  push: { boton: "Prefiero que me llegue al celular", enviando: "Enviando a tu celular…" },
+} as const;
+
+export function CambiarMetodo({
+  slug,
+  id,
+  metodo,
+  variante = "enlace",
+}: {
+  slug: string;
+  id: string;
+  metodo: "qr" | "push";
+  variante?: "enlace" | "boton";
+}) {
+  const [estado, accion, enviando] = useActionState(cambiarMetodo.bind(null, slug, id, metodo), inicial);
+  const t = TEXTOS[metodo];
+
+  return (
+    <form action={accion} className="flex flex-col items-center gap-2">
+      <button
+        type="submit"
+        disabled={enviando}
+        className={
+          variante === "boton"
+            ? "h-12 w-full rounded-2xl bg-violeta font-titulo text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+            : "py-2 text-sm font-semibold text-violeta underline decoration-violeta/30 underline-offset-4 disabled:opacity-60"
+        }
+      >
+        {enviando ? t.enviando : t.boton}
+      </button>
+      {estado.error ? (
+        <p className="text-center text-sm text-coral" role="alert">
+          {estado.error}
+        </p>
+      ) : null}
+    </form>
+  );
+}

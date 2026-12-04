@@ -52,6 +52,14 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | `NEXT_PUBLIC_SUPABASE_URL` | Cliente y servidor |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente y servidor |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor |
+| `PEY_SIMULAR_COBROS` | Solo servidor y solo desarrollo. Con `true`, Kuorum no llama a pey y crea cobros falsos (ver `src/lib/cobros.ts`). Se ignora siempre que `NODE_ENV` sea `production`. |
+
+## Cobros CoDi
+
+- Al apartar se crea el cobro en pey (`src/lib/pey.ts`): push al celular si la persona está en celular, QR si está en computadora. En la página del apartado puede cambiar de método.
+- Cada cobro tiene un `numRef` único de 1 a 7 dígitos (columna `charges.num_ref`). La vigencia del cobro es lo que le queda al apartado, con mínimo 360 segundos por regla de pey.
+- Si pey falla al apartar, el lugar se libera de inmediato. El error completo solo se registra en el servidor.
+- Para simular un pago: `npm run webhook:simular -- --numRef <numRef> --monto <pesos>` (agrega `--push` si el cobro fue por push).
 
 ## Identidad visual
 
