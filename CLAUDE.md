@@ -33,7 +33,7 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 
 ## Reglas de ofertas
 
-- **Personas por equipo** (`group_size`, solo en eventos): entero de 1 a 30. Con 1 es individual ("Individual: cada quien paga su lugar"); con 2 o más es en equipo ("Cada integrante paga su parte con su propio cobro CoDi"). Productos y preventas siempre son de 1.
+- **Personas por equipo** (`group_size`, solo en eventos): entero de 1 a 100. Con 1 es individual ("Individual: cada quien paga su lugar"); con 2 o más es en equipo ("Cada integrante paga su parte con su propio cobro CoDi"). Productos y preventas siempre son de 1.
 - **Unidades disponibles** (`units`): entero de 1 a 10,000. Su nombre depende del caso: "Lugares" (evento individual), "Equipos" (evento con 2 o más personas por equipo), "Piezas" (producto) y "Pedidos" (preventa). Los textos salen de `textosUnidad` en `src/lib/ofertas/textos.ts`.
 - **Precio** (`unit_price_cents`): siempre es por persona o por unidad. En equipos, el total por equipo es precio × integrantes.
 - **Mínimo de Todo o nada** (`min_units`): opcional, entero, y nunca mayor que las unidades.

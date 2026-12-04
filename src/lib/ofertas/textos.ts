@@ -27,7 +27,7 @@ export const TEXTOS_TIPO: Record<
   },
 };
 
-export const PERSONAS_POR_EQUIPO = { min: 1, max: 30 } as const;
+export const PERSONAS_POR_EQUIPO = { min: 1, max: 100 } as const;
 export const UNIDADES = { min: 1, max: 10_000 } as const;
 
 // Qué se vende en cada oferta. En eventos con 2 o más personas por equipo,

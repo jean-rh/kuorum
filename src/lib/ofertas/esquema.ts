@@ -61,7 +61,7 @@ const esquema = z
       ),
     unidades: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max),
     personasPorEquipo: entero(
-      "Las personas por equipo van de 1 a 30, sin decimales.",
+      "Las personas por equipo van de 1 a 100, sin decimales.",
       PERSONAS_POR_EQUIPO.min,
       PERSONAS_POR_EQUIPO.max,
     ),
