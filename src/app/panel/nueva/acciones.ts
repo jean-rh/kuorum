@@ -1,0 +1,69 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { CAMPOS_OFERTA, validarOferta, type CampoOferta } from "@/lib/ofertas/esquema";
+import { conSufijo, slugBase } from "@/lib/ofertas/slug";
+import { createClient } from "@/lib/supabase/server";
+
+export type EstadoNuevaOferta = {
+  errores?: Partial<Record<CampoOferta, string>>;
+  errorGeneral?: string;
+  // Lo que escribió el usuario, para no borrar el formulario si hay errores.
+  valores?: Record<string, string>;
+};
+
+export async function crearOferta(
+  _anterior: EstadoNuevaOferta,
+  formulario: FormData,
+): Promise<EstadoNuevaOferta> {
+  const valores: Record<string, string> = {};
+  for (const campo of CAMPOS_OFERTA) {
+    const v = formulario.get(campo);
+    valores[campo] = typeof v === "string" ? v.trim() : "";
+  }
+  valores.publicar = formulario.get("publicar") === "on" ? "on" : "";
+
+  const validacion = validarOferta(valores);
+  if (!validacion.ok) return { errores: validacion.errores, valores };
+
+  const supabase = await createClient();
+  const { data: sesion } = await supabase.auth.getClaims();
+  const duenoId = sesion?.claims?.sub;
+  if (!duenoId) redirect("/entrar?siguiente=/panel/nueva");
+
+  const d = validacion.datos;
+  const fila = {
+    owner_id: duenoId,
+    type: d.tipo,
+    name: d.nombre,
+    description: d.descripcion || null,
+    deadline: d.fechaLimite.toISOString(),
+    unit_price_cents: d.precio,
+    units: d.unidades,
+    group_size: d.tipo === "evento" ? (d.tamanoGrupo ?? 1) : 1,
+    min_units: d.minimo ?? null,
+    payment_window_minutes: d.minutosPago,
+    published: valores.publicar === "on",
+  };
+
+  // Primero el slug "limpio"; si ya existe (23505), con sufijo aleatorio.
+  // No se puede consultar antes: RLS no deja ver ofertas privadas de otros.
+  const base = slugBase(d.nombre);
+  for (let intento = 0; intento < 5; intento++) {
+    const slug = intento === 0 ? base : conSufijo(base);
+    const { error } = await supabase.from("offers").insert({ ...fila, slug });
+
+    if (!error) redirect(`/panel?creada=${encodeURIComponent(slug)}`);
+    if (error.code === "23505" && error.message.includes("slug")) continue;
+
+    console.error("[nueva oferta] No se pudo guardar", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
+    return { errorGeneral: "No pudimos guardar la oferta. Inténtalo de nuevo.", valores };
+  }
+
+  return { errorGeneral: "No pudimos generar un link único. Cambia un poco el nombre.", valores };
+}
