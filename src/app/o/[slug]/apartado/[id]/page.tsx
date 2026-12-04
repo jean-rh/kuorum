@@ -7,7 +7,8 @@ import { Suspense } from "react";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CambiarMetodo } from "./cambiar-metodo";
-import { Cuenta } from "./cuenta";
+import { Confirmado } from "./confirmado";
+import { Esperando } from "./esperando";
 
 export const metadata: Metadata = {
   title: "Tu lugar · Kuorum",
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
 
 const ZONA = "America/Mexico_City";
 
+// La página es dinámica: Apartado llama a io() dentro de <Suspense>, así que todo
+// lo que lee (la reservación y la hora) se calcula en cada petición.
 export default function ApartadoPage({ params }: PageProps<"/o/[slug]/apartado/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
@@ -40,6 +43,7 @@ type Fila = {
   id: string;
   status: "comprometido" | "apartado" | "confirmado" | "vencido" | "cancelado";
   expires_at: string | null;
+  created_at: string;
   offer: { slug: string; name: string } | null;
   members: { alias: string; phone: string; share_cents: number; payment_status: string; charges: Cobro[] }[];
 };
@@ -51,6 +55,7 @@ type Cobro = {
   qr_image: string | null;
   simulated: boolean;
   amount_cents: number;
+  paid_at: string | null;
   created_at: string;
 };
 
@@ -65,7 +70,9 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   await io();
   const { data, error } = await createAdminClient()
     .from("reservations")
-    .select("id, status, expires_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges(num_ref, method, status, qr_image, simulated, amount_cents, created_at))")
+    .select(
+      "id, status, expires_at, created_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+    )
     .eq("id", id.data)
     .maybeSingle<Fila>();
 
@@ -92,6 +99,52 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   const pagado = data.status === "confirmado";
   const porDevolver = integrante.payment_status === "reembolso_pendiente";
   const enRevision = !pagado && integrante.charges.some((c) => c.status === "revisar");
+  const hora = (iso: string) =>
+    new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(new Date(iso));
+
+  if (pagado && !porDevolver) {
+    const cobroPagado =
+      integrante.charges
+        .filter((c) => c.status === "pagado")
+        .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
+    return (
+      <>
+        <Confirmado
+          id={data.id}
+          folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${data.id.slice(0, 8).toUpperCase()}`}
+          oferta={vista.oferta}
+          alias={vista.alias}
+          monto={vista.monto}
+          fecha={new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(
+            new Date(cobroPagado?.paid_at ?? data.created_at),
+          )}
+        />
+        <VolverALaOferta slug={slug.data} />
+      </>
+    );
+  }
+
+  if (vencido && !porDevolver && !enRevision) {
+    return (
+      <>
+        <section className="mt-4 rounded-3xl bg-coral p-6 text-white shadow-xl shadow-coral/20 motion-safe:animate-entra">
+          <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight" role="status">
+            Se acabó el tiempo y liberamos tu lugar
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed opacity-90">
+            No nos llegó el pago a tiempo, así que el lugar quedó libre para alguien más. Si todavía hay lugares,
+            puedes apartar otra vez. Si ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
+          </p>
+        </section>
+        <Link
+          href={`/o/${slug.data}`}
+          className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-violeta font-titulo text-base font-semibold text-white shadow-lg shadow-violeta/25 transition active:scale-[0.98] motion-reduce:transition-none"
+        >
+          Intentar de nuevo
+        </Link>
+      </>
+    );
+  }
 
   return (
     <>
@@ -107,32 +160,15 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           titulo="Estamos revisando tu pago"
           texto="Recibimos un pago por un monto distinto al de tu lugar. El organizador lo va a revisar y te va a contactar."
         />
-      ) : pagado ? (
-        <Estado clase="bg-verde text-white" titulo="¡Pagado!" texto="Tu lugar está confirmado. Nos vemos ahí." />
-      ) : vencido ? (
-        <Estado
-          clase="bg-coral text-white"
-          titulo="Se acabó el tiempo"
-          texto="El lugar se liberó porque no se completó el pago. Si todavía hay lugares, puedes apartar otra vez."
+      ) : data.expires_at ? (
+        <Esperando
+          id={data.id}
+          alias={vista.alias}
+          inicio={data.created_at}
+          venceEn={data.expires_at}
+          horaVence={hora(data.expires_at)}
         />
-      ) : (
-        <section className="mt-4 rounded-3xl bg-tinta p-6 text-hueso shadow-xl shadow-violeta/10">
-          <span className="rounded-full bg-ambar px-3 py-1 text-xs font-semibold uppercase tracking-wide text-tinta">
-            Apartado
-          </span>
-          <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight">
-            ¡Listo, {vista.alias}! Tu lugar está apartado
-          </h1>
-          {data.expires_at ? (
-            <Cuenta
-              venceEn={data.expires_at}
-              horaVence={new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(
-                new Date(data.expires_at),
-              )}
-            />
-          ) : null}
-        </section>
-      )}
+      ) : null}
 
       <section className="mt-3 rounded-3xl bg-white p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
@@ -147,17 +183,23 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         </dl>
       </section>
 
-      {!pagado && !vencido && !porDevolver && !enRevision ? (
+      {!porDevolver && !enRevision ? (
         <Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />
       ) : null}
 
-      <Link
-        href={`/o/${slug.data}`}
-        className="mt-6 flex h-12 items-center justify-center rounded-2xl border border-tinta/15 font-titulo text-base font-semibold text-tinta transition active:scale-[0.98]"
-      >
-        {vencido ? "Apartar otra vez" : "Volver a la oferta"}
-      </Link>
+      <VolverALaOferta slug={slug.data} />
     </>
+  );
+}
+
+function VolverALaOferta({ slug }: { slug: string }) {
+  return (
+    <Link
+      href={`/o/${slug}`}
+      className="mt-6 flex h-12 items-center justify-center rounded-2xl border border-tinta/15 font-titulo text-base font-semibold text-tinta transition active:scale-[0.98] motion-reduce:transition-none"
+    >
+      Volver a la oferta
+    </Link>
   );
 }
 
@@ -193,10 +235,12 @@ function Pago({
     <section className="mt-3 rounded-3xl bg-white p-5">
       {cobro.method === "push" ? (
         <>
-          <h2 className="font-titulo text-lg font-semibold text-tinta">Revisa la app de tu banco</h2>
+          <h2 className="font-titulo text-lg font-semibold leading-snug text-tinta">
+            Revisa la app de tu banco: te llegó un cobro de Kuorum por {monto}
+          </h2>
           <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-            Te mandamos un cobro CoDi por {monto} al celular •• •••• {celular4}. Ábrelo en la app de tu banco y
-            acéptalo antes de que venza.
+            Lo mandamos por CoDi al celular •• •••• {celular4}. Ábrelo en la app de tu banco y acéptalo antes de
+            que se acabe el tiempo.
           </p>
         </>
       ) : (
