@@ -44,6 +44,46 @@ export function validarApartado(
   return { ok: false, errores };
 }
 
+// Apartar para un equipo: los datos del capitán, el nombre del equipo y cómo
+// van a pagar. Los montos nunca vienen de aquí: los calcula apartar_equipo.
+export const MODOS_PAGO = ["todo", "dividido"] as const;
+export type ModoPago = (typeof MODOS_PAGO)[number];
+
+export const CAMPOS_EQUIPO = ["alias", "celular", "equipo", "modo"] as const;
+export type CampoEquipo = (typeof CAMPOS_EQUIPO)[number];
+
+const esquemaEquipo = esquema.extend({
+  equipo: z
+    .string()
+    .trim()
+    .min(1, "Escribe el nombre de tu equipo.")
+    .max(40, "El nombre del equipo no puede pasar de 40 caracteres."),
+  modo: z.enum(MODOS_PAGO, "Elige cómo van a pagar."),
+});
+
+export type EquipoValidado = z.output<typeof esquemaEquipo>;
+
+export function validarApartadoEquipo(
+  valores: Record<string, string>,
+):
+  | { ok: true; datos: EquipoValidado }
+  | { ok: false; errores: Partial<Record<CampoEquipo, string>> } {
+  const resultado = esquemaEquipo.safeParse({
+    alias: valores.alias ?? "",
+    celular: valores.celular ?? "",
+    equipo: valores.equipo ?? "",
+    modo: valores.modo ?? "",
+  });
+  if (resultado.success) return { ok: true, datos: resultado.data };
+
+  const errores: Partial<Record<CampoEquipo, string>> = {};
+  for (const issue of resultado.error.issues) {
+    const campo = issue.path[0] as CampoEquipo | undefined;
+    if (campo && !errores[campo]) errores[campo] = issue.message;
+  }
+  return { ok: false, errores };
+}
+
 // Lo único del celular que puede salir en una pantalla: los últimos 4 dígitos.
 export function ultimos4(celular: string): string {
   return celular.slice(-4);

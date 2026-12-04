@@ -3,8 +3,17 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { userAgent } from "next/server";
-import { CAMPOS_APARTAR, esquemaSlug, validarApartado, type CampoApartar } from "@/lib/apartados/esquema";
-import { generarCobro, liberarApartado } from "@/lib/cobros";
+import {
+  CAMPOS_APARTAR,
+  CAMPOS_EQUIPO,
+  esquemaSlug,
+  validarApartado,
+  validarApartadoEquipo,
+  type CampoApartar,
+  type CampoEquipo,
+  type ModoPago,
+} from "@/lib/apartados/esquema";
+import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -15,7 +24,17 @@ export type EstadoApartar = {
   alias?: string;
 };
 
-// Mensajes para los códigos que lanza apartar_lugar (0005_apartar.sql).
+export type EstadoApartarEquipo = {
+  errores?: Partial<Record<CampoEquipo, string>>;
+  errorGeneral?: string;
+  // Lo que se puede regresar al formulario; el celular nunca viaja de vuelta.
+  alias?: string;
+  equipo?: string;
+  modo?: ModoPago;
+};
+
+// Mensajes para los códigos que lanzan apartar_lugar (0005_apartar.sql) y
+// apartar_equipo (0010_equipos.sql).
 const MENSAJES: Record<string, string> = {
   sin_lugares: "Ya no quedan lugares. Alguien apartó el último justo antes que tú.",
   celular_con_apartado: "Este celular ya tiene un lugar apartado en esta oferta. Termina ese pago primero.",
@@ -25,6 +44,15 @@ const MENSAJES: Record<string, string> = {
   todo_o_nada_no_disponible: "Esta oferta es Todo o nada: muy pronto vas a poder apartar desde aquí.",
   alias_invalido: "Revisa tu alias.",
   celular_invalido: "Revisa tu celular: deben ser 10 dígitos.",
+  solo_equipos: "Esta oferta es individual: cada quien aparta su lugar.",
+  nombre_equipo_invalido: "Revisa el nombre de tu equipo.",
+  modo_invalido: "Elige cómo van a pagar.",
+  monto_excedido: "El total del equipo pasa del máximo de $1,000,000 por cobro CoDi. Elige “Cada quien paga lo suyo”.",
+};
+
+const MENSAJES_EQUIPO: Record<string, string> = {
+  ...MENSAJES,
+  sin_lugares: "Ya no quedan equipos disponibles. Alguien apartó el último justo antes que tú.",
 };
 
 export async function apartarLugar(
@@ -63,15 +91,63 @@ export async function apartarLugar(
     };
   }
 
-  // En celular no se puede escanear la propia pantalla: el cobro llega como push.
   const { device } = userAgent({ headers: await headers() });
-  const metodo = device.type === "mobile" || device.type === "tablet" ? "push" : "qr";
-
-  const cobro = await generarCobro(idReservacion, metodo);
+  const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
     return { errorGeneral: "No pudimos generar el cobro. Intenta de nuevo.", alias: validacion.datos.alias };
   }
 
-  redirect(`/o/${slug.data}/apartado/${idReservacion}`);
+  redirect(rutaApartado(slug.data, idReservacion, "individual"));
+}
+
+// "Apartar para mi equipo": el capitán aparta 1 equipo y se le genera su cobro
+// (el total con "Pago todo yo" o solo su parte con "Cada quien paga lo suyo").
+export async function apartarEquipo(
+  slugCrudo: string,
+  _anterior: EstadoApartarEquipo,
+  formulario: FormData,
+): Promise<EstadoApartarEquipo> {
+  const valores: Record<string, string> = {};
+  for (const campo of CAMPOS_EQUIPO) {
+    const v = formulario.get(campo);
+    valores[campo] = typeof v === "string" ? v : "";
+  }
+  const devolver = {
+    alias: valores.alias,
+    equipo: valores.equipo,
+    modo: valores.modo === "todo" || valores.modo === "dividido" ? (valores.modo as ModoPago) : undefined,
+  };
+
+  const slug = esquemaSlug.safeParse(slugCrudo);
+  if (!slug.success) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+
+  const validacion = validarApartadoEquipo(valores);
+  if (!validacion.ok) return { errores: validacion.errores, ...devolver };
+
+  const oferta = await obtenerOfertaPublica(slug.data);
+  if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+
+  const { data: idReservacion, error } = await createAdminClient().rpc("apartar_equipo", {
+    p_offer_id: oferta.id,
+    p_team_name: validacion.datos.equipo,
+    p_alias: validacion.datos.alias,
+    p_phone: validacion.datos.celular,
+    p_payment_mode: validacion.datos.modo,
+  });
+
+  if (error || typeof idReservacion !== "string") {
+    const mensaje = error ? MENSAJES_EQUIPO[error.message] : undefined;
+    if (!mensaje) console.error("[apartar equipo] apartar_equipo falló", error?.code, error?.message);
+    return { errorGeneral: mensaje ?? "No pudimos apartar el lugar de tu equipo. Inténtalo de nuevo.", ...devolver };
+  }
+
+  const { device } = userAgent({ headers: await headers() });
+  const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
+  if (!cobro.ok) {
+    await liberarApartado(idReservacion);
+    return { errorGeneral: "No pudimos generar el cobro. Intenta de nuevo.", ...devolver };
+  }
+
+  redirect(rutaApartado(slug.data, idReservacion, "grupo"));
 }

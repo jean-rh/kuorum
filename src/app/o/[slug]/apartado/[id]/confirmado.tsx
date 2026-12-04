@@ -15,6 +15,7 @@ export function Confirmado({
   fecha,
   alias,
   monto,
+  mensaje = "Tu pago llegó y tu lugar está confirmado. Nos vemos ahí.",
 }: {
   id: string;
   folio: string;
@@ -22,6 +23,7 @@ export function Confirmado({
   fecha: string;
   alias: string;
   monto: string;
+  mensaje?: string;
 }) {
   useEffect(() => {
     let celebrar = false;
@@ -54,7 +56,7 @@ export function Confirmado({
         <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight" role="status">
           ¡Ya quedaste!
         </h1>
-        <p className="mt-2 text-sm leading-relaxed opacity-90">Tu pago llegó y tu lugar está confirmado. Nos vemos ahí.</p>
+        <p className="mt-2 text-sm leading-relaxed opacity-90">{mensaje}</p>
       </section>
 
       <section

@@ -3,7 +3,8 @@ import type { EstadoPublico, RespuestaEstado } from "@/lib/apartados/estado";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Estado de un apartado para la pantalla de pago, que lo consulta cada 2 s.
-// Solo regresa estado, vencimiento y nombre de la oferta: nada personal
+// Solo regresa estado, vencimiento, nombre de la oferta y cuántos integrantes
+// ya pagaron: nada personal
 // (ni alias, ni celular, ni montos). El id es un uuid imposible de adivinar.
 // Solo muestra: quien marca algo como pagado es el webhook firmado de pey.
 
@@ -47,16 +48,16 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/apartados/[
     estado,
     vencimiento: data.expires_at,
     oferta: data.offer.name,
+    pagados: data.members.filter((m) => m.payment_status === "pagado").length,
   };
   return Response.json(cuerpo, { headers: SIN_CACHE });
 }
 
 // Misma prioridad que la página del apartado.
 function estadoPublico(r: Fila): EstadoPublico {
-  const integrante = r.members[0];
-  if (integrante?.payment_status === "reembolso_pendiente") return "revision";
+  if (r.members.some((m) => m.payment_status === "reembolso_pendiente")) return "revision";
   if (r.status === "confirmado") return "confirmado";
-  if (integrante?.charges.some((c) => c.status === "revisar")) return "revision";
+  if (r.members.some((m) => m.charges.some((c) => c.status === "revisar"))) return "revision";
   if (r.status === "vencido" || r.status === "cancelado") return "vencido";
   if (!r.expires_at || new Date(r.expires_at).getTime() <= Date.now()) return "vencido";
   return "apartado";

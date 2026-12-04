@@ -18,12 +18,19 @@ export function Esperando({
   inicio,
   venceEn,
   horaVence,
+  titulo = `¡Listo, ${alias}! Tu lugar está apartado`,
+  etiqueta = "Esperando tu pago",
+  pagadosIniciales,
 }: {
   id: string;
   alias: string;
   inicio: string;
   venceEn: string;
   horaVence: string;
+  titulo?: string;
+  etiqueta?: string;
+  // En equipos: si cambia cuántos ya pagaron, se recarga la página.
+  pagadosIniciales?: number;
 }) {
   const router = useRouter();
   const [vence, setVence] = useState(venceEn);
@@ -45,6 +52,9 @@ export function Esperando({
     alRecibir: (datos) => {
       if (typeof datos.vencimiento === "string") setVence(datos.vencimiento);
       if (datos.estado === "confirmado") setConfirmado(true);
+      else if (pagadosIniciales !== undefined && typeof datos.pagados === "number" && datos.pagados !== pagadosIniciales) {
+        router.refresh();
+      }
     },
   });
 
@@ -80,11 +90,9 @@ export function Esperando({
           <span className="absolute inline-flex size-full rounded-full bg-ambar opacity-75 motion-safe:animate-ping" />
           <span className="relative inline-flex size-2 rounded-full bg-ambar" />
         </span>
-        Esperando tu pago
+        {etiqueta}
       </p>
-      <h1 className="mt-3 font-titulo text-2xl font-bold leading-tight tracking-tight">
-        ¡Listo, {alias}! Tu lugar está apartado
-      </h1>
+      <h1 className="mt-3 font-titulo text-2xl font-bold leading-tight tracking-tight">{titulo}</h1>
 
       <div className="relative mx-auto mt-5 size-48">
         <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-hidden>
@@ -113,7 +121,7 @@ export function Esperando({
         </div>
       </div>
 
-      <p className="mt-4 text-center text-sm text-hueso/70">Vence a las {horaVence}; después liberamos tu lugar.</p>
+      <p className="mt-4 text-center text-sm text-hueso/70">Vence a las {horaVence}; después liberamos el lugar.</p>
     </section>
   );
 }

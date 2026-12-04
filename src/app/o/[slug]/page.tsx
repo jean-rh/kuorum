@@ -103,8 +103,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         <section className="mt-3 rounded-3xl border border-violeta/15 bg-violeta/5 p-5">
           <h2 className="font-titulo text-base font-semibold text-tinta">Cuando todos pagan, tu equipo entra</h2>
           <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-            Cada integrante paga su parte con su propio cobro CoDi. El lugar del equipo queda confirmado cuando
-            pagan los {o.group_size}.
+            Quien aparta es el capitán y elige: pagar todo ({pesos(o.unit_price_cents * o.group_size)}) o que cada
+            integrante pague su parte ({pesos(o.unit_price_cents)}) con su propio cobro CoDi. El lugar del equipo
+            queda confirmado cuando se paga completo.
           </p>
         </section>
       ) : null}
@@ -119,9 +120,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       <BotonApartar
         estado={cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
         slug={slug}
-        disponible={!enEquipo && !o.min_units}
+        disponible={!o.min_units}
         precio={pesos(o.unit_price_cents)}
         minutosPago={o.payment_window_minutes}
+        equipo={
+          enEquipo ? { integrantes: o.group_size, total: pesos(o.unit_price_cents * o.group_size) } : undefined
+        }
       />
     </>
   );

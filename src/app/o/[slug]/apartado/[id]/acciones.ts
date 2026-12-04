@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaIdReservacion, esquemaSlug } from "@/lib/apartados/esquema";
-import { generarCobro } from "@/lib/cobros";
+import { generarCobro, rutaApartado } from "@/lib/cobros";
 
 export type EstadoCambio = { error?: string };
 
@@ -33,5 +33,5 @@ export async function cambiarMetodo(
     };
   }
 
-  redirect(`/o/${entrada.data.slug}/apartado/${entrada.data.id}`);
+  redirect(rutaApartado(entrada.data.slug, entrada.data.id, resultado.tipo));
 }

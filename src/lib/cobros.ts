@@ -15,15 +15,32 @@ export function simulandoCobros(): boolean {
 
 type Reservacion = {
   id: string;
+  kind: "individual" | "grupo";
   status: string;
   expires_at: string | null;
   offer: { slug: string; name: string } | null;
-  members: { id: string; phone: string; share_cents: number }[];
+  members: { id: string; phone: string; share_cents: number; payment_status: string; is_captain: boolean }[];
 };
 
-export type ResultadoCobro = { ok: true } | { ok: false; motivo: "no_vigente" | "fallo_cobro" };
+export type TipoReservacion = Reservacion["kind"];
 
-// Crea el cobro CoDi de un apartado individual con el método pedido. La vigencia
+export type ResultadoCobro =
+  | { ok: true; tipo: TipoReservacion }
+  | { ok: false; motivo: "no_vigente" | "fallo_cobro" };
+
+// Ruta de la pantalla de un apartado: la de pago individual o la del equipo.
+export function rutaApartado(slug: string, id: string, tipo: TipoReservacion): string {
+  return tipo === "grupo" ? `/o/${slug}/equipo/${id}` : `/o/${slug}/apartado/${id}`;
+}
+
+// En celular no se puede escanear la propia pantalla: el cobro llega como push.
+export function metodoPorDispositivo(tipoDispositivo: string | undefined): MetodoCobro {
+  return tipoDispositivo === "mobile" || tipoDispositivo === "tablet" ? "push" : "qr";
+}
+
+// Crea el cobro CoDi de un apartado con el método pedido: en individual, el de
+// su único integrante; en equipo, el del capitán (su parte o el total, según
+// el modo de pago que se guardó al apartar). La vigencia
 // del cobro es lo que le queda al apartado (mínimo 6 minutos, por regla de pey:
 // si queda menos, se extiende el apartado para que ambos venzan juntos).
 // Si sale bien, los cobros pendientes anteriores del integrante quedan cancelados.
@@ -36,7 +53,7 @@ export async function generarCobro(
 
   const { data: r, error } = await admin
     .from("reservations")
-    .select("id, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents)")
+    .select("id, kind, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents, payment_status, is_captain)")
     .eq("id", reservacionId)
     .maybeSingle<Reservacion>();
 
@@ -44,7 +61,9 @@ export async function generarCobro(
     console.error("[cobro] No se pudo leer la reservación", { reservacionId, error });
     return { ok: false, motivo: "fallo_cobro" };
   }
-  if (!r || !r.offer || r.members.length !== 1 || r.status !== "apartado" || !r.expires_at) {
+  const integrante =
+    r?.kind === "grupo" ? r.members.find((m) => m.is_captain) : r?.members.length === 1 ? r.members[0] : undefined;
+  if (!r || !r.offer || !integrante || integrante.payment_status !== "pendiente" || r.status !== "apartado" || !r.expires_at) {
     return { ok: false, motivo: "no_vigente" };
   }
   if (slugEsperado && r.offer.slug !== slugEsperado) return { ok: false, motivo: "no_vigente" };
@@ -66,7 +85,6 @@ export async function generarCobro(
     }
   }
 
-  const integrante = r.members[0];
   const simulado = simulandoCobros();
 
   // El numRef se aparta insertando la fila: num_ref es unique en la base.
@@ -141,7 +159,7 @@ export async function generarCobro(
     .eq("status", "pendiente")
     .neq("id", cobro.id);
 
-  return { ok: true };
+  return { ok: true, tipo: r.kind };
 }
 
 // Si no se pudo generar el cobro al apartar, el lugar se libera de inmediato.

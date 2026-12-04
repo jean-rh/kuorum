@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
-import { apartarLugar, type EstadoApartar } from "./acciones";
+import type { ModoPago } from "@/lib/apartados/esquema";
+import { apartarEquipo, apartarLugar, type EstadoApartar, type EstadoApartarEquipo } from "./acciones";
 
 type Estado = "abierta" | "cerrada" | "agotada";
 
@@ -11,6 +12,10 @@ const BLOQUEADO: Record<Exclude<Estado, "abierta">, string> = {
 };
 
 const inicial: EstadoApartar = {};
+const inicialEquipo: EstadoApartarEquipo = {};
+
+// Datos de una oferta por equipos, ya formateados en el servidor (solo se muestran).
+export type DatosEquipo = { integrantes: number; total: string };
 
 const claseInput =
   "h-12 w-full rounded-xl border bg-white px-4 text-base text-tinta outline-none placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30";
@@ -21,13 +26,16 @@ export function BotonApartar({
   disponible,
   precio,
   minutosPago,
+  equipo,
 }: {
   estado: Estado;
   slug: string;
-  // false = equipos o Todo o nada: todavía no se puede apartar desde aquí.
+  // false = Todo o nada: todavía no se puede apartar desde aquí.
   disponible: boolean;
   precio: string;
   minutosPago: number;
+  // Solo en ofertas con 2 o más personas por equipo.
+  equipo?: DatosEquipo;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [pronto, setPronto] = useState(false);
@@ -43,7 +51,7 @@ export function BotonApartar({
             onClick={() => (disponible ? setAbierto(true) : setPronto(true))}
             className="h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:bg-tinta/15 disabled:text-tinta/50 disabled:shadow-none"
           >
-            {bloqueado ? BLOQUEADO[estado] : pronto ? "Muy pronto" : "Apartar"}
+            {bloqueado ? BLOQUEADO[estado] : pronto ? "Muy pronto" : equipo ? "Apartar para mi equipo" : "Apartar"}
           </button>
           <p className="mt-2 min-h-4 text-center text-xs text-tinta/60" aria-live="polite">
             {pronto && !bloqueado ? "Muy pronto vas a poder apartar y pagar con CoDi desde aquí." : null}
@@ -51,7 +59,15 @@ export function BotonApartar({
         </div>
       </div>
 
-      {abierto && !bloqueado ? (
+      {abierto && !bloqueado && equipo ? (
+        <HojaEquipo
+          slug={slug}
+          precio={precio}
+          minutosPago={minutosPago}
+          equipo={equipo}
+          onCerrar={() => setAbierto(false)}
+        />
+      ) : abierto && !bloqueado ? (
         <HojaApartar
           slug={slug}
           precio={precio}
@@ -79,6 +95,241 @@ function HojaApartar({
   // que la persona tenga que reescribir todo si hubo un error.
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
+
+  return (
+    <Hoja
+      titulo="Aparta tu lugar"
+      texto={`Lo guardamos ${minutosPago} minutos para que pagues ${precio} con CoDi.`}
+      enviando={enviando}
+      onCerrar={onCerrar}
+    >
+      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
+          <input
+            id="alias"
+            name="alias"
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            maxLength={40}
+            autoComplete="given-name"
+            placeholder="Ej. Sofi"
+            className={claseInput + bordeError(estado.errores?.alias)}
+            aria-invalid={Boolean(estado.errores?.alias)}
+          />
+        </Campo>
+
+        <Campo
+          id="celular"
+          etiqueta="Celular"
+          ayuda="A 10 dígitos. Solo lo usamos para tu cobro CoDi; nadie más lo ve."
+          error={estado.errores?.celular}
+        >
+          <input
+            id="celular"
+            name="celular"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            value={celular}
+            onChange={(e) => setCelular(e.target.value)}
+            maxLength={16}
+            placeholder="55 1234 5678"
+            className={claseInput + bordeError(estado.errores?.celular)}
+            aria-invalid={Boolean(estado.errores?.celular)}
+          />
+        </Campo>
+
+        {estado.errorGeneral ? (
+          <p className="rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
+            {estado.errorGeneral}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={enviando}
+          className="mt-1 h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:opacity-60"
+        >
+          {enviando ? "Apartando…" : `Apartar por ${precio}`}
+        </button>
+        <button
+          type="button"
+          onClick={onCerrar}
+          disabled={enviando}
+          className="h-10 text-sm font-medium text-tinta/60"
+        >
+          Cancelar
+        </button>
+      </form>
+    </Hoja>
+  );
+}
+
+function HojaEquipo({
+  slug,
+  precio,
+  minutosPago,
+  equipo,
+  onCerrar,
+}: {
+  slug: string;
+  precio: string;
+  minutosPago: number;
+  equipo: DatosEquipo;
+  onCerrar: () => void;
+}) {
+  const [estado, accion, enviando] = useActionState(apartarEquipo.bind(null, slug), inicialEquipo);
+  // Controlados, igual que en HojaApartar: un error no borra lo escrito.
+  const [alias, setAlias] = useState(estado.alias ?? "");
+  const [celular, setCelular] = useState("");
+  const [nombreEquipo, setNombreEquipo] = useState(estado.equipo ?? "");
+  const [modo, setModo] = useState<ModoPago | null>(estado.modo ?? null);
+  const e = estado.errores;
+
+  const opciones: { valor: ModoPago; titulo: string; texto: string }[] = [
+    {
+      valor: "todo",
+      titulo: "Pago todo yo",
+      texto: `Un solo cobro de ${equipo.total} por los ${equipo.integrantes} integrantes.`,
+    },
+    {
+      valor: "dividido",
+      titulo: "Cada quien paga lo suyo",
+      texto: `Tu cobro es solo tu parte: ${precio}. Cada integrante paga la suya con su propio cobro CoDi.`,
+    },
+  ];
+
+  return (
+    <Hoja
+      titulo="Aparta para tu equipo"
+      texto={`Guardamos el lugar de tu equipo ${minutosPago} minutos para pagar con CoDi.`}
+      enviando={enviando}
+      onCerrar={onCerrar}
+    >
+      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <Campo id="equipo" etiqueta="Nombre del equipo" error={e?.equipo}>
+          <input
+            id="equipo"
+            name="equipo"
+            value={nombreEquipo}
+            onChange={(ev) => setNombreEquipo(ev.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            placeholder="Ej. Los Pumas"
+            className={claseInput + bordeError(e?.equipo)}
+            aria-invalid={Boolean(e?.equipo)}
+          />
+        </Campo>
+
+        <Campo id="alias" etiqueta="¿Cómo te llamamos?" ayuda="Tú eres el capitán del equipo." error={e?.alias}>
+          <input
+            id="alias"
+            name="alias"
+            value={alias}
+            onChange={(ev) => setAlias(ev.target.value)}
+            maxLength={40}
+            autoComplete="given-name"
+            placeholder="Ej. Sofi"
+            className={claseInput + bordeError(e?.alias)}
+            aria-invalid={Boolean(e?.alias)}
+          />
+        </Campo>
+
+        <Campo
+          id="celular"
+          etiqueta="Celular"
+          ayuda="A 10 dígitos. Solo lo usamos para tu cobro CoDi; nadie más lo ve."
+          error={e?.celular}
+        >
+          <input
+            id="celular"
+            name="celular"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            value={celular}
+            onChange={(ev) => setCelular(ev.target.value)}
+            maxLength={16}
+            placeholder="55 1234 5678"
+            className={claseInput + bordeError(e?.celular)}
+            aria-invalid={Boolean(e?.celular)}
+          />
+        </Campo>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium text-tinta">¿Cómo van a pagar?</legend>
+          {opciones.map((o) => (
+            <label
+              key={o.valor}
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-tinta/15 bg-white p-4 has-[:checked]:border-violeta has-[:checked]:ring-2 has-[:checked]:ring-violeta/30"
+            >
+              <input
+                type="radio"
+                name="modo"
+                value={o.valor}
+                checked={modo === o.valor}
+                onChange={() => setModo(o.valor)}
+                className="mt-0.5 size-5 shrink-0 accent-violeta"
+              />
+              <span>
+                <span className="block font-titulo text-base font-semibold text-tinta">{o.titulo}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-tinta/70">{o.texto}</span>
+              </span>
+            </label>
+          ))}
+          {e?.modo ? (
+            <p className="text-sm text-coral" role="alert">
+              {e.modo}
+            </p>
+          ) : null}
+        </fieldset>
+
+        {estado.errorGeneral ? (
+          <p className="rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
+            {estado.errorGeneral}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={enviando}
+          className="mt-1 h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:opacity-60"
+        >
+          {enviando
+            ? "Apartando…"
+            : modo === "todo"
+              ? `Apartar y pagar ${equipo.total}`
+              : modo === "dividido"
+                ? `Apartar y pagar ${precio}`
+                : "Apartar para mi equipo"}
+        </button>
+        <button
+          type="button"
+          onClick={onCerrar}
+          disabled={enviando}
+          className="h-10 text-sm font-medium text-tinta/60"
+        >
+          Cancelar
+        </button>
+      </form>
+    </Hoja>
+  );
+}
+
+// Hoja inferior (bottom sheet) con fondo que cierra, Escape y scroll bloqueado.
+function Hoja({
+  titulo,
+  texto,
+  enviando,
+  onCerrar,
+  children,
+}: {
+  titulo: string;
+  texto: string;
+  enviando: boolean;
+  onCerrar: () => void;
+  children: React.ReactNode;
+}) {
   const idTitulo = useId();
 
   useEffect(() => {
@@ -100,73 +351,13 @@ function HojaApartar({
         onClick={() => !enviando && onCerrar()}
         className="absolute inset-0 bg-tinta/50 backdrop-blur-[2px]"
       />
-      <div className="relative w-full max-w-md rounded-t-3xl bg-hueso px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-hueso px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
         <div className="mx-auto h-1.5 w-10 rounded-full bg-tinta/15" aria-hidden />
         <h2 id={idTitulo} className="mt-4 font-titulo text-2xl font-bold tracking-tight text-tinta">
-          Aparta tu lugar
+          {titulo}
         </h2>
-        <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-          Lo guardamos {minutosPago} minutos para que pagues {precio} con CoDi.
-        </p>
-
-        <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
-          <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
-            <input
-              id="alias"
-              name="alias"
-              value={alias}
-              onChange={(e) => setAlias(e.target.value)}
-              maxLength={40}
-              autoComplete="given-name"
-              placeholder="Ej. Sofi"
-              className={claseInput + bordeError(estado.errores?.alias)}
-              aria-invalid={Boolean(estado.errores?.alias)}
-            />
-          </Campo>
-
-          <Campo
-            id="celular"
-            etiqueta="Celular"
-            ayuda="A 10 dígitos. Solo lo usamos para tu cobro CoDi; nadie más lo ve."
-            error={estado.errores?.celular}
-          >
-            <input
-              id="celular"
-              name="celular"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              value={celular}
-              onChange={(e) => setCelular(e.target.value)}
-              maxLength={16}
-              placeholder="55 1234 5678"
-              className={claseInput + bordeError(estado.errores?.celular)}
-              aria-invalid={Boolean(estado.errores?.celular)}
-            />
-          </Campo>
-
-          {estado.errorGeneral ? (
-            <p className="rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
-              {estado.errorGeneral}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={enviando}
-            className="mt-1 h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:opacity-60"
-          >
-            {enviando ? "Apartando…" : `Apartar por ${precio}`}
-          </button>
-          <button
-            type="button"
-            onClick={onCerrar}
-            disabled={enviando}
-            className="h-10 text-sm font-medium text-tinta/60"
-          >
-            Cancelar
-          </button>
-        </form>
+        <p className="mt-1 text-sm leading-relaxed text-tinta/70">{texto}</p>
+        {children}
       </div>
     </div>
   );

@@ -195,7 +195,11 @@ export function FormularioNuevaOferta() {
 
       <Campo
         etiqueta="Minutos para pagar"
-        ayuda={`Tiempo que se aparta ${u.singular === "pieza" ? "una" : "un"} ${u.singular} mientras la persona paga con CoDi.`}
+        ayuda={
+          personasN >= 2
+            ? "Para equipos te recomendamos 30 minutos o más para pagar"
+            : `Tiempo que se aparta ${u.singular === "pieza" ? "una" : "un"} ${u.singular} mientras la persona paga con CoDi.`
+        }
         error={err("minutosPago")}
         id="minutosPago"
       >
