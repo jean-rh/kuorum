@@ -2,24 +2,36 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { z } from "zod";
-import { TEXTOS_TIPO, formatearPesos, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
-import { createClient } from "@/lib/supabase/server";
+import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
+import { TEXTOS_TIPO, textosUnidad } from "@/lib/ofertas/textos";
+import { BotonApartar } from "./boton-apartar";
 
-export const metadata: Metadata = {
-  title: "Kuorum",
-};
+const ZONA = "America/Mexico_City";
 
-const esquemaSlug = z
-  .string()
-  .min(3)
-  .max(80)
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Promise<Metadata> {
+  const o = await obtenerOfertaPublica((await params).slug);
+  if (!o) return { title: "Oferta no encontrada · Kuorum", robots: { index: false } };
+
+  const u = textosUnidad(o.type, o.group_size);
+  const titulo = `${o.name} · Kuorum`;
+  const resumen =
+    `${pesos(o.unit_price_cents)} por ${u.precioPor}` +
+    (o.group_size >= 2 ? `, equipos de ${o.group_size}` : "") +
+    `. Aparta y paga con CoDi antes del ${fechaCorta(o.deadline)}.`;
+  const descripcion = o.description ? `${recortar(o.description, 150)} · ${resumen}` : resumen;
+
+  return {
+    title: titulo,
+    description: descripcion,
+    openGraph: { title: o.name, description: descripcion, siteName: "Kuorum", locale: "es_MX", type: "website" },
+    twitter: { card: "summary", title: o.name, description: descripcion },
+  };
+}
 
 export default function OfertaPublicaPage({ params }: PageProps<"/o/[slug]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
-      <p className="font-titulo text-xl font-bold text-violeta">Kuorum</p>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-40">
+      <p className="px-1 font-titulo text-lg font-bold tracking-tight text-violeta">Kuorum</p>
       <Suspense fallback={<Esqueleto />}>
         <Oferta params={params} />
       </Suspense>
@@ -29,81 +41,207 @@ export default function OfertaPublicaPage({ params }: PageProps<"/o/[slug]">) {
 
 function Esqueleto() {
   return (
-    <div className="mt-10 flex flex-col gap-3">
-      <div className="h-4 w-1/4 animate-pulse rounded-lg bg-tinta/5" />
-      <div className="h-10 w-3/4 animate-pulse rounded-xl bg-tinta/5" />
-      <div className="h-32 animate-pulse rounded-2xl bg-tinta/5" />
+    <div className="mt-4 flex flex-col gap-3" aria-hidden>
+      <div className="h-64 animate-pulse rounded-3xl bg-tinta/10" />
+      <div className="h-28 animate-pulse rounded-3xl bg-tinta/5" />
+      <div className="h-24 animate-pulse rounded-3xl bg-tinta/5" />
     </div>
   );
 }
 
-// RLS decide qué se ve: el público solo lee ofertas publicadas.
 async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
-  const slug = esquemaSlug.safeParse((await params).slug);
-  if (!slug.success) notFound();
-
-  const supabase = await createClient();
-  const { data: o, error } = await supabase
-    .from("offers")
-    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units")
-    .eq("slug", slug.data)
-    .maybeSingle();
-
-  if (error) console.error("[oferta pública] No se pudo leer la oferta", error.code, error.message);
+  const o = await obtenerOfertaPublica((await params).slug);
   if (!o) notFound();
-
-  const { data: disponibles } = await supabase.rpc("available_units", { p_offer_id: o.id });
 
   await io();
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
   const cerrada = new Date(o.deadline).getTime() <= Date.now();
-
-  const tipo = o.type as TipoOferta;
-  const textos = TEXTOS_TIPO[tipo] ?? TEXTOS_TIPO.evento;
-  const u = textosUnidad(tipo, o.group_size);
+  const agotada = o.disponibles === 0;
+  const u = textosUnidad(o.type, o.group_size);
   const enEquipo = o.group_size >= 2;
 
   return (
-    <section className="mt-10">
-      <p className="text-xs font-medium uppercase tracking-wide text-tinta/50">{textos.nombre}</p>
-      <h1 className="mt-1 font-titulo text-3xl font-bold leading-tight text-tinta">{o.name}</h1>
-      {o.description ? (
-        <p className="mt-3 whitespace-pre-line text-base text-tinta/70">{o.description}</p>
+    <>
+      <article className="mt-4 overflow-hidden rounded-3xl bg-tinta p-6 text-hueso shadow-xl shadow-violeta/10">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+            {TEXTOS_TIPO[o.type]?.nombre ?? "Oferta"}
+          </span>
+          {o.min_units ? (
+            <span className="rounded-full bg-ambar/15 px-3 py-1 text-xs font-semibold text-ambar">Todo o nada</span>
+          ) : null}
+        </div>
+
+        <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight text-balance">{o.name}</h1>
+
+        <p className="mt-3 flex items-center gap-2 text-sm text-hueso/70">
+          <span className={`size-2 shrink-0 rounded-full ${cerrada ? "bg-coral" : "bg-verde"}`} aria-hidden />
+          {cerrada ? "Cerró el " : "Cierra el "}
+          {fechaLarga(o.deadline)}
+        </p>
+
+        <div className="mt-6 border-t border-hueso/10 pt-5">
+          <p className="flex items-baseline gap-1.5">
+            <span className="font-titulo text-4xl font-bold tracking-tight">{pesos(o.unit_price_cents)}</span>
+            <span className="text-base text-hueso/60">por {u.precioPor}</span>
+          </p>
+          {enEquipo ? (
+            <p className="mt-1 text-sm text-hueso/70">
+              Equipo de {o.group_size} personas · {pesos(o.unit_price_cents * o.group_size)} por equipo
+            </p>
+          ) : null}
+          <p className="mt-3 text-xs font-medium text-hueso/50">Pago seguro con CoDi desde la app de tu banco</p>
+        </div>
+      </article>
+
+      {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
+
+      {o.min_units ? <TodoONada o={o} singular={u.singular} plural={u.plural} cerrada={cerrada} /> : null}
+
+      {enEquipo ? (
+        <section className="mt-3 rounded-3xl border border-violeta/15 bg-violeta/5 p-5">
+          <h2 className="font-titulo text-base font-semibold text-tinta">Cuando todos pagan, tu equipo entra</h2>
+          <p className="mt-1 text-sm leading-relaxed text-tinta/70">
+            Cada integrante paga su parte con su propio cobro CoDi. El lugar del equipo queda confirmado cuando
+            pagan los {o.group_size}.
+          </p>
+        </section>
       ) : null}
 
-      <div className="mt-6 rounded-2xl border border-tinta/10 bg-white p-5">
-        <p className="font-titulo text-2xl font-bold text-tinta">
-          {formatearPesos(o.unit_price_cents)}
-          <span className="text-base font-medium text-tinta/60"> por {u.precioPor}</span>
+      {o.description ? (
+        <section className="mt-3 rounded-3xl bg-white p-5">
+          <h2 className="font-titulo text-base font-semibold text-tinta">Detalles</h2>
+          <p className="mt-2 whitespace-pre-line text-[0.95rem] leading-relaxed text-tinta/75">{o.description}</p>
+        </section>
+      ) : null}
+
+      <BotonApartar estado={cerrada ? "cerrada" : agotada ? "agotada" : "abierta"} />
+    </>
+  );
+}
+
+function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: string; agotada: boolean }) {
+  const disponibles = o.disponibles ?? 0;
+  const ocupados = Math.min(100, Math.round(((o.units - disponibles) / o.units) * 100));
+  const pocos = !agotada && disponibles <= Math.max(1, Math.ceil(o.units * 0.2));
+
+  return (
+    <section className="mt-3 rounded-3xl bg-white p-5">
+      <div className="flex items-end justify-between gap-3">
+        <p className="text-tinta">
+          <span className="font-titulo text-3xl font-bold tracking-tight">{numero(disponibles)}</span>
+          <span className="text-base text-tinta/60">
+            {" "}
+            de {numero(o.units)} {plural} disponibles
+          </span>
         </p>
-        {enEquipo ? (
-          <p className="mt-1 text-sm text-tinta/70">
-            Equipos de {o.group_size} personas · Total por equipo:{" "}
-            {formatearPesos(o.unit_price_cents * o.group_size)}
-          </p>
+        {agotada ? (
+          <Etiqueta clase="bg-coral/10 text-coral">Agotado</Etiqueta>
+        ) : pocos ? (
+          <Etiqueta clase="bg-ambar/15 text-amber-700">¡Quedan pocos!</Etiqueta>
         ) : null}
-
-        {typeof disponibles === "number" ? (
-          <p className="mt-4 text-base font-semibold text-tinta">
-            {disponibles} de {o.units} {u.plural} disponibles
-          </p>
-        ) : null}
-
-        {o.min_units ? (
-          <p className="mt-2 rounded-xl bg-ambar/10 p-3 text-sm text-tinta">
-            Todo o nada: solo se cobra si se juntan al menos {o.min_units} {u.plural}.
-          </p>
-        ) : null}
-
-        <p className="mt-4 text-xs text-tinta/50">
-          {cerrada ? "Cerró" : "Cierra"} el{" "}
-          {new Intl.DateTimeFormat("es-MX", {
-            dateStyle: "medium",
-            timeStyle: "short",
-            timeZone: "America/Mexico_City",
-          }).format(new Date(o.deadline))}
-        </p>
       </div>
+      <Barra porcentaje={ocupados} clase={agotada ? "bg-coral" : "bg-violeta"} etiqueta={`${ocupados}% apartado`} />
     </section>
   );
+}
+
+function TodoONada({
+  o,
+  singular,
+  plural,
+  cerrada,
+}: {
+  o: OfertaPublica;
+  singular: string;
+  plural: string;
+  cerrada: boolean;
+}) {
+  const minimo = o.min_units ?? 0;
+  const juntados = o.juntados;
+  const faltan = juntados === null ? null : Math.max(0, minimo - juntados);
+  const logrado = faltan === 0;
+  const porcentaje = juntados === null ? 0 : Math.min(100, Math.round((juntados / minimo) * 100));
+
+  return (
+    <section
+      className={`mt-3 rounded-3xl border p-5 ${logrado ? "border-verde/30 bg-verde/10" : "border-ambar/30 bg-ambar/10"}`}
+    >
+      <h2 className="font-titulo text-base font-semibold text-tinta">
+        {logrado ? "¡Ya se alcanzó el mínimo!" : faltan === null ? `Mínimo: ${numero(minimo)} ${plural}` : faltanTexto(faltan, singular, plural)}
+      </h2>
+      <p className="mt-1 text-sm leading-relaxed text-tinta/70">
+        {logrado
+          ? "La oferta va. Los cobros se hacen con CoDi."
+          : cerrada
+            ? "No se juntó el mínimo, así que no se cobró a nadie."
+            : `Es Todo o nada: si no se juntan ${numero(minimo)} ${plural} antes de la fecha límite, no se cobra a nadie.`}
+      </p>
+      {juntados !== null ? (
+        <>
+          <Barra
+            porcentaje={porcentaje}
+            clase={logrado ? "bg-verde" : "bg-ambar"}
+            etiqueta={`${numero(juntados)} de ${numero(minimo)} ${plural} para el mínimo`}
+          />
+          <p className="mt-2 text-xs font-medium text-tinta/60">
+            {numero(juntados)} de {numero(minimo)} {plural}
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Barra({ porcentaje, clase, etiqueta }: { porcentaje: number; clase: string; etiqueta: string }) {
+  return (
+    <div
+      className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-tinta/10"
+      role="progressbar"
+      aria-valuenow={porcentaje}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={etiqueta}
+    >
+      <div className={`h-full rounded-full ${clase}`} style={{ width: `${porcentaje}%` }} />
+    </div>
+  );
+}
+
+function Etiqueta({ clase, children }: { clase: string; children: React.ReactNode }) {
+  return <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${clase}`}>{children}</span>;
+}
+
+function faltanTexto(faltan: number, singular: string, plural: string) {
+  return faltan === 1 ? `Falta 1 ${singular} para el mínimo` : `Faltan ${numero(faltan)} ${plural} para el mínimo`;
+}
+
+function pesos(centavos: number) {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
+  }).format(centavos / 100);
+}
+
+const numero = (n: number) => n.toLocaleString("es-MX");
+
+function fechaLarga(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: ZONA,
+  }).format(new Date(iso));
+}
+
+function fechaCorta(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: ZONA }).format(new Date(iso));
+}
+
+function recortar(texto: string, max: number) {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  return limpio.length <= max ? limpio : `${limpio.slice(0, max - 1).trimEnd()}…`;
 }
