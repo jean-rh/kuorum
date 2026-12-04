@@ -38,7 +38,17 @@ export async function enviarEnlace(
   });
 
   if (error) {
-    console.warn("[entrar] signInWithOtp falló", error.status, error.code);
+    console.warn("[entrar] signInWithOtp falló", {
+      name: error.name,
+      message: error.message,
+      status: error.status,
+      code: error.code,
+      cause: (error as { cause?: unknown }).cause,
+      configuracion: {
+        url: describirVariable(process.env.NEXT_PUBLIC_SUPABASE_URL),
+        anonKey: describirVariable(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+      },
+    });
     const mensaje =
       error.status === 429
         ? "Pediste muchos enlaces seguidos. Espera un minuto e inténtalo de nuevo."
@@ -47,6 +57,11 @@ export async function enviarEnlace(
   }
 
   return { estado: "enviado", correo: datos.data.correo };
+}
+
+// Para diagnóstico: nunca imprime el valor, solo si existe y cuánto mide.
+function describirVariable(valor: string | undefined) {
+  return valor ? { existe: true, longitud: valor.length } : { existe: false };
 }
 
 // Supabase solo acepta redirecciones a URLs de su lista permitida, así que
