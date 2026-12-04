@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { TEXTOS_TIPO, formatearPesos, type TipoOferta } from "@/lib/ofertas/textos";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +56,8 @@ async function cargarOfertas(supabase: ClienteSupabase, duenoId: string) {
 
   if (error) console.error("[panel] No se pudieron leer las ofertas", error.code, error.message);
 
+  // "Cerrada" depende de la hora de cada petición: no se prerenderiza.
+  await connection();
   const ahora = Date.now();
   const ofertas = (data ?? []).map((o) => ({
     ...o,
