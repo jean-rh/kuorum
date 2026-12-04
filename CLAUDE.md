@@ -29,7 +29,8 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 3. **Montos y referencias se calculan en el servidor.** Nunca se aceptan montos, totales, divisiones ni referencias que vengan del cliente.
 4. **Las llaves viven solo en variables de entorno.** Nunca en código del cliente ni en el repositorio. Solo las variables con prefijo `NEXT_PUBLIC_` pueden llegar al navegador. `PEY_API_KEY`, `PEY_WEBHOOK_SECRET` y `SUPABASE_SERVICE_ROLE_KEY` solo se usan en código de servidor (route handlers, server actions, server components).
 5. **Toda entrada del usuario se valida con zod en el servidor**, incluyendo bodies, parámetros de ruta, query strings y payloads de webhooks.
-6. **Antes de escribir código para la API de pey, consulta la documentación oficial** (https://docs.pey.mx) en vez de suponer nombres de campos o endpoints.
+6. **En componentes de servidor no se usa la hora actual sin marcar la página como dinámica.** El proyecto usa Cache Components y Partial Prefetching, así que `Date.now()`, `new Date()` sin argumentos o `Math.random()` necesitan `await io()` (de `next/cache`) justo antes, dentro de un `<Suspense>`. Lo mismo aplica a librerías que leen la hora por dentro, como Supabase al revisar el token: por eso `createClient()` de `src/lib/supabase/server.ts` ya llama a `io()`. Si algo depende del tiempo y se puede calcular en la base con `now()`, mejor ahí.
+7. **Antes de escribir código para la API de pey, consulta la documentación oficial** (https://docs.pey.mx) en vez de suponer nombres de campos o endpoints.
 
 ## Reglas de ofertas
 
