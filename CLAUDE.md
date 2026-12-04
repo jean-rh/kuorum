@@ -70,6 +70,8 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - "Pago todo yo": el cobro del capitán es precio × integrantes. "Cada quien paga lo suyo": su cobro es solo su parte. Los montos los calcula la función.
 - `confirmar_pago` confirma un equipo solo cuando lo pagado cubre `total_cents`; mientras tanto regresa `pago_parcial`.
 - Pantalla del capitán: `/o/[slug]/equipo/[id]`.
+- Invitación: `/e/[token]`. Cada integrante se une con su propio celular vía `unirse_equipo` (`supabase/migrations/0011_unirse.sql`), que con la reservación bloqueada rechaza equipos completos, vencidos, confirmados, con "Pago todo yo" o con ese celular repetido. Su parte es `total_cents / expected_members`.
+- Pantalla de pago del integrante: `/e/[token]/pago/[integrante]`. El id de la reservación nunca llega a su navegador: el estado se consulta en `/api/e/[token]/estado`.
 
 ## Identidad visual
 

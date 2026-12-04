@@ -21,6 +21,7 @@ export function Esperando({
   titulo = `¡Listo, ${alias}! Tu lugar está apartado`,
   etiqueta = "Esperando tu pago",
   pagadosIniciales,
+  urlEstado,
 }: {
   id: string;
   alias: string;
@@ -31,6 +32,8 @@ export function Esperando({
   etiqueta?: string;
   // En equipos: si cambia cuántos ya pagaron, se recarga la página.
   pagadosIniciales?: number;
+  // Ruta de la consulta de estado, si no es la del apartado por id.
+  urlEstado?: string;
 }) {
   const router = useRouter();
   const [vence, setVence] = useState(venceEn);
@@ -47,6 +50,7 @@ export function Esperando({
   // Consulta del estado cada 2 s.
   useConsultaEstado({
     id,
+    url: urlEstado,
     estadoInicial: "apartado",
     cadaMs: CADA_MS,
     alRecibir: (datos) => {

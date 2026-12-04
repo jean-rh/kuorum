@@ -9,9 +9,10 @@ const VENTANA_MS = 2 * 60_000;
 // sigue consultando cada 5 s hasta 2 minutos después del vencimiento. Si en ese
 // tiempo se confirma, la página pasa a "¡Ya quedaste!" como siempre. Después,
 // deja de consultar.
-export function PagoTardio({ id, venceEn }: { id: string; venceEn: string }) {
+export function PagoTardio({ id, venceEn, url }: { id: string; venceEn: string; url?: string }) {
   const { activo } = useConsultaEstado({
     id,
+    url,
     estadoInicial: "vencido",
     cadaMs: CADA_MS,
     primeraMs: 0,

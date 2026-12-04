@@ -23,7 +23,7 @@ export async function cambiarMetodo(
   const entrada = esquema.safeParse({ slug, id, metodo });
   if (!entrada.success) return { error: "No encontramos este apartado." };
 
-  const resultado = await generarCobro(entrada.data.id, entrada.data.metodo, entrada.data.slug);
+  const resultado = await generarCobro(entrada.data.id, entrada.data.metodo, { slugEsperado: entrada.data.slug });
   if (!resultado.ok) {
     return {
       error:

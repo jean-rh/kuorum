@@ -33,21 +33,27 @@ export function rutaApartado(slug: string, id: string, tipo: TipoReservacion): s
   return tipo === "grupo" ? `/o/${slug}/equipo/${id}` : `/o/${slug}/apartado/${id}`;
 }
 
+// Pantalla de pago de un integrante que se unió con el link de invitación.
+export function rutaIntegrante(token: string, integranteId: string): string {
+  return `/e/${token}/pago/${integranteId}`;
+}
+
 // En celular no se puede escanear la propia pantalla: el cobro llega como push.
 export function metodoPorDispositivo(tipoDispositivo: string | undefined): MetodoCobro {
   return tipoDispositivo === "mobile" || tipoDispositivo === "tablet" ? "push" : "qr";
 }
 
 // Crea el cobro CoDi de un apartado con el método pedido: en individual, el de
-// su único integrante; en equipo, el del capitán (su parte o el total, según
-// el modo de pago que se guardó al apartar). La vigencia
+// su único integrante; en equipo, el de `integranteId` o, sin él, el del
+// capitán (su parte o el total, según el modo de pago que se guardó al
+// apartar). Cada integrante paga con su propio celular. La vigencia
 // del cobro es lo que le queda al apartado (mínimo 6 minutos, por regla de pey:
 // si queda menos, se extiende el apartado para que ambos venzan juntos).
 // Si sale bien, los cobros pendientes anteriores del integrante quedan cancelados.
 export async function generarCobro(
   reservacionId: string,
   metodo: MetodoCobro,
-  slugEsperado?: string,
+  { slugEsperado, integranteId }: { slugEsperado?: string; integranteId?: string } = {},
 ): Promise<ResultadoCobro> {
   const admin = createAdminClient();
 
@@ -62,7 +68,11 @@ export async function generarCobro(
     return { ok: false, motivo: "fallo_cobro" };
   }
   const integrante =
-    r?.kind === "grupo" ? r.members.find((m) => m.is_captain) : r?.members.length === 1 ? r.members[0] : undefined;
+    r?.kind === "grupo"
+      ? r.members.find((m) => (integranteId ? m.id === integranteId : m.is_captain))
+      : r?.members.length === 1 && !integranteId
+        ? r.members[0]
+        : undefined;
   if (!r || !r.offer || !integrante || integrante.payment_status !== "pendiente" || r.status !== "apartado" || !r.expires_at) {
     return { ok: false, motivo: "no_vigente" };
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { cambiarMetodoIntegrante } from "@/app/e/[token]/acciones";
 import { cambiarMetodo, type EstadoCambio } from "./acciones";
 
 const inicial: EstadoCambio = {};
@@ -15,13 +16,21 @@ export function CambiarMetodo({
   id,
   metodo,
   variante = "enlace",
+  integrante,
 }: {
   slug: string;
   id: string;
   metodo: "qr" | "push";
   variante?: "enlace" | "boton";
+  // Integrante que se unió por invitación: su cobro se busca por el token.
+  integrante?: { token: string; id: string };
 }) {
-  const [estado, accion, enviando] = useActionState(cambiarMetodo.bind(null, slug, id, metodo), inicial);
+  const [estado, accion, enviando] = useActionState(
+    integrante
+      ? cambiarMetodoIntegrante.bind(null, integrante.token, integrante.id, metodo)
+      : cambiarMetodo.bind(null, slug, id, metodo),
+    inicial,
+  );
   const t = TEXTOS[metodo];
 
   return (

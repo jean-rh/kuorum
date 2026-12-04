@@ -33,23 +33,25 @@ export function Pago({
   cobro,
   celular4,
   monto,
+  integrante,
 }: {
   slug: string;
   id: string;
   cobro: Cobro | null;
   celular4: string;
   monto: string;
+  integrante?: { token: string; id: string };
 }) {
   if (!cobro || !cobro.method) {
     return (
       <section className="mt-3 rounded-3xl border border-coral/30 bg-coral/10 p-5">
         <h2 className="font-titulo text-base font-semibold text-tinta">Falta tu cobro CoDi</h2>
         <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-          Tu lugar sigue apartado, pero no tenemos un cobro activo. Elige cómo quieres pagar.
+          El lugar sigue apartado, pero no tenemos un cobro activo. Elige cómo quieres pagar.
         </p>
         <div className="mt-4 flex flex-col gap-2">
-          <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" />
-          <CambiarMetodo slug={slug} id={id} metodo="qr" />
+          <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" integrante={integrante} />
+          <CambiarMetodo slug={slug} id={id} metodo="qr" integrante={integrante} />
         </div>
       </section>
     );
@@ -95,7 +97,7 @@ export function Pago({
       <p className="mt-3 text-center text-xs text-tinta/50">Referencia: {cobro.num_ref}</p>
 
       <div className="mt-2">
-        <CambiarMetodo slug={slug} id={id} metodo={cobro.method === "push" ? "qr" : "push"} />
+        <CambiarMetodo slug={slug} id={id} metodo={cobro.method === "push" ? "qr" : "push"} integrante={integrante} />
       </div>
 
       {cobro.simulated && process.env.NODE_ENV !== "production" ? (

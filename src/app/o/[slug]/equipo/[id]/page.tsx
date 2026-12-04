@@ -10,6 +10,7 @@ import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
 import { Estado, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
 import { PagoTardio } from "../../apartado/[id]/pago-tardio";
+import { CompartirInvitacion } from "./compartir-invitacion";
 
 export const metadata: Metadata = {
   title: "Tu equipo · Kuorum",
@@ -61,12 +62,14 @@ type Fila = {
   payment_mode: "todo" | "dividido" | null;
   expected_members: number | null;
   total_cents: number | null;
+  invite_token: string | null;
   offer: { slug: string; name: string } | null;
   members: Integrante[];
 };
 
 // Lee con service_role y saca de aquí solo lo que se puede mostrar: alias,
-// últimos 4 del celular del capitán y montos. El token de invitación no se lee.
+// últimos 4 del celular del capitán, montos y, para el capitán, el link de
+// invitación (los celulares de los demás integrantes nunca salen de aquí).
 async function Equipo({ params }: Pick<PageProps<"/o/[slug]/equipo/[id]">, "params">) {
   const crudos = await params;
   const slug = esquemaSlug.safeParse(crudos.slug);
@@ -77,7 +80,7 @@ async function Equipo({ params }: Pick<PageProps<"/o/[slug]/equipo/[id]">, "para
   const { data, error } = await createAdminClient()
     .from("reservations")
     .select(
-      "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, is_captain, created_at, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+      "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, is_captain, created_at, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
     )
     .eq("id", id.data)
     .maybeSingle<Fila>();
@@ -226,11 +229,9 @@ async function Equipo({ params }: Pick<PageProps<"/o/[slug]/equipo/[id]">, "para
               ))}
         </ul>
 
-        {todoYo ? null : (
-          <p className="mt-2 rounded-xl bg-violeta/5 p-3 text-xs leading-relaxed text-tinta/70">
-            Muy pronto vas a poder invitar a tu equipo desde aquí para que cada quien pague su parte.
-          </p>
-        )}
+        {!todoYo && data.invite_token && data.members.length < integrantes ? (
+          <CompartirInvitacion ruta={`/e/${data.invite_token}`} equipo={equipo} />
+        ) : null}
       </section>
 
       <section className="mt-3 rounded-3xl bg-white p-5">

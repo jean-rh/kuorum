@@ -12,6 +12,10 @@ export const esquemaSlug = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 export const esquemaIdReservacion = z.uuid();
+export const esquemaIdIntegrante = z.uuid();
+
+// Token del link de invitación de un equipo (0010_equipos.sql): 64 hex.
+export const esquemaToken = z.string().regex(/^[0-9a-f]{64}$/);
 
 const esquema = z.object({
   alias: z

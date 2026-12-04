@@ -8,9 +8,12 @@ import { llaveCelebrar, type EstadoPublico, type RespuestaEstado } from "@/lib/a
 // no está visible). Solo muestra: el estado lo decide el servidor. Cuando cambia
 // respecto a `estadoInicial`, recarga la página para que el servidor la pinte;
 // si cambió a confirmado, deja la marca para que "¡Ya quedaste!" celebre.
-// Con `hasta` (epoch ms) deja de consultar al llegar a esa hora.
+// Con `hasta` (epoch ms) deja de consultar al llegar a esa hora. Con `url`
+// consulta otra ruta (p. ej. /api/e/[token]/estado para un integrante); `id`
+// sigue siendo la llave de la celebración.
 export function useConsultaEstado({
   id,
+  url = `/api/apartados/${id}/estado`,
   estadoInicial,
   cadaMs,
   primeraMs = cadaMs,
@@ -18,6 +21,7 @@ export function useConsultaEstado({
   alRecibir,
 }: {
   id: string;
+  url?: string;
   estadoInicial: EstadoPublico;
   cadaMs: number;
   primeraMs?: number;
@@ -58,7 +62,7 @@ export function useConsultaEstado({
       }
       setActivo(true);
       try {
-        const r = await fetch(`/api/apartados/${id}/estado`, { cache: "no-store", signal: control.signal });
+        const r = await fetch(url, { cache: "no-store", signal: control.signal });
         if (r.ok) {
           const datos = (await r.json()) as Partial<RespuestaEstado>;
           recibir.current?.(datos);
@@ -96,7 +100,7 @@ export function useConsultaEstado({
       clearTimeout(temporizador);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [id, estadoInicial, cadaMs, primeraMs, hasta, router]);
+  }, [id, url, estadoInicial, cadaMs, primeraMs, hasta, router]);
 
   return { activo };
 }
