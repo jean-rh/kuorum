@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CambiarMetodo } from "./cambiar-metodo";
 import { Confirmado } from "./confirmado";
 import { Esperando } from "./esperando";
+import { PagoTardio } from "./pago-tardio";
 
 export const metadata: Metadata = {
   title: "Tu lugar · Kuorum",
@@ -136,6 +137,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
             puedes apartar otra vez. Si ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
           </p>
         </section>
+        {data.expires_at ? <PagoTardio id={data.id} venceEn={data.expires_at} /> : null}
         <Link
           href={`/o/${slug.data}`}
           className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-violeta font-titulo text-base font-semibold text-white shadow-lg shadow-violeta/25 transition active:scale-[0.98] motion-reduce:transition-none"

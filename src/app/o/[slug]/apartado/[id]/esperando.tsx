@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { llaveCelebrar, type EstadoPublico, type RespuestaEstado } from "@/lib/apartados/estado";
+import { useEffect, useState } from "react";
+import { useConsultaEstado } from "./use-consulta-estado";
 
 const CADA_MS = 2000;
 const RADIO = 88;
@@ -29,7 +29,6 @@ export function Esperando({
   const [vence, setVence] = useState(venceEn);
   const [restante, setRestante] = useState<number | null>(null);
   const [confirmado, setConfirmado] = useState(false);
-  const ultimo = useRef<EstadoPublico>("apartado");
 
   // Cuenta regresiva.
   useEffect(() => {
@@ -38,60 +37,16 @@ export function Esperando({
     return () => clearInterval(intervalo);
   }, [vence]);
 
-  // Consulta del estado cada 2 s (se pausa si la pestaña no está visible).
-  useEffect(() => {
-    let vivo = true;
-    let temporizador: ReturnType<typeof setTimeout> | undefined;
-    const control = new AbortController();
-
-    function programar(ms = CADA_MS) {
-      clearTimeout(temporizador);
-      if (vivo) temporizador = setTimeout(consultar, ms);
-    }
-
-    async function consultar() {
-      if (document.hidden) return; // se reanuda en visibilitychange
-      try {
-        const r = await fetch(`/api/apartados/${id}/estado`, { cache: "no-store", signal: control.signal });
-        if (r.ok) {
-          const datos = (await r.json()) as Partial<RespuestaEstado>;
-          if (typeof datos.vencimiento === "string") setVence(datos.vencimiento);
-          const estado = datos.estado;
-          if (estado && estado !== ultimo.current) {
-            ultimo.current = estado;
-            if (estado === "confirmado") {
-              setConfirmado(true);
-              try {
-                sessionStorage.setItem(llaveCelebrar(id), "1");
-              } catch {
-                // Sin sessionStorage (modo privado): no hay celebración, pero sí el cambio.
-              }
-            }
-            if (estado !== "apartado") router.refresh();
-          }
-        } else if (r.status === 404) {
-          router.refresh();
-        }
-      } catch {
-        if (!vivo) return;
-        // Error de red: se vuelve a intentar en la siguiente vuelta.
-      }
-      programar();
-    }
-
-    function alVolver() {
-      if (!document.hidden) programar(0);
-    }
-
-    programar();
-    document.addEventListener("visibilitychange", alVolver);
-    return () => {
-      vivo = false;
-      control.abort();
-      clearTimeout(temporizador);
-      document.removeEventListener("visibilitychange", alVolver);
-    };
-  }, [id, router]);
+  // Consulta del estado cada 2 s.
+  useConsultaEstado({
+    id,
+    estadoInicial: "apartado",
+    cadaMs: CADA_MS,
+    alRecibir: (datos) => {
+      if (typeof datos.vencimiento === "string") setVence(datos.vencimiento);
+      if (datos.estado === "confirmado") setConfirmado(true);
+    },
+  });
 
   // Al llegar a cero: el servidor decide si de verdad venció.
   const enCero = restante === 0;
