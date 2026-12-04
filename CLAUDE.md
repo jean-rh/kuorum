@@ -31,6 +31,15 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 5. **Toda entrada del usuario se valida con zod en el servidor**, incluyendo bodies, parámetros de ruta, query strings y payloads de webhooks.
 6. **Antes de escribir código para la API de pey, consulta la documentación oficial** (https://docs.pey.mx) en vez de suponer nombres de campos o endpoints.
 
+## Reglas de ofertas
+
+- **Personas por equipo** (`group_size`, solo en eventos): entero de 1 a 30. Con 1 es individual ("Individual: cada quien paga su lugar"); con 2 o más es en equipo ("Cada integrante paga su parte con su propio cobro CoDi"). Productos y preventas siempre son de 1.
+- **Unidades disponibles** (`units`): entero de 1 a 10,000. Su nombre depende del caso: "Lugares" (evento individual), "Equipos" (evento con 2 o más personas por equipo), "Piezas" (producto) y "Pedidos" (preventa). Los textos salen de `textosUnidad` en `src/lib/ofertas/textos.ts`.
+- **Precio** (`unit_price_cents`): siempre es por persona o por unidad. En equipos, el total por equipo es precio × integrantes.
+- **Mínimo de Todo o nada** (`min_units`): opcional, entero, y nunca mayor que las unidades.
+- Los campos numéricos son `type="number"` con `step` 1 e `inputMode="numeric"`, pero el servidor vuelve a validar todo con zod (`src/lib/ofertas/esquema.ts`). La base lo refuerza con restricciones CHECK (`supabase/migrations/0003_limites.sql`).
+- La página pública muestra la disponibilidad así: "5 de 8 equipos disponibles".
+
 ## Variables de entorno
 
 Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van en `.env.local`, que está ignorado por git.

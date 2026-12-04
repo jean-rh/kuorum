@@ -40,7 +40,7 @@ export async function crearOferta(
     deadline: d.fechaLimite.toISOString(),
     unit_price_cents: d.precio,
     units: d.unidades,
-    group_size: d.tipo === "evento" ? (d.tamanoGrupo ?? 1) : 1,
+    group_size: d.personasPorEquipo,
     min_units: d.minimo ?? null,
     payment_window_minutes: d.minutosPago,
     published: valores.publicar === "on",

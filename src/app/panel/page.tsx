@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { TEXTOS_TIPO, formatearPesos, type TipoOferta } from "@/lib/ofertas/textos";
+import { TEXTOS_TIPO, formatearPesos, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "./acciones";
 import { CopiarLink } from "./copiar-link";
@@ -50,7 +50,7 @@ async function cargarOfertas(supabase: ClienteSupabase, duenoId: string) {
   // RLS también deja ver las ofertas publicadas de otros: hay que filtrar por dueño.
   const { data, error } = await supabase
     .from("offers")
-    .select("id, slug, type, name, deadline, unit_price_cents, units, min_units, published")
+    .select("id, slug, type, name, deadline, unit_price_cents, units, group_size, min_units, published")
     .eq("owner_id", duenoId)
     .order("created_at", { ascending: false });
 
@@ -112,6 +112,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
           {ofertas.map((o) => {
             const tipo = o.type as TipoOferta;
             const textos = TEXTOS_TIPO[tipo] ?? TEXTOS_TIPO.evento;
+            const u = textosUnidad(tipo, o.group_size);
             const { cerrada } = o;
             const estado = !o.published
               ? { texto: "Borrador", clase: "bg-tinta/10 text-tinta/70" }
@@ -134,7 +135,8 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                 </div>
 
                 <p className="mt-2 text-sm text-tinta/70">
-                  {formatearPesos(o.unit_price_cents)} por {textos.unidad} · {o.units} {textos.unidades}
+                  {formatearPesos(o.unit_price_cents)} por {u.precioPor} · {o.units} {u.plural}
+                  {o.group_size >= 2 ? ` de ${o.group_size} personas` : ""}
                   {o.min_units ? ` · Todo o nada: mín. ${o.min_units}` : ""}
                 </p>
                 <p className="mt-1 text-xs text-tinta/50">

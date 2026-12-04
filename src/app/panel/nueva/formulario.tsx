@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { TEXTOS_TIPO, TIPOS_OFERTA, type TipoOferta } from "@/lib/ofertas/textos";
+import {
+  PERSONAS_POR_EQUIPO,
+  TEXTOS_TIPO,
+  TIPOS_OFERTA,
+  UNIDADES,
+  ayudaPersonasPorEquipo,
+  formatearPesos,
+  textosUnidad,
+  type TipoOferta,
+} from "@/lib/ofertas/textos";
 import { crearOferta, type EstadoNuevaOferta } from "./acciones";
 import type { CampoOferta } from "@/lib/ofertas/esquema";
 
@@ -17,7 +26,12 @@ export function FormularioNuevaOferta() {
   const [tipo, setTipo] = useState<TipoOferta>(
     (TIPOS_OFERTA as readonly string[]).includes(v.tipo ?? "") ? (v.tipo as TipoOferta) : "evento",
   );
+  const [personas, setPersonas] = useState(v.personasPorEquipo || "1");
+  const [precio, setPrecio] = useState(v.precio ?? "");
+  const personasN = tipo === "evento" ? leerPersonas(personas) : 1;
   const t = TEXTOS_TIPO[tipo];
+  const u = textosUnidad(tipo, personasN);
+  const totalEquipo = personasN >= 2 ? totalPorEquipo(precio, personasN) : null;
   const err = (campo: CampoOferta) => estado.errores?.[campo];
 
   return (
@@ -90,72 +104,90 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Campo etiqueta={`Precio por ${t.unidad}`} error={err("precio")} id="precio">
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-tinta/50">
-              $
-            </span>
-            <input
-              id="precio"
-              name="precio"
-              inputMode="decimal"
-              defaultValue={v.precio}
-              placeholder="250.00"
-              className={claseInput + " pl-8" + bordeError(err("precio"))}
-              aria-invalid={Boolean(err("precio"))}
-            />
-          </div>
-        </Campo>
-
-        <Campo etiqueta={capitalizar(t.unidades) + " disponibles"} error={err("unidades")} id="unidades">
-          <input
-            id="unidades"
-            name="unidades"
-            inputMode="numeric"
-            defaultValue={v.unidades}
-            placeholder="20"
-            className={claseInput + bordeError(err("unidades"))}
-            aria-invalid={Boolean(err("unidades"))}
-          />
-        </Campo>
-      </div>
-
       {tipo === "evento" ? (
         <Campo
-          etiqueta="Tamaño de grupo"
-          ayuda="Cuántas personas pueden dividirse el pago de una reservación."
-          error={err("tamanoGrupo")}
-          id="tamanoGrupo"
+          etiqueta="Personas por equipo"
+          ayuda={ayudaPersonasPorEquipo(personasN)}
+          error={err("personasPorEquipo")}
+          id="personasPorEquipo"
         >
-          <select
-            id="tamanoGrupo"
-            name="tamanoGrupo"
-            defaultValue={v.tamanoGrupo || "1"}
-            className={claseInput + bordeError(err("tamanoGrupo"))}
-            aria-invalid={Boolean(err("tamanoGrupo"))}
-          >
-            <option value="1">1 (cada quien paga lo suyo)</option>
-            <option value="2">2 personas</option>
-            <option value="3">3 personas</option>
-            <option value="4">4 personas</option>
-            <option value="5">5 personas</option>
-          </select>
+          <input
+            id="personasPorEquipo"
+            name="personasPorEquipo"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={PERSONAS_POR_EQUIPO.min}
+            max={PERSONAS_POR_EQUIPO.max}
+            defaultValue={personas}
+            onChange={(e) => setPersonas(e.target.value)}
+            className={claseInput + bordeError(err("personasPorEquipo"))}
+            aria-invalid={Boolean(err("personasPorEquipo"))}
+          />
         </Campo>
       ) : null}
 
       <Campo
+        etiqueta={`Precio por ${u.precioPor}`}
+        ayuda={
+          totalEquipo
+            ? `Total por equipo: ${totalEquipo} (${personasN} integrantes)`
+            : personasN >= 2
+              ? `El total por equipo es el precio × ${personasN} integrantes.`
+              : undefined
+        }
+        error={err("precio")}
+        id="precio"
+      >
+        <div className="relative">
+          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-tinta/50">
+            $
+          </span>
+          <input
+            id="precio"
+            name="precio"
+            inputMode="decimal"
+            defaultValue={precio}
+            onChange={(e) => setPrecio(e.target.value)}
+            placeholder="250.00"
+            className={claseInput + " pl-8" + bordeError(err("precio"))}
+            aria-invalid={Boolean(err("precio"))}
+          />
+        </div>
+      </Campo>
+
+      <Campo etiqueta={`${capitalizar(u.plural)} disponibles`} error={err("unidades")} id="unidades">
+        <input
+          id="unidades"
+          name="unidades"
+          type="number"
+          inputMode="numeric"
+          step={1}
+          min={UNIDADES.min}
+          max={UNIDADES.max}
+          defaultValue={v.unidades}
+          placeholder="20"
+          className={claseInput + bordeError(err("unidades"))}
+          aria-invalid={Boolean(err("unidades"))}
+        />
+      </Campo>
+
+      <Campo
         etiqueta="Mínimo para Todo o nada (opcional)"
-        ayuda={`Si no se juntan al menos estos ${t.unidades}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
+        ayuda={`Si no se juntan al menos estos ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
         error={err("minimo")}
         id="minimo"
       >
         <input
           id="minimo"
           name="minimo"
+          type="number"
           inputMode="numeric"
+          step={1}
+          min={UNIDADES.min}
+          max={UNIDADES.max}
           defaultValue={v.minimo}
-          placeholder={`Ej. 10 ${t.unidades}`}
+          placeholder={`Ej. 10 ${u.plural}`}
           className={claseInput + bordeError(err("minimo"))}
           aria-invalid={Boolean(err("minimo"))}
         />
@@ -163,7 +195,7 @@ export function FormularioNuevaOferta() {
 
       <Campo
         etiqueta="Minutos para pagar"
-        ayuda={`Tiempo que se aparta un ${t.unidad} mientras la persona paga con CoDi.`}
+        ayuda={`Tiempo que se aparta ${u.singular === "pieza" ? "una" : "un"} ${u.singular} mientras la persona paga con CoDi.`}
         error={err("minutosPago")}
         id="minutosPago"
       >
@@ -249,3 +281,17 @@ function ErrorCampo({ mensaje }: { mensaje?: string }) {
 
 const bordeError = (error?: string) => (error ? " border-coral" : " border-tinta/15");
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function leerPersonas(texto: string): number {
+  const n = Number(texto);
+  return Number.isInteger(n) && n >= PERSONAS_POR_EQUIPO.min && n <= PERSONAS_POR_EQUIPO.max ? n : 1;
+}
+
+// Solo para mostrar: el servidor calcula los montos que se cobran.
+function totalPorEquipo(precio: string, personas: number): string | null {
+  const limpio = precio.replace(/[$,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return null;
+  const [pesos, centavos = ""] = limpio.split(".");
+  const unitario = Number(pesos) * 100 + Number(centavos.padEnd(2, "0"));
+  return unitario > 0 ? formatearPesos(unitario * personas) : null;
+}

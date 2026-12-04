@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TEXTOS_TIPO, TIPOS_OFERTA } from "./textos";
+import { PERSONAS_POR_EQUIPO, TIPOS_OFERTA, UNIDADES, textosUnidad } from "./textos";
 
 // Validación de una oferta nueva. Se usa SOLO en el servidor (server action);
 // vive aparte para poder probarla sin Next.
@@ -11,7 +11,7 @@ export const CAMPOS_OFERTA = [
   "fechaLimite",
   "precio",
   "unidades",
-  "tamanoGrupo",
+  "personasPorEquipo",
   "minimo",
   "minutosPago",
 ] as const;
@@ -20,7 +20,6 @@ export type CampoOferta = (typeof CAMPOS_OFERTA)[number];
 // México centro no tiene horario de verano desde 2022: siempre UTC-6.
 const ZONA_MX = "-06:00";
 const PRECIO_MAXIMO_CENTAVOS = 100_000_000; // $1,000,000.00
-
 
 function entero(mensaje: string, min: number, max: number) {
   return z
@@ -60,25 +59,22 @@ const esquema = z
           .min(100, "El precio mínimo es de $1.00.")
           .max(PRECIO_MAXIMO_CENTAVOS, "El precio máximo es de $1,000,000.00."),
       ),
-    unidades: entero("Escribe un número entero entre 1 y 100,000.", 1, 100_000),
-    tamanoGrupo: entero("El grupo debe ser de 1 a 5 personas.", 1, 5).optional(),
-    minimo: entero("Escribe un número entero mayor a 0.", 1, 100_000).optional(),
+    unidades: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max),
+    personasPorEquipo: entero(
+      "Las personas por equipo van de 1 a 30, sin decimales.",
+      PERSONAS_POR_EQUIPO.min,
+      PERSONAS_POR_EQUIPO.max,
+    ),
+    minimo: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
     minutosPago: entero("Los minutos para pagar van de 6 a 1,440 (24 horas).", 6, 1440),
   })
   .superRefine((d, ctx) => {
-    const { unidades } = TEXTOS_TIPO[d.tipo];
     if (d.minimo !== undefined && d.minimo > d.unidades) {
+      const { plural } = textosUnidad(d.tipo, d.personasPorEquipo);
       ctx.addIssue({
         code: "custom",
         path: ["minimo"],
-        message: `El mínimo no puede ser mayor que el total de ${unidades} disponibles (${d.unidades}).`,
-      });
-    }
-    if (d.tipo === "evento" && d.tamanoGrupo !== undefined && d.tamanoGrupo > d.unidades) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["tamanoGrupo"],
-        message: `El grupo no puede ser más grande que el total de ${unidades} disponibles (${d.unidades}).`,
+        message: `El mínimo no puede ser mayor que el total de ${plural} disponibles (${d.unidades}).`,
       });
     }
   });
@@ -98,8 +94,8 @@ export function validarOferta(
     fechaLimite: valores.fechaLimite ?? "",
     precio: valores.precio ?? "",
     unidades: valores.unidades ?? "",
-    // El tamaño de grupo solo aplica a eventos; vacío = opcional.
-    tamanoGrupo: valores.tipo === "evento" && valores.tamanoGrupo ? valores.tamanoGrupo : undefined,
+    // Solo los eventos tienen equipos; productos y preventas son de 1.
+    personasPorEquipo: valores.tipo === "evento" ? (valores.personasPorEquipo ?? "") : "1",
     minimo: valores.minimo || undefined,
     minutosPago: valores.minutosPago || "15",
   });
