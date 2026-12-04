@@ -1,0 +1,105 @@
+// Prueba lo que puede hacer cualquier persona con la llave pública (anon) y sin sesión.
+// Todo debe fallar o devolver vacío. No usa la llave service_role.
+// Uso: npx tsx scripts/probar-permisos.ts
+
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+process.loadEnvFile(".env.local");
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const llavePublica = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+if (!url || !llavePublica) {
+  console.error("Faltan NEXT_PUBLIC_SUPABASE_URL o NEXT_PUBLIC_SUPABASE_ANON_KEY en .env.local");
+  process.exit(1);
+}
+
+const supabase = createClient(url, llavePublica, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+type Resultado = { prueba: string; ok: boolean; detalle: string };
+const resultados: Resultado[] = [];
+
+type Respuesta = { data: unknown; error: { code?: string; message: string } | null };
+
+function describirError(error: { code?: string; message: string }) {
+  return `${error.code ?? "sin código"}: ${error.message}`;
+}
+
+// Lectura: pasa si hay error o si no regresa ninguna fila.
+async function lecturaBloqueada(prueba: string, consulta: PromiseLike<Respuesta>) {
+  const { data, error } = await consulta;
+  if (error) return resultados.push({ prueba, ok: true, detalle: `rechazado (${describirError(error)})` });
+  const filas = Array.isArray(data) ? data.length : 0;
+  resultados.push({
+    prueba,
+    ok: filas === 0,
+    detalle: filas === 0 ? "vacío (0 filas)" : `¡EXPUESTO! regresó ${filas} fila(s)`,
+  });
+}
+
+// Escritura: pasa solo si Postgres la rechaza por permisos o RLS (42501), o si no tocó ninguna fila.
+async function escrituraBloqueada(prueba: string, consulta: PromiseLike<Respuesta>) {
+  const { data, error } = await consulta;
+  if (error) {
+    const porPermisos = error.code === "42501";
+    return resultados.push({
+      prueba,
+      ok: porPermisos,
+      detalle: porPermisos
+        ? `rechazado (${describirError(error)})`
+        : `falló, pero no por permisos (${describirError(error)}): revisar`,
+    });
+  }
+  const filas = Array.isArray(data) ? data.length : 0;
+  resultados.push({
+    prueba,
+    ok: filas === 0,
+    detalle: filas === 0 ? "sin efecto (0 filas)" : `¡ESCRIBIÓ! ${filas} fila(s)`,
+  });
+}
+
+async function main() {
+  // Lo que se pidió.
+  await lecturaBloqueada("Leer members", supabase.from("members").select("*"));
+  await lecturaBloqueada("Leer charges", supabase.from("charges").select("*"));
+  await lecturaBloqueada("Leer webhook_events", supabase.from("webhook_events").select("*"));
+  await escrituraBloqueada(
+    "Crear una oferta",
+    supabase
+      .from("offers")
+      .insert({
+        owner_id: randomUUID(),
+        type: "evento",
+        slug: `prueba-permisos-${Date.now()}`,
+        name: "Prueba de permisos",
+        deadline: new Date(Date.now() + 86_400_000).toISOString(),
+        unit_price_cents: 100,
+        units: 1,
+        published: true,
+      })
+      .select("id"),
+  );
+
+  // Extras de solo lectura: lo demás que anon tampoco debería ver.
+  await lecturaBloqueada("Leer reservations", supabase.from("reservations").select("*"));
+  await lecturaBloqueada("Leer ofertas NO publicadas", supabase.from("offers").select("id").eq("published", false));
+
+  const ancho = Math.max(...resultados.map((r) => r.prueba.length));
+  console.log("\nPermisos con la llave pública y sin sesión\n");
+  for (const r of resultados) console.log(`${r.ok ? "✔" : "✘"} ${r.prueba.padEnd(ancho)}  ${r.detalle}`);
+
+  const fallidas = resultados.filter((r) => !r.ok).length;
+  console.log(
+    fallidas === 0
+      ? `\nTodo bloqueado: ${resultados.length} de ${resultados.length} pruebas pasaron.`
+      : `\n${fallidas} prueba(s) NO pasaron. Revisa los GRANT y las políticas RLS.`,
+  );
+  process.exit(fallidas === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
