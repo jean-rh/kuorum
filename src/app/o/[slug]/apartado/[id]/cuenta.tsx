@@ -33,7 +33,7 @@ export function Cuenta({ venceEn, horaVence }: { venceEn: string; horaVence: str
       <p className="mt-1 font-titulo text-5xl font-bold tabular-nums tracking-tight" aria-live="off">
         {mmss ?? "··:··"}
       </p>
-      <p className="mt-2 text-sm text-hueso/70">Vence a las {horaVence}. Después se libera el lugar.</p>
+      <p className="mt-2 text-sm text-hueso/70">Vence a las {horaVence}; después se libera el lugar.</p>
     </div>
   );
 }
