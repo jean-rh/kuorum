@@ -61,6 +61,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Si pey falla al apartar, el lugar se libera de inmediato. El error completo solo se registra en el servidor.
 - Para simular un pago: `npm run webhook:simular -- --numRef <numRef> --monto <pesos>` (agrega `--push` si el cobro fue por push).
 - El webhook confirma pagos con `confirmar_pago` (`supabase/migrations/0007_confirmar.sql`), en una sola transacción: un webhook-id se procesa una vez, el cobro se busca por `numRef` y, si el monto no coincide, queda en `revisar`. Un pago tardío se confirma solo si todavía hay lugar; si no, queda en `reembolso_pendiente`. Los dos casos aparecen en "Pagos por atender" del panel.
+- Un lugar se libera solo en cuanto vence: los conteos (`available_units`, `committed_units`, `apartar_lugar`, `confirmar_pago`) solo cuentan apartados con `expires_at > now()`. Marcarlos `vencido` en la base es solo para tenerla al día: lo hace `vencer_apartados` (`supabase/migrations/0008_vencer.sql`) al consultar el estado del apartado y, si hay pg_cron, una tarea cada minuto (`0009_limpieza.sql`). No se usan crons de Vercel.
 - Los logs del webhook no llevan datos personales: solo webhook-id, numRef, tipo y montos.
 
 ## Identidad visual

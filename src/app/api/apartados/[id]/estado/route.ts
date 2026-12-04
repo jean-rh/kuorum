@@ -20,7 +20,8 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/apartados/[
   const id = esquemaIdReservacion.safeParse((await ctx.params).id);
   if (!id.success) return Response.json({ error: "no_encontrado" }, { status: 404, headers: SIN_CACHE });
 
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("reservations")
     .select("status, expires_at, offer:offers(name), members(payment_status, charges(status))")
     .eq("id", id.data)
@@ -32,8 +33,18 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/apartados/[
   }
   if (!data?.offer) return Response.json({ error: "no_encontrado" }, { status: 404, headers: SIN_CACHE });
 
+  const estado = estadoPublico(data);
+
+  // Ya venció pero sigue 'apartado' en la base: se marca 'vencido' ahí, con
+  // now() de la base (0008_vencer.sql). El lugar ya estaba libre de todos modos:
+  // los conteos solo usan apartados con expires_at > now().
+  if (estado === "vencido" && data.status === "apartado") {
+    const { error: e } = await admin.rpc("vencer_apartados", { p_reservacion_id: id.data });
+    if (e) console.error("[estado apartado] No se pudo marcar como vencido", e.code, e.message);
+  }
+
   const cuerpo: RespuestaEstado = {
-    estado: estadoPublico(data),
+    estado,
     vencimiento: data.expires_at,
     oferta: data.offer.name,
   };
