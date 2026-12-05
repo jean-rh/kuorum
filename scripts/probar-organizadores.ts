@@ -118,6 +118,13 @@ async function main() {
     exportarA.error ? describir(exportarA.error) : "ok",
   );
 
+  const folioA = await sesionA.rpc("mis_comprobantes", { p_offer_id: ofertaA });
+  anotar(
+    "A ve sus folios para buscar",
+    ((folioA.data as { num_ref: string }[] | null) ?? []).some((c) => c.num_ref === numRef),
+    folioA.error ? describir(folioA.error) : "ok",
+  );
+
   const metricasA = await sesionA.rpc("mis_metricas_oferta", { p_offer_id: ofertaA });
   anotar("A ve sus métricas", Array.isArray(metricasA.data) && metricasA.data.length === 1, metricasA.error ? describir(metricasA.error) : "1 fila");
 
@@ -136,6 +143,7 @@ async function main() {
   await nadaVisible("B: mis_apartados de A", sesionB.rpc("mis_apartados", { p_offer_id: ofertaA }));
   await nadaVisible("B: mis_metricas_oferta de A", sesionB.rpc("mis_metricas_oferta", { p_offer_id: ofertaA }));
   await nadaVisible("B: exportar_apartados de A", sesionB.rpc("exportar_apartados", { p_offer_id: ofertaA }));
+  await nadaVisible("B: mis_comprobantes de A", sesionB.rpc("mis_comprobantes", { p_offer_id: ofertaA }));
   await nadaVisible("B: pagos por atender de A", sesionB.rpc("mis_pagos_por_atender", { p_offer_id: ofertaA }));
 
   const todosPagosB = await sesionB.rpc("mis_pagos_por_atender");

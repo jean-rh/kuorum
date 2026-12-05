@@ -49,6 +49,10 @@ export type ApartadoPanel = {
   creado: string;
   integrantes: number | null;
   pagaron: number | null;
+  // Todos los numRef de la reservación (de cada integrante), para el buscador.
+  folios: string[];
+  // Comprobantes válidos (pagado y confirmado): enlace a /c/[codigo].
+  comprobantes: { alias: string; num_ref: string; codigo: string }[];
 };
 
 export type MetricasOferta = {
@@ -79,6 +83,13 @@ export type DetalleOferta = {
 
 export function folio(numRef: string): string {
   return `K-${numRef.padStart(7, "0")}`;
+}
+
+// Buscador del panel: acepta "K-0001234", "k0001234", "0001234" o "1234" y
+// compara contra el folio completo de 7 dígitos (también coincide un pedazo).
+export function coincideFolio(numRef: string, busqueda: string): boolean {
+  const digitos = busqueda.replace(/^\s*k\s*-?/i, "").replace(/\D/g, "");
+  return digitos.length > 0 && numRef.padStart(7, "0").includes(digitos);
 }
 
 export function formatearHora(iso: string): string {
