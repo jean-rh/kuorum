@@ -24,7 +24,7 @@ export async function consultarEstado(filtro: { id: string } | { token: string }
   const admin = createAdminClient();
   const consulta = admin
     .from("reservations")
-    .select("id, status, expires_at, offer:offers(name), members(payment_status, charges(status))");
+    .select("id, status, expires_at, offer:offers(name), members(payment_status, charges!charges_member_id_fkey(status))");
   const { data, error } = await ("id" in filtro
     ? consulta.eq("id", filtro.id)
     : consulta.eq("invite_token", filtro.token).eq("kind", "grupo")
@@ -99,7 +99,7 @@ export async function consultarEquipo(token: string): Promise<ResultadoEquipo> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("reservations")
-    .select("id, status, expires_at, payment_mode, expected_members, members(id, alias, phone, payment_status, is_captain, created_at, payer_member_id, charges(status, payer_member_id))")
+    .select("id, status, expires_at, payment_mode, expected_members, members(id, alias, phone, payment_status, is_captain, created_at, payer_member_id, charges!charges_member_id_fkey(status, payer_member_id))")
     .eq("invite_token", token)
     .eq("kind", "grupo")
     .maybeSingle<FilaEquipo>();

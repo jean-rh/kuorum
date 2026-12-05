@@ -62,7 +62,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   const { data, error } = await createAdminClient()
     .from("reservations")
     .select(
-      "id, kind, status, expires_at, created_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+      "id, kind, status, expires_at, created_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
     )
     .eq("id", id.data)
     .maybeSingle<Fila>();

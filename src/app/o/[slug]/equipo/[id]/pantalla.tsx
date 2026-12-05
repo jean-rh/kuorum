@@ -45,7 +45,7 @@ export type ReservacionEquipo = {
 
 // Columnas que leen las dos páginas (con service_role, solo en el servidor).
 export const COLUMNAS_EQUIPO =
-  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, payer_member_id, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, payer_member_id))";
+  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, payer_member_id, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, payer_member_id))";
 
 export function Esqueleto() {
   return (
