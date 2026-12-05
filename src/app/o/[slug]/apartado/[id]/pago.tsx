@@ -46,6 +46,7 @@ export async function Pago({
   monto,
   integrante,
   cobertura,
+  ayudaCodi = true,
 }: {
   slug: string;
   id: string;
@@ -55,6 +56,9 @@ export async function Pago({
   integrante?: { token: string; id: string };
   // "Yo te cubro": cobro por la plaza que cubre quien ve la pantalla.
   cobertura?: { quien: Quien; plaza: number };
+  // "¿Primera vez con CoDi?". En el equipo puede haber varios cobros en la
+  // misma pantalla (el propio y los de "Yo te cubro"): solo uno lo lleva.
+  ayudaCodi?: boolean;
 }) {
   if (!cobro || !cobro.method) {
     // Sin cobro: el botón principal es el que toca por dispositivo (push en
@@ -126,7 +130,7 @@ export async function Pago({
         />
       </div>
 
-      <PrimeraVezCodi metodo={cobro.method} />
+      {ayudaCodi ? <PrimeraVezCodi metodo={cobro.method} /> : null}
 
       {cobro.simulated && process.env.NODE_ENV !== "production" ? (
         <Simulacion numRef={cobro.num_ref} centavos={cobro.amount_cents} push={cobro.method === "push"} />

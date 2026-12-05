@@ -129,6 +129,19 @@ export async function PantallaEquipo({
   const misCoberturas = orden
     .map((m, i) => ({ m, plaza: i + 1 }))
     .filter(({ m }) => m.payer_member_id === yo.id && m.payment_status === "pendiente");
+  const coberturas = misCoberturas.map((c) => ({
+    ...c,
+    cobroCobertura:
+      c.m.charges
+        .filter((x) => x.status === "pendiente" && x.payer_member_id === yo.id)
+        .sort((x, y) => y.created_at.localeCompare(x.created_at))[0] ?? null,
+  }));
+  // "¿Primera vez con CoDi?" va una sola vez: en tu propio cobro si está a la
+  // vista y activo; si no, en el primer cobro de "Yo te cubro" que esté activo.
+  const ayudaEnMiCobro = !enRevision && !yaPague && !!cobro?.method;
+  const coberturaConAyuda = ayudaEnMiCobro
+    ? null
+    : (coberturas.find(({ cobroCobertura }) => cobroCobertura?.method)?.m.id ?? null);
 
   const tarjetaQuorum = (invitar: boolean) => (
     <Tarjeta className="mt-3" aria-labelledby="titulo-quorum">
@@ -305,11 +318,7 @@ export async function PantallaEquipo({
                 <Pago slug={slug} id={pagoId} cobro={cobro} celular4={celular4} monto={miParte} integrante={integrante} />
               </>
             )}
-            {misCoberturas.map(({ m, plaza }) => {
-              const cobroCobertura =
-                m.charges
-                  .filter((c) => c.status === "pendiente" && c.payer_member_id === yo.id)
-                  .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+            {coberturas.map(({ m, plaza, cobroCobertura }) => {
               return (
                 <div key={m.id} className="mt-3 rounded-tarjeta border border-violeta/25 bg-violeta/10 p-2 pt-4">
                   <h2 className="px-3 font-titulo text-base font-semibold text-texto">
@@ -326,6 +335,7 @@ export async function PantallaEquipo({
                     celular4={celular4}
                     monto={pesos(m.share_cents)}
                     cobertura={{ quien, plaza }}
+                    ayudaCodi={m.id === coberturaConAyuda}
                   />
                 </div>
               );
