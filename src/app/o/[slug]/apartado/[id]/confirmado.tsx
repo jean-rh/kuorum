@@ -6,6 +6,8 @@ import { QrAmpliable, SvgQr } from "@/components/qr-ampliable";
 import { Etiqueta } from "@/components/ui/etiqueta";
 import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import type { QrComprobante } from "@/lib/comprobante";
+import type { EnlacesCalendario } from "@/lib/comprobante/calendario";
+import { AgregarCalendario } from "@/components/agregar-calendario";
 import { lanzarConfeti, prefiereMenosMovimiento } from "./confeti";
 
 // "¡Ya quedaste!" con comprobante tipo boleto: arriba los datos y, tras la
@@ -25,6 +27,7 @@ export function Confirmado({
   titulo = "¡Ya quedaste!",
   qr = null,
   confirmacion = null,
+  calendario = null,
 }: {
   id: string;
   folio: string;
@@ -39,6 +42,8 @@ export function Confirmado({
   qr?: QrComprobante | null;
   // "Pago confirmado en 3.2 segundos": solo si está medido (src/lib/confirmacion.ts).
   confirmacion?: string | null;
+  // "Agregar a mi calendario": solo eventos con fecha (src/lib/comprobante/calendario.ts).
+  calendario?: EnlacesCalendario | null;
 }) {
   useEffect(() => {
     let celebrar = false;
@@ -125,6 +130,7 @@ export function Confirmado({
           <dt className="text-texto/60">Total pagado</dt>
           <dd className="text-right font-titulo text-lg font-bold tabular-nums">{monto}</dd>
         </dl>
+        <AgregarCalendario enlaces={calendario} className="mt-5" />
         </div>
 
         <div className="relative -mx-5 mt-5 lg:hidden" aria-hidden>

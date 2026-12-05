@@ -9,6 +9,7 @@ import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import { ultimos4, type Quien } from "@/lib/apartados/esquema";
 import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { qrComprobante } from "@/lib/comprobante";
+import { calendarioDelCobro } from "@/lib/comprobante/calendario";
 import { segundosConfirmacion, textoConfirmacion } from "@/lib/confirmacion";
 import { qrSvg } from "@/lib/qr";
 import { absoluta } from "@/lib/sitio";
@@ -204,13 +205,14 @@ export async function PantallaEquipo({
       yo.charges
         .filter((c) => c.status === "pagado")
         .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
-    const qr = await qrComprobante(cobroPagado?.num_ref);
+    const [qr, calendario] = await Promise.all([qrComprobante(cobroPagado?.num_ref), calendarioDelCobro(cobroPagado?.num_ref)]);
     return (
       <EquipoEnVivo inicial={publico}>
         <Angosto boleto>
         <Confirmado
           id={llave}
           qr={qr}
+          calendario={calendario}
           confirmacion={textoConfirmacion(segundosConfirmacion(cobroPagado?.created_at, cobroPagado?.webhook_at))}
           titulo="¡Tu equipo ya entró!"
           folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${llave.slice(0, 8).toUpperCase()}`}

@@ -10,6 +10,8 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { textoConfirmacion } from "@/lib/confirmacion";
 import { EscribirOrganizador } from "@/components/escribir-organizador";
 import { tieneWhatsapp } from "@/lib/ofertas/contacto";
+import { calendarioPorCodigo } from "@/lib/comprobante/calendario";
+import { AgregarCalendario } from "@/components/agregar-calendario";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
 // Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
@@ -87,6 +89,8 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
     );
   }
 
+  // Solo eventos con fecha; codigo.success ya es seguro aquí (el comprobante es válido).
+  const calendario = codigo.success ? await calendarioPorCodigo(codigo.data) : null;
   const pagado = new Date(comprobante.pagadoEl);
   const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: ZONA }).format(pagado);
   const hora = new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(pagado);
@@ -125,6 +129,7 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
         </Dato>
       </dl>
     </Boleto>
+    <AgregarCalendario enlaces={calendario} className="mt-4" />
     <Salida href={`/o/${comprobante.slug}`} texto="Ver la oferta" />
     {/* Sin folio: esta página tampoco lo muestra (la abre quien escanea el QR). */}
     {(await tieneWhatsapp(comprobante.slug)) ? <EscribirOrganizador slug={comprobante.slug} className="mt-3" /> : null}

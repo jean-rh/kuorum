@@ -165,6 +165,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - El comprobante de "¡Ya quedaste!" (folio `K-` + numRef) es un boleto con un QR que abre `/c/[codigo]`. `codigo` es `charges.comprobante_code` (`supabase/migrations/0017_comprobante.sql`): 64 hex aleatorios por cobro, nunca el folio. El QR se dibuja en el servidor (`qrComprobante` en `src/lib/comprobante/index.ts`); si el código no se puede leer, el comprobante sale sin QR.
 - `/c/[codigo]` es pública, con noindex (metadata y `X-Robots-Tag` en `next.config.ts`). Solo dice "Comprobante válido" (verde) si el cobro está `pagado`, el integrante sigue `pagado` y la reservación está `confirmado`; muestra oferta, alias, equipo, fecha de pago y estado actual. Si no existe, se devolvió o quedó por devolver: "Este comprobante no es válido" (coral). Nunca celulares ni montos.
 
+## Agregar a mi calendario
+
+- En el comprobante de eventos con fecha ("¡Ya quedaste!", "¡Tu equipo ya entró!" y `/c/[codigo]`), `AgregarCalendario` (`src/components/agregar-calendario.tsx`) muestra "Agregar a mi calendario" (descarga `.ics`) y "O agrégalo a Google Calendar". Preventas, productos y eventos sin `event_starts_at` no lo muestran.
+- `eventoDelComprobante` (`src/lib/comprobante/calendario.ts`) solo responde con un comprobante válido (mismas reglas que `/c/`) y arma nombre, fecha, ubicación, descripción, folio y el link a `/c/[codigo]`. Sin hora de término se aparta una hora. Sin 0021 regresa null.
+- `archivoIcs` y `enlaceGoogleCalendar` (`src/lib/calendario.ts`, puras, probadas en `pruebas/calendario.test.ts`): el `.ics` lleva `TZID=America/Mexico_City` con su VTIMEZONE (UTC-6, sin horario de verano), texto escapado y líneas dobladas a 75 octetos; `DTSTAMP` es la fecha de pago (nunca la hora actual). El archivo lo sirve `/c/[codigo]/calendario` (límite `comprobante`, noindex, `no-store`).
+
 ## Recuperar un apartado
 
 - Cada pantalla de apartado (individual, capitán e integrante) se guarda en `localStorage` del dispositivo con su ruta y folio (`RecordarApartado` en `src/components/apartados/guardados.tsx`, lectura y escritura en try/catch en `src/lib/apartados/guardados.ts`, máximo 10 por oferta). En `/o/[slug]`, `ApartadosGuardados` muestra "Ya tienes un apartado aquí · Ver mi comprobante" o la lista si hay varios. Solo sirve para encontrar la ruta: el servidor vuelve a leer todo.
