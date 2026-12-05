@@ -150,6 +150,9 @@ async function main() {
     sesionA.from("offers").update({ unit_price_cents: 1 }).eq("id", ofertaA).select("id"),
   );
   await nadaVisible("A: borrar su oferta directo", sesionA.from("offers").delete().eq("id", borradorA).select("id"));
+  // Tampoco lee reservations con su sesión (0027_reservaciones_servidor.sql): el
+  // panel las lee con las funciones de 0016_panel.sql.
+  await nadaVisible("A: leer sus reservaciones directo", sesionA.from("reservations").select("id").eq("offer_id", ofertaA));
 
   // --- B, con su sesión, no ve ni toca nada de A ----------------------------
   const resumenB = await sesionB.rpc("mis_ofertas_resumen");
