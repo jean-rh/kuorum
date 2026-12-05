@@ -11,6 +11,7 @@ import { formatearPesos } from "@/lib/ofertas/textos";
 import { folio } from "@/lib/panel/tipos";
 import { metodoPorDispositivo } from "@/lib/cobros";
 import { CambiarMetodo } from "./cambiar-metodo";
+import { PrimeraVezCodi } from "./primera-vez-codi";
 
 // Piezas de servidor que comparten la pantalla del apartado individual y la del
 // equipo: el cobro vigente (QR o push), el aviso de simulación y los avisos.
@@ -124,6 +125,8 @@ export async function Pago({
           cobertura={cobertura}
         />
       </div>
+
+      <PrimeraVezCodi metodo={cobro.method} />
 
       {cobro.simulated && process.env.NODE_ENV !== "production" ? (
         <Simulacion numRef={cobro.num_ref} centavos={cobro.amount_cents} push={cobro.method === "push"} />
