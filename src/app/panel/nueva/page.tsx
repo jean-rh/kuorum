@@ -5,6 +5,7 @@ import { FormularioNuevaOferta } from "./formulario";
 
 export const metadata: Metadata = {
   title: "Nueva oferta · Kuorum",
+  robots: { index: false, follow: false },
 };
 
 // La sesión la exige el proxy y la vuelve a verificar la server action.

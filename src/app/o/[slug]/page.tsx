@@ -14,12 +14,14 @@ import { esDemo } from "@/lib/ofertas/demo";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
+import { JsonLd, datosOferta } from "@/lib/seo/json-ld";
 import { BotonApartar } from "./boton-apartar";
 
 const ZONA = "America/Mexico_City";
 
 export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Promise<Metadata> {
-  const o = await obtenerOfertaPublica((await params).slug);
+  const { slug } = await params;
+  const o = await obtenerOfertaPublica(slug);
   if (!o) return { title: "Oferta no encontrada · Kuorum", robots: { index: false } };
 
   const u = textosUnidad(o.type, o.group_size);
@@ -33,8 +35,10 @@ export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Prom
   return {
     title: titulo,
     description: descripcion,
-    openGraph: { title: o.name, description: descripcion, siteName: "Kuorum", locale: "es_MX", type: "website" },
-    twitter: { card: "summary", title: o.name, description: descripcion },
+    alternates: { canonical: `/o/${slug}` },
+    // La imagen sale de opengraph-image.tsx (nombre, precio y disponibilidad).
+    openGraph: { title: o.name, description: descripcion, siteName: "Kuorum", locale: "es_MX", type: "website", url: `/o/${slug}` },
+    twitter: { card: "summary_large_image", title: o.name, description: descripcion },
   };
 }
 
@@ -95,6 +99,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
 
   return (
     <>
+      <JsonLd datos={datosOferta(o, slug, { cerrada, agotada, cancelada: quorum === "cancelada" })} />
       <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">

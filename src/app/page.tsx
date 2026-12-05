@@ -1,8 +1,27 @@
+import type { Metadata } from "next";
 import { BotonLink } from "@/components/ui/boton";
 import { Pagina } from "@/components/ui/pagina";
 import Link from "next/link";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { SLUGS_DEMO } from "@/lib/ofertas/demo";
+import { JsonLd, PREGUNTAS_FRECUENTES, datosPreguntas } from "@/lib/seo/json-ld";
+import { absoluta } from "@/lib/sitio";
+
+export const metadata: Metadata = {
+  title: "Kuorum · Aparta y cobra con CoDi, solo o en grupo",
+  description:
+    "Aparta y cobra lugares de un evento, piezas de un producto o pedidos de una preventa con CoDi. Pago individual, pago dividido en equipo y modo Todo o nada.",
+  alternates: { canonical: "/" },
+};
+
+const SITIO = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Kuorum",
+  url: absoluta("/"),
+  inLanguage: "es-MX",
+  description: "Aparta y cobra con CoDi, solo o en grupo. Cuando todos pagan, tu equipo entra.",
+};
 
 // Cada caso de uso lleva a su oferta de demostración (npm run demos).
 const CASOS = [
@@ -35,6 +54,8 @@ const CASOS = [
 export default function Inicio() {
   return (
     <Pagina>
+      <JsonLd datos={SITIO} />
+      <JsonLd datos={datosPreguntas()} />
       <Tarjeta tono="destacada" relleno="grande" as="article" className="mt-6">
         <h1 className="font-titulo text-[2.25rem] leading-[1.05] font-bold tracking-tight text-balance">
           Cuando todos pagan, tu equipo entra.
@@ -73,6 +94,24 @@ export default function Inicio() {
           </Tarjeta>
         ))}
       </ul>
+
+      <h2 className="mt-8 px-1 font-titulo text-lg font-semibold text-texto">Preguntas frecuentes</h2>
+      <Tarjeta as="div" relleno="ninguno" className="mt-3 divide-y divide-borde">
+        {PREGUNTAS_FRECUENTES.map((p) => (
+          <details key={p.pregunta} className="group px-5 py-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-titulo text-base font-semibold [&::-webkit-details-marker]:hidden">
+              {p.pregunta}
+              <span
+                className="shrink-0 text-violeta-texto transition group-open:rotate-45 motion-reduce:transition-none"
+                aria-hidden
+              >
+                +
+              </span>
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed text-texto/70">{p.respuesta}</p>
+          </details>
+        ))}
+      </Tarjeta>
 
       <div className="mt-8 flex flex-col items-center gap-1">
         <p className="text-sm text-texto/60">¿Ya tienes ofertas?</p>

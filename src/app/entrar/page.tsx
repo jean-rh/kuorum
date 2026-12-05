@@ -6,6 +6,7 @@ import { FormularioEntrar } from "./formulario";
 
 export const metadata: Metadata = {
   title: "Entrar · Kuorum",
+  robots: { index: false, follow: false },
 };
 
 export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {

@@ -13,7 +13,7 @@ import { DetalleEnVivo } from "./en-vivo";
 
 export const metadata: Metadata = {
   title: "Detalle de oferta · Kuorum",
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 export default function DetallePage({ params }: PageProps<"/panel/[oferta]">) {

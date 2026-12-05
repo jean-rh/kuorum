@@ -18,6 +18,7 @@ import { PagosPorAtender } from "./pagos-por-atender";
 
 export const metadata: Metadata = {
   title: "Panel · Kuorum",
+  robots: { index: false, follow: false },
 };
 
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {

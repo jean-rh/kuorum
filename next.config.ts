@@ -4,15 +4,22 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Los comprobantes (/c/[codigo]) no se indexan; la página también lleva
-  // <meta name="robots" content="noindex">.
+  // Páginas privadas o personales: no se indexan. Las páginas también llevan
+  // <meta name="robots" content="noindex">; el encabezado cubre además las
+  // respuestas que no son HTML (exportar CSV, APIs).
   async headers() {
+    const noIndexar = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
     return [
-      {
-        source: "/c/:codigo*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
-    ];
+      "/panel",
+      "/panel/:ruta*",
+      "/entrar",
+      "/e/:ruta*",
+      "/c/:ruta*",
+      "/o/:slug/apartado/:ruta*",
+      "/o/:slug/equipo/:ruta*",
+      "/o/:slug/recuperar",
+      "/api/:ruta*",
+    ].map((source) => ({ source, headers: noIndexar }));
   },
   turbopack: {
     rules: {

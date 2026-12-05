@@ -60,6 +60,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | `NEXT_PUBLIC_SUPABASE_URL` | Cliente y servidor |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente y servidor |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor |
+| `SITIO_URL` | Solo servidor. URL pública (https://dominio) para sitemap, robots, canonical, imágenes OG y JSON-LD. Si falta, se usa `VERCEL_PROJECT_PRODUCTION_URL` y luego `http://localhost:3000` (`src/lib/sitio.ts`). |
 | `PEY_SIMULAR_COBROS` | Solo servidor y solo desarrollo. Con `true`, Kuorum no llama a pey y crea cobros falsos (ver `src/lib/cobros.ts`). Se ignora siempre que `NODE_ENV` sea `production`. |
 
 ## Cobros CoDi
@@ -120,6 +121,13 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 
 - `npm run demos -- <correo>` (`scripts/crear-demos.ts`) crea o actualiza, buscando por slug, `demo-evento`, `demo-equipos`, `demo-preventa` y `demo-producto`, publicadas a nombre del organizador con ese correo (debe haber entrado al panel una vez). No crea apartados ni pagos. Si un slug ya es de otra persona, no lo toca.
 - La portada lleva cada caso de uso a su demo y "Ver una oferta de ejemplo" a `demo-equipos`. Las ofertas con slug `demo-` muestran la etiqueta "Demostración" (`esDemo` en `src/lib/ofertas/demo.ts`).
+
+## SEO y vista previa de links
+
+- Cada oferta tiene su imagen Open Graph (`src/app/o/[slug]/opengraph-image.tsx`): logo, nombre, precio y "5 de 8 equipos disponibles" (o "9 de 15 · faltan 6" en Todo o nada), con la paleta de Kuorum. Se arma en cada petición.
+- JSON-LD (`src/lib/seo/json-ld.tsx`): `Event` en eventos (como no guardamos la fecha del evento, `startDate` es la fecha límite), `Product` con `Offer` en productos y preventas (MXN, disponibilidad), y `WebSite` + `FAQPage` en la portada, con las mismas preguntas que se muestran (`PREGUNTAS_FRECUENTES`).
+- `src/app/sitemap.ts` (portada y ofertas publicadas, con la llave pública y `use cache` por hora) y `src/app/robots.ts` (bloquea `/panel`, `/entrar`, `/api/` y `/auth/`).
+- noindex en `/panel`, `/entrar`, `/e/`, `/c/`, apartados, equipos y recuperar: con `robots` en la metadata de cada página y `X-Robots-Tag` en `next.config.ts`. No se bloquean en robots.txt para que el buscador vea el noindex.
 
 ## Identidad visual
 

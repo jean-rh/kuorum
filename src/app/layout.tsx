@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { urlDelSitio } from "@/lib/sitio";
 import "./globals.css";
 
 const inter = Inter({
@@ -13,8 +14,13 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  // Hace absolutas las URLs de imágenes OG y canonical.
+  metadataBase: urlDelSitio(),
   title: "Kuorum",
   description: "Cuando todos pagan, tu equipo entra.",
+  applicationName: "Kuorum",
+  openGraph: { siteName: "Kuorum", locale: "es_MX", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 // La barra del navegador toma el color del fondo: Hueso en claro, Tinta en oscuro.

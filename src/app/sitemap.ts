@@ -1,0 +1,40 @@
+import { createClient } from "@supabase/supabase-js";
+import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
+import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
+import { absoluta } from "@/lib/sitio";
+
+// Página de inicio y ofertas publicadas. Se lee con la llave pública y sin
+// sesión: RLS solo deja ver las publicadas. Se regenera cada hora.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("hours");
+
+  const inicio: MetadataRoute.Sitemap[number] = { url: absoluta("/"), changeFrequency: "weekly", priority: 1 };
+
+  const supabase = createClient(supabaseUrl(), supabaseAnonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await supabase
+    .from("offers")
+    .select("slug, updated_at")
+    .eq("published", true)
+    .order("updated_at", { ascending: false })
+    .limit(5000)
+    .returns<{ slug: string; updated_at: string }[]>();
+
+  if (error) {
+    console.error("[sitemap] No se pudieron leer las ofertas:", error.message);
+    return [inicio];
+  }
+
+  return [
+    inicio,
+    ...data.map((o) => ({
+      url: absoluta(`/o/${o.slug}`),
+      lastModified: o.updated_at,
+      changeFrequency: "hourly" as const,
+      priority: 0.8,
+    })),
+  ];
+}
