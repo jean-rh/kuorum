@@ -201,6 +201,15 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - `npm run respaldo` (`scripts/respaldo.ts`): exporta todas las tablas que expone la API de Supabase (las descubre solo) y los usuarios de Auth (id, correo y fechas) a `respaldos/respaldo-<fecha>.json`. `respaldos/` está en `.gitignore` porque lleva celulares y correos. Las tablas que service_role no puede leer (`action_attempts` y `recovery_attempts`, hashes de 24 h) salen como omitidas. Solo lee. Córrelo antes de cualquier borrado o migración: la base es la misma en local y en producción.
 - Cron de Vercel (`vercel.json`, una vez al día, permitido en Hobby): `/api/cron/mantener-activo` hace una consulta ligera a `offers` para que Supabase gratis no pause el proyecto tras 7 días sin actividad. Revisa `CRON_SECRET` con comparación de tiempo constante y queda fuera del proxy. Se puede quitar cuando el proyecto pase a un plan de pago o ya no se use.
 
+## Pruebas e integración continua
+
+- `npm test` (`pruebas/*.test.ts`, `node:test` con tsx y `--conditions=react-server` por `server-only`): no usa la base real ni llaves.
+  - `permisos.test.ts`: aplica todas las migraciones en PGlite (Postgres en memoria; `pruebas/base-local.ts` crea los roles `anon`, `authenticated` y `service_role`, `auth.users` y `auth.uid()` como Supabase) y revisa lo de `probar:permisos` más el aislamiento entre dos organizadores. Una migración que no aplique en PGlite rompe la prueba.
+  - `webhook-firma.test.ts`: llama al route handler del webhook con firmas válidas, de otro secreto, cuerpo alterado, timestamps fuera de tolerancia y sin secreto. En vez de Supabase levanta un servidor local que anota las llamadas: solo una firma válida llega a `confirmar_pago`.
+- `npm run typecheck` (`next typegen` y `tsc --noEmit`).
+- `npm run test:base-real` (`probar:permisos` y `probar:organizadores`): usan `.env.local` y la base real; nunca corren en GitHub.
+- GitHub Actions (`.github/workflows/pruebas.yml`) en cada push y pull request a master: `npm ci`, lint, tipos, build y `npm test`, con variables falsas (sin secretos del repo). Una prueba nueva que necesite la base real va en `test:base-real`, no en `pruebas/`.
+
 ## Monitoreo
 
 - Registro estructurado (`registrar` en `src/lib/registro.ts`): una línea JSON por evento, `{"app":"kuorum","evento":...,"nivel":...}` con solo ids (`ofertaId`, `apartadoId`, `cobroId`, `webhookId`), `numRef`, montos, `accion`, `resultado` y un `mensaje` corto. Nunca celulares, alias, correos, IPs ni llaves: los campos están fijos y el mensaje pasa por `limpiarMensaje` (series de 8+ dígitos quedan con los últimos 4; tokens y llaves se borran). Eventos: `webhook_recibido` (todo webhook con firma válida, con su `resultado`), `webhook_firma_invalida`, `cobro_creado`, `cobro_fallido` (sin el cuerpo de la respuesta de pey), `pago_tardio` (`confirmado_tardio`, `reembolso_pendiente`, `equipo_vencido`), `limite_alcanzado` y `salud_fallida`. Un evento nuevo se agrega a `EventoRegistro`.

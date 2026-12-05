@@ -1,3 +1,5 @@
+[![Pruebas pasando](https://github.com/jean-rh/kuorum/actions/workflows/pruebas.yml/badge.svg?branch=master)](https://github.com/jean-rh/kuorum/actions/workflows/pruebas.yml)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

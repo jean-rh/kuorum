@@ -7,10 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --conditions=react-server --import tsx --test \"pruebas/**/*.test.ts\"",
     "cobro:prueba": "tsx scripts/cobro-prueba.ts",
     "webhook:simular": "tsx scripts/simular-webhook.ts",
     "probar:permisos": "tsx scripts/probar-permisos.ts",
     "probar:organizadores": "tsx scripts/probar-organizadores.ts",
+    "test:base-real": "npm run probar:permisos && npm run probar:organizadores",
     "demos": "tsx scripts/crear-demos.ts",
     "respaldo": "tsx scripts/respaldo.ts",
     "jurado:crear": "tsx scripts/jurado.ts crear",
@@ -29,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

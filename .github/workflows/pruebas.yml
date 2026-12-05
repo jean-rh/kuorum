@@ -1,0 +1,60 @@
+# Integración continua: en cada push y pull request a master revisa estilo,
+# tipos, que compile y las pruebas que no necesitan la base real (permisos en
+# PGlite y firma del webhook). Las que usan la base real (npm run
+# test:base-real) no corren aquí.
+#
+# Sin secretos reales: las variables de abajo son valores falsos para que el
+# build y las pruebas arranquen. Nada se conecta a Supabase ni a pey.
+
+name: Pruebas
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: llave-anon-falsa-para-ci
+  SUPABASE_SERVICE_ROLE_KEY: llave-service-role-falsa-para-ci
+  PEY_API_KEY: llave-pey-falsa-para-ci
+  PEY_WEBHOOK_SECRET: whsec_ZmFsc28tc29sby1wYXJhLWNp
+  SITIO_URL: http://localhost:3000
+  CRON_SECRET: secreto-falso-solo-para-ci
+
+jobs:
+  pruebas:
+    name: Lint, tipos, build y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Chequeo de tipos
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Pruebas (PGlite y firma del webhook)
+        run: npm test
