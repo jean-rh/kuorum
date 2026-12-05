@@ -22,35 +22,69 @@ export async function ipDelCliente(): Promise<string> {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "sin-ip";
 }
 
-// Límite de intentos por IP para las acciones públicas que crean apartados o
-// cobros (0025_limite_intentos.sql). Generoso a propósito: en México muchos
-// celulares salen a internet con la misma IP (CGNAT) y en un evento la red
-// puede ser compartida. Ajusta aquí si hace falta.
-const LIMITES = {
-  // Apartar, apuntarse, apartar para un equipo y unirse a un equipo.
-  apartar: { maximo: 30, ventanaSegundos: 10 * 60 },
+// Límites contra abuso (0025_limite_intentos.sql y 0028_limites_abuso.sql).
+// Cada acción tiene un máximo por IP y, si aplica, otro por celular o correo
+// ("clave"), en la misma ventana. Se cuentan en la base, no en memoria: en
+// Vercel cada petición puede correr en un servidor distinto.
+//
+// El de IP es más generoso a propósito: en México muchos celulares salen a
+// internet con la misma IP (CGNAT) y en un evento la red puede ser compartida.
+// El de celular sí es estricto. Ajusta aquí si hace falta.
+const DIEZ_MINUTOS = 10 * 60;
+export const LIMITES = {
+  // Apartar (individual) y "Apartar para mi equipo".
+  apartar: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
+  // Unirse a un equipo con el link de invitación.
+  unirse: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
+  // "Me apunto" en Todo o nada.
+  apuntarse: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
   // Cambiar de método (nuevo cobro o push) y "Yo te cubro".
-  cobro: { maximo: 30, ventanaSegundos: 10 * 60 },
-} as const;
+  cobro: { ip: 30, clave: null, ventanaSegundos: DIEZ_MINUTOS },
+  // Pedir el enlace para entrar al panel (clave = correo).
+  entrar: { ip: 10, clave: 3, ventanaSegundos: DIEZ_MINUTOS },
+  // "¿Perdiste tu comprobante?" (además del límite propio de 0020_recuperar.sql).
+  recuperar: { ip: 5, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
+  // Abrir /c/[codigo] para verificar un comprobante.
+  comprobante: { ip: 60, clave: null, ventanaSegundos: DIEZ_MINUTOS },
+} as const satisfies Record<string, { ip: number; clave: number | null; ventanaSegundos: number }>;
 
 export type AccionLimitada = keyof typeof LIMITES;
 
-export const MENSAJE_LIMITE = "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a probar.";
+export const MENSAJE_LIMITE = "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.";
 
-// true = puede seguir. Si la base falla (o le falta 0025), deja pasar y lo
-// registra: el límite es una protección extra, no debe tumbar las ventas.
-export async function dentroDelLimite(accion: AccionLimitada): Promise<boolean> {
-  const ip = await ipDelCliente();
-  // Solo el hash llega a la base, nunca la IP.
-  const ipHash = createHash("sha256").update(`kuorum-limite:${ip}`).digest("hex");
-  const { maximo, ventanaSegundos } = LIMITES[accion];
+function hash(texto: string) {
+  return createHash("sha256").update(texto).digest("hex");
+}
 
-  const { data, error } = await createAdminClient().rpc("limitar_intento", {
-    p_ip: ipHash,
+// true = puede seguir. `clave` es el celular (10 dígitos) o el correo ya
+// validados; a la base solo llega su hash, igual que el de la IP.
+// Si la base falla, deja pasar y lo registra: el límite es una protección
+// extra, no debe tumbar las ventas.
+export async function dentroDelLimite(accion: AccionLimitada, clave?: string): Promise<boolean> {
+  const limite = LIMITES[accion];
+  const ipHash = hash(`kuorum-limite:${await ipDelCliente()}`);
+  const claveHash = limite.clave !== null && clave ? hash(`kuorum-clave:${clave.trim().toLowerCase()}`) : null;
+
+  const admin = createAdminClient();
+  let { data, error } = await admin.rpc("limitar_accion", {
     p_accion: accion,
-    p_maximo: maximo,
-    p_ventana_segundos: ventanaSegundos,
+    p_ip: ipHash,
+    p_maximo_ip: limite.ip,
+    p_clave: claveHash,
+    p_maximo_clave: claveHash ? limite.clave : null,
+    p_ventana_segundos: limite.ventanaSegundos,
   });
+
+  // Base sin 0028: al menos el límite por IP de 0025.
+  if (error?.code === "PGRST202") {
+    ({ data, error } = await admin.rpc("limitar_intento", {
+      p_ip: ipHash,
+      p_accion: accion,
+      p_maximo: limite.ip,
+      p_ventana_segundos: limite.ventanaSegundos,
+    }));
+  }
+
   if (error) {
     console.error("[límite] No se pudo revisar el límite de intentos", accion, error.code, error.message);
     return true;

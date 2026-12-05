@@ -19,6 +19,7 @@ import {
   type EstadoApartarEquipo,
   type EstadoApuntarse,
 } from "./acciones";
+import { CampoTrampa } from "@/components/ui/campo-trampa";
 
 type Estado = "abierta" | "cerrada" | "agotada" | "cancelada";
 
@@ -285,6 +286,7 @@ function HojaApartar({
       onCerrar={onCerrar}
     >
       <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <CampoTrampa />
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
           <Entrada
             id="alias"
@@ -366,6 +368,7 @@ function HojaApuntarse({
   return (
     <Hoja titulo="Apúntate" texto={explicacion} enviando={enviando} onCerrar={onCerrar}>
       <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <CampoTrampa />
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
           <Entrada
             id="alias"
@@ -580,6 +583,7 @@ function HojaEquipo({
       onCerrar={onCerrar}
     >
       <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <CampoTrampa />
         <Campo id="equipo" etiqueta="Nombre del equipo" error={e?.equipo}>
           <Entrada
             id="equipo"

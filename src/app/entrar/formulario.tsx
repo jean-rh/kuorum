@@ -5,6 +5,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada } from "@/components/ui/campo";
 import { enviarEnlace, type EstadoEnlace } from "./acciones";
+import { CampoTrampa } from "@/components/ui/campo-trampa";
 
 const inicial: EstadoEnlace = { estado: "inicial" };
 
@@ -22,6 +23,7 @@ export function FormularioEntrar({ siguiente }: { siguiente?: string }) {
 
   return (
     <form action={accion} className="flex flex-col gap-4">
+      <CampoTrampa />
       {siguiente ? <input type="hidden" name="siguiente" value={siguiente} /> : null}
 
       <Campo id="correo" etiqueta="Tu correo" error={estado.estado === "error" ? estado.mensaje : undefined}>

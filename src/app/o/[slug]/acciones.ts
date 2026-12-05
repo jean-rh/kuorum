@@ -18,6 +18,8 @@ import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } fro
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { textosUnidad } from "@/lib/ofertas/textos";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
+import { rutaApartadoPendiente } from "@/lib/apartados/pendiente";
+import { cayoEnLaTrampa } from "@/lib/trampa";
 import { generarCobrosQuorum } from "@/lib/quorum";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -81,6 +83,14 @@ function mensajeIndividual(codigo: string, maximo: number | null, singular: stri
   return MENSAJES[codigo];
 }
 
+// Ese celular ya tiene un apartado esperando pago en la oferta (0019 y 0028):
+// si es de la misma persona (mismo alias), la manda a él. Si no, regresa y se
+// muestra el mensaje de celular_con_apartado.
+async function irAlApartadoPendiente(slug: string, ofertaId: string, celular: string, alias: string) {
+  const ruta = await rutaApartadoPendiente(slug, ofertaId, celular, alias);
+  if (ruta) redirect(ruta);
+}
+
 const MENSAJES_EQUIPO: Record<string, string> = {
   ...MENSAJES,
   sin_lugares: "Ya no quedan equipos disponibles. Alguien apartó el último justo antes que tú.",
@@ -91,6 +101,7 @@ export async function apartarLugar(
   _anterior: EstadoApartar,
   formulario: FormData,
 ): Promise<EstadoApartar> {
+  if (cayoEnLaTrampa(formulario)) return {};
   const valores: Record<string, string> = {};
   for (const campo of CAMPOS_APARTAR) {
     const v = formulario.get(campo);
@@ -107,7 +118,7 @@ export async function apartarLugar(
   // Solo ofertas publicadas; la función vuelve a revisar todo dentro de la transacción.
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
-  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
+  if (!(await dentroDelLimite("apartar", validacion.datos.celular))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   // Las unidades se apartan juntas, con un solo cobro por precio × cantidad
   // (lo calcula apartar_lugar, 0019_cantidad.sql).
@@ -119,6 +130,9 @@ export async function apartarLugar(
     ...(validacion.datos.cantidad > 1 ? { p_cantidad: validacion.datos.cantidad } : {}),
   });
 
+  if (error?.message === "celular_con_apartado") {
+    await irAlApartadoPendiente(slug.data, oferta.id, validacion.datos.celular, validacion.datos.alias);
+  }
   if (error || typeof idReservacion !== "string") {
     const u = textosUnidad(oferta.type, oferta.group_size);
     const mensaje = error ? mensajeIndividual(error.message, oferta.max_per_person, u.singular, u.plural) : undefined;
@@ -155,6 +169,7 @@ export async function apuntarse(
   _anterior: EstadoApuntarse,
   formulario: FormData,
 ): Promise<EstadoApuntarse> {
+  if (cayoEnLaTrampa(formulario)) return {};
   const valores: Record<string, string> = {};
   for (const campo of CAMPOS_APARTAR) {
     const v = formulario.get(campo);
@@ -170,7 +185,7 @@ export async function apuntarse(
 
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
-  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
+  if (!(await dentroDelLimite("apuntarse", validacion.datos.celular))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   // La cantidad cuenta para el mínimo (0019_cantidad.sql).
   const { data, error } = await createAdminClient().rpc("comprometerse", {
@@ -180,6 +195,9 @@ export async function apuntarse(
     ...(validacion.datos.cantidad > 1 ? { p_cantidad: validacion.datos.cantidad } : {}),
   });
 
+  if (error?.message === "celular_con_apartado" || error?.message === "celular_ya_apuntado") {
+    await irAlApartadoPendiente(slug.data, oferta.id, validacion.datos.celular, validacion.datos.alias);
+  }
   const fila = error ? null : esquemaCompromiso.safeParse(data);
   if (!fila?.success) {
     const u = textosUnidad(oferta.type, oferta.group_size);
@@ -215,6 +233,7 @@ export async function apartarEquipo(
   _anterior: EstadoApartarEquipo,
   formulario: FormData,
 ): Promise<EstadoApartarEquipo> {
+  if (cayoEnLaTrampa(formulario)) return {};
   const valores: Record<string, string> = {};
   for (const campo of CAMPOS_EQUIPO) {
     const v = formulario.get(campo);
@@ -234,7 +253,7 @@ export async function apartarEquipo(
 
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
-  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
+  if (!(await dentroDelLimite("apartar", validacion.datos.celular))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   const { data: idReservacion, error } = await createAdminClient().rpc("apartar_equipo", {
     p_offer_id: oferta.id,
@@ -244,6 +263,9 @@ export async function apartarEquipo(
     p_payment_mode: validacion.datos.modo,
   });
 
+  if (error?.message === "celular_con_apartado") {
+    await irAlApartadoPendiente(slug.data, oferta.id, validacion.datos.celular, validacion.datos.alias);
+  }
   if (error || typeof idReservacion !== "string") {
     const mensaje = error ? MENSAJES_EQUIPO[error.message] : undefined;
     if (!mensaje) console.error("[apartar equipo] apartar_equipo falló", error?.code, error?.message);

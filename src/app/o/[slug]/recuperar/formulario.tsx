@@ -6,6 +6,7 @@ import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada } from "@/components/ui/campo";
 import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { recuperarApartado, type EstadoRecuperar } from "./acciones";
+import { CampoTrampa } from "@/components/ui/campo-trampa";
 
 const inicial: EstadoRecuperar = {};
 
@@ -18,6 +19,7 @@ export function FormularioRecuperar({ slug }: { slug: string }) {
 
   return (
     <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
+      <CampoTrampa />
       <Campo id="folio" etiqueta="Folio" error={estado.errores?.folio}>
         <Entrada
           id="folio"

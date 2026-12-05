@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
+import { cayoEnLaTrampa } from "@/lib/trampa";
 import { origenDelSitio } from "@/lib/origen";
 import { rutaInternaSegura } from "@/lib/redireccion";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +29,10 @@ export async function enviarEnlace(
     return { estado: "error", mensaje: datos.error.issues[0]?.message ?? "Revisa tu correo." };
   }
 
+  // Trampa: se responde como si se hubiera mandado, sin mandar nada.
+  if (cayoEnLaTrampa(formulario)) return { estado: "enviado", correo: datos.data.correo };
+  if (!(await dentroDelLimite("entrar", datos.data.correo))) return { estado: "error", mensaje: MENSAJE_LIMITE };
+
   const origen = await origenDelSitio();
   const retorno = new URL("/auth/callback", origen);
   retorno.searchParams.set("siguiente", rutaInternaSegura(datos.data.siguiente));
@@ -51,7 +57,7 @@ export async function enviarEnlace(
     });
     const mensaje =
       error.status === 429
-        ? "Pediste muchos enlaces seguidos. Espera un minuto e inténtalo de nuevo."
+        ? MENSAJE_LIMITE
         : "No pudimos enviar el enlace. Inténtalo de nuevo.";
     return { estado: "error", mensaje };
   }

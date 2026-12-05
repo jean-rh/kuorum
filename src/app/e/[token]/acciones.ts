@@ -14,6 +14,8 @@ import {
 } from "@/lib/apartados/esquema";
 import { generarCobro, metodoPorDispositivo, rutaIntegrante } from "@/lib/cobros";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
+import { rutaApartadoPendiente } from "@/lib/apartados/pendiente";
+import { cayoEnLaTrampa } from "@/lib/trampa";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EstadoUnirse = {
@@ -31,6 +33,8 @@ const MENSAJES: Record<string, string> = {
   equipo_vencido: "Se acabó el tiempo de este equipo y el lugar se liberó.",
   equipo_completo: "El equipo ya está completo. Alguien ocupó el último lugar justo antes que tú.",
   celular_en_equipo: "Ese celular ya está en el equipo. Cada integrante se une con su propio celular.",
+  celular_con_apartado:
+    "Este celular ya tiene un apartado sin pagar en esta oferta. Págalo primero o espera a que venza.",
   alias_invalido: "Revisa tu alias.",
   celular_invalido: "Revisa tu celular: deben ser 10 dígitos.",
 };
@@ -43,6 +47,7 @@ export async function unirseEquipo(
   _anterior: EstadoUnirse,
   formulario: FormData,
 ): Promise<EstadoUnirse> {
+  if (cayoEnLaTrampa(formulario)) return {};
   const valores: Record<string, string> = {};
   for (const campo of CAMPOS_APARTAR) {
     const v = formulario.get(campo);
@@ -54,7 +59,9 @@ export async function unirseEquipo(
 
   const validacion = validarApartado(valores);
   if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
-  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, alias: validacion.datos.alias };
+  if (!(await dentroDelLimite("unirse", validacion.datos.celular))) {
+    return { errorGeneral: MENSAJE_LIMITE, alias: validacion.datos.alias };
+  }
 
   const { data, error } = await createAdminClient()
     .rpc("unirse_equipo", {
@@ -63,6 +70,13 @@ export async function unirseEquipo(
       p_phone: validacion.datos.celular,
     })
     .single<{ reservacion_id: string; integrante_id: string }>();
+
+  // Ese celular ya espera pago en este equipo o en otro apartado de la oferta:
+  // si es la misma persona (mismo alias), va a ese apartado.
+  if (error?.message === "celular_con_apartado" || error?.message === "celular_en_equipo") {
+    const ruta = await rutaPendienteDelEquipo(token.data, validacion.datos.celular, validacion.datos.alias);
+    if (ruta) redirect(ruta);
+  }
 
   if (error || !data) {
     const mensaje = error ? MENSAJES[error.message] : undefined;
@@ -82,6 +96,18 @@ export async function unirseEquipo(
   if (!cobro.ok) console.error("[unirse] No se generó el cobro del integrante", { motivo: cobro.motivo });
 
   redirect(rutaIntegrante(token.data, data.integrante_id));
+}
+
+async function rutaPendienteDelEquipo(token: string, celular: string, alias: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("reservations")
+    .select("offer_id, offer:offers(slug)")
+    .eq("invite_token", token)
+    .eq("kind", "grupo")
+    .maybeSingle<{ offer_id: string; offer: { slug: string } | null }>();
+  if (error) console.error("[unirse] No se pudo leer el equipo", error.code, error.message);
+  if (!data?.offer) return null;
+  return rutaApartadoPendiente(data.offer.slug, data.offer_id, celular, alias);
 }
 
 const esquemaCambio = z.object({

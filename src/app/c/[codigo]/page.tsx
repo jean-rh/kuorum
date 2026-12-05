@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
 import { Logo } from "@/components/logo";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
@@ -37,10 +38,27 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
   const codigo = esquemaCodigoComprobante.safeParse(crudo);
 
   await io();
-  const comprobante = codigo.success ? await leerComprobante(codigo.data) : { valido: false as const };
   const consulta = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: ZONA }).format(
     new Date(),
   );
+
+  // Límite por IP (src/lib/limites.ts). No dice "no válido": quien revisa en
+  // la entrada no debe rechazar un comprobante bueno por esto.
+  if (!(await dentroDelLimite("comprobante"))) {
+    return (
+      <Boleto
+        encabezado="bg-tinta dark:bg-hundido"
+        banda="bg-ambar"
+        icono={<path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" strokeLinecap="round" strokeLinejoin="round" />}
+        estado="Espera unos minutos"
+        pie={`Consultado el ${consulta}`}
+      >
+        <p className="text-sm leading-relaxed text-texto/70">{MENSAJE_LIMITE}</p>
+      </Boleto>
+    );
+  }
+
+  const comprobante = codigo.success ? await leerComprobante(codigo.data) : { valido: false as const };
 
   if (!comprobante.valido) {
     return (

@@ -8,6 +8,7 @@ import { Campo, Entrada } from "@/components/ui/campo";
 import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { unirseEquipo, type EstadoUnirse } from "./acciones";
+import { CampoTrampa } from "@/components/ui/campo-trampa";
 
 const inicial: EstadoUnirse = {};
 
@@ -23,6 +24,7 @@ export function FormularioUnirse({ token, parte }: { token: string; parte: strin
   return (
     <Tarjeta className="mt-3">
       <form ref={formulario} action={accion} noValidate className="flex flex-col gap-4">
+        <CampoTrampa />
         <h2 className="font-titulo text-lg font-semibold">Únete y paga tu parte</h2>
 
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={e?.alias}>
