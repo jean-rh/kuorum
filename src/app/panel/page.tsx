@@ -241,7 +241,17 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
 
                   <div className="flex items-center justify-between gap-3 border-t border-borde px-4 py-3 lg:px-5">
                     <code className="min-w-0 truncate text-xs text-texto/60">/o/{o.slug}</code>
-                    <CopiarLink slug={o.slug} />
+                    <div className="flex shrink-0 items-center gap-1">
+                      {/* Copia todo menos fechas, slug y actividad, como borrador. */}
+                      <BotonLink
+                        href={`/panel/nueva?duplicar=${o.id}`}
+                        variante="texto"
+                        aria-label={`Duplicar “${o.nombre}”`}
+                      >
+                        Duplicar
+                      </BotonLink>
+                      <CopiarLink slug={o.slug} />
+                    </div>
                   </div>
                 </Tarjeta>
               );

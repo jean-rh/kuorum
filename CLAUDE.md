@@ -44,6 +44,11 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 - **Fecha y ubicación del evento** (`0021_fecha_lugar.sql`, solo eventos): "Fecha y hora del evento" (`event_starts_at`, obligatoria en eventos nuevos; la fecha límite para apartar no puede ser después) y "Termina" opcional (`event_ends_at`, después del inicio). "¿Dónde es?": Presencial (`venue_name` obligatorio, `venue_address` opcional con link a Google Maps), En línea (`online_platform` opcional; el link para entrar nunca se guarda ni se publica) o No aplica (`location_type` null). Textos en `src/lib/ofertas/evento.ts`. El código funciona con la base anterior a 0021 (sin fecha ni lugar), pero crear un evento necesita la migración.
 - **Máximo por persona** (`max_per_person`, `0019_cantidad.sql`): opcional, entero de 1 a las unidades y solo con 1 persona por equipo. Vacío = sin límite. Cuenta lo que ese celular ya pagó más lo que aparta.
 
+## Plantillas y duplicar
+
+- `/panel/nueva` empieza con cuatro plantillas (`PLANTILLAS` en `src/lib/ofertas/plantillas.ts`, elegidas en `NuevaOferta`, `src/app/panel/nueva/nueva-oferta.tsx`): Preventa (Todo o nada, mínimo 15), Clase o taller (evento individual), Torneo o equipo (equipos de 5) y Pieza de Marketplace (1 pieza, 10 minutos para pagar), más "Empezar desde cero". Llenan el formulario con un ejemplo editable y fechas sugeridas, y ocultan lo que no aplica (`ocultos`; con valor, va en un input oculto). "Ver todas las opciones" los muestra y un campo con error nunca queda oculto. Solo es interfaz: el servidor valida igual.
+- "Duplicar" en cada tarjeta de `/panel` abre `/panel/nueva?duplicar=<id>`: `cargarOfertaParaDuplicar` (`src/lib/panel/datos.ts`, service_role filtrado por dueño) copia todo menos fechas, slug y actividad, y la deja sin "Publicar ahora" (borrador).
+
 ## Cantidad por compra
 
 - En productos, preventas y eventos individuales (nunca equipos) la hoja pregunta "¿Cuántos?" (− / +, flechas o teclado), de 1 a lo que queda, al máximo por persona y al tope de $1,000,000 por cobro (`maximoPorCompra` en `src/app/o/[slug]/page.tsx`). Solo es interfaz: zod (`cantidad` en `src/lib/apartados/esquema.ts`) y la base lo vuelven a revisar.

@@ -182,3 +182,45 @@ async function cargarListaEspera(supabase: ClienteSupabase, ofertaId: string): P
   }
   return data ? { enEspera: Number(data.en_espera), conLugar: Number(data.con_lugar) } : null;
 }
+
+// "Duplicar": los datos de una oferta propia como valores del formulario de
+// Nueva oferta. Copia todo menos fechas, slug y actividad (apartados, cobros) y
+// la deja como borrador. select("*") para no fallar con bases sin las columnas
+// opcionales (0019, 0021, 0033). Mismo filtro por dueño que cargarOfertaPropia.
+export async function cargarOfertaParaDuplicar(
+  ofertaId: string,
+  duenoId: string,
+): Promise<Record<string, string> | null> {
+  const { data, error } = await createAdminClient()
+    .from("offers")
+    .select("*")
+    .eq("id", ofertaId)
+    .eq("owner_id", duenoId)
+    .maybeSingle();
+  if (error) console.error("[panel] No se pudo leer la oferta para duplicar", error.code, error.message);
+  if (!data) return null;
+
+  const texto = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+  const cents = Number(data.unit_price_cents);
+  const ubicacion =
+    data.location_type === "presencial" || data.location_type === "en_linea" ? data.location_type : "no_aplica";
+  return {
+    tipo: texto(data.type),
+    nombre: texto(data.name),
+    descripcion: texto(data.description),
+    precio: cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2),
+    unidades: texto(data.units),
+    personasPorEquipo: texto(data.group_size ?? 1),
+    minimo: texto(data.min_units),
+    maximoPorPersona: texto(data.max_per_person),
+    minutosPago: texto(data.payment_window_minutes),
+    minutosQuorum: texto(data.quorum_payment_minutes),
+    ubicacion,
+    lugar: texto(data.venue_name),
+    direccion: texto(data.venue_address),
+    plataforma: texto(data.online_platform),
+    whatsapp: texto(data.contacto_whatsapp),
+    // Como borrador: nadie puede abrir el link hasta que lo publique.
+    publicar: "",
+  };
+}

@@ -26,10 +26,22 @@ import { VistaPrevia, leerVista, vistaInicial, type Vista } from "./vista-previa
 
 const inicial: EstadoNuevaOferta = {};
 
-export function FormularioNuevaOferta() {
+export function FormularioNuevaOferta({
+  iniciales = {},
+  ocultos: ocultosPlantilla = [],
+}: {
+  // Valores de una plantilla o de la oferta que se duplica (editables).
+  iniciales?: Record<string, string>;
+  // Campos que no aplican a la plantilla. Si traen valor, van en un input oculto.
+  ocultos?: readonly CampoOferta[];
+}) {
   const [estado, accion, enviando] = useActionState(crearOferta, inicial);
   const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
-  const v = estado.valores ?? {};
+  const v = estado.valores ?? iniciales;
+  const [verTodo, setVerTodo] = useState(false);
+  // Un campo con error nunca queda oculto.
+  const oculto = (campo: CampoOferta) => !verTodo && ocultosPlantilla.includes(campo) && !estado.errores?.[campo];
+  const hayOcultos = !verTodo && ocultosPlantilla.length > 0;
   const [tipo, setTipo] = useState<TipoOferta>(
     (TIPOS_OFERTA as readonly string[]).includes(v.tipo ?? "") ? (v.tipo as TipoOferta) : "evento",
   );
@@ -64,6 +76,9 @@ export function FormularioNuevaOferta() {
       onChange={(e) => setVista(leerVista(e.currentTarget))}
       className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"
     >
+      {oculto("tipo") ? (
+        <input type="hidden" name="tipo" value={tipo} />
+      ) : (
       <fieldset className="lg:col-span-2">
         <legend className="mb-2 text-sm font-medium text-texto">¿Qué vas a ofrecer?</legend>
         <div className="grid grid-cols-3 gap-2">
@@ -90,6 +105,7 @@ export function FormularioNuevaOferta() {
           </div>
         ) : null}
       </fieldset>
+      )}
 
       <Campo etiqueta="Nombre" error={err("nombre")} id="nombre" className="lg:col-span-2">
         <Entrada
@@ -246,7 +262,9 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      {tipo === "evento" ? (
+      {tipo === "evento" && oculto("personasPorEquipo") ? (
+        <input type="hidden" name="personasPorEquipo" value={personas} />
+      ) : tipo === "evento" ? (
         <Campo
           etiqueta="Personas por equipo"
           ayuda={ayudaPersonasPorEquipo(personasN)}
@@ -312,7 +330,7 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      {individual ? (
+      {individual && !oculto("maximoPorPersona") ? (
         <Campo
           etiqueta="Máximo por persona (opcional)"
           ayuda={`${concordar(u, "Cuántos")} ${u.plural} puede llevarse cada persona en total. Déjalo vacío para no poner límite.`}
@@ -334,7 +352,7 @@ export function FormularioNuevaOferta() {
         </Campo>
       ) : null}
 
-      {individual ? (
+      {individual && oculto("minimo") ? null : individual ? (
         <Campo
           etiqueta="Mínimo para Todo o nada (opcional)"
           ayuda={`Si no se juntan al menos ${concordar(u, "estos")} ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde ${concordar(u, "el")} ${concordar(u, "primero")}.`}
@@ -355,7 +373,7 @@ export function FormularioNuevaOferta() {
             error={err("minimo")}
           />
         </Campo>
-      ) : (
+      ) : oculto("minimo") ? null : (
         <Aviso tipo="neutro">
           <span className="text-texto/70">Todo o nada solo funciona con 1 persona por equipo.</span>
         </Aviso>
@@ -425,7 +443,8 @@ export function FormularioNuevaOferta() {
         <input
           type="checkbox"
           name="publicar"
-          defaultChecked={estado.valores ? v.publicar === "on" : true}
+          // Un duplicado llega como borrador (publicar vacío).
+          defaultChecked={"publicar" in v ? v.publicar === "on" : true}
           className="mt-0.5 size-5 accent-violeta"
         />
         <span>
@@ -462,6 +481,19 @@ export function FormularioNuevaOferta() {
           </div>
         ) : null}
       </div>
+
+      {hayOcultos ? (
+        <p className="-mt-2 text-sm text-texto/70 lg:col-span-2">
+          Escondimos lo que esta plantilla no usa.{" "}
+          <button
+            type="button"
+            onClick={() => setVerTodo(true)}
+            className="font-medium text-violeta-texto underline underline-offset-2"
+          >
+            Ver todas las opciones
+          </button>
+        </p>
+      ) : null}
 
       {estado.errorGeneral ? (
         <div className="lg:col-span-2">
