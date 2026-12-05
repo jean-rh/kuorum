@@ -1,0 +1,12 @@
+<!--
+  Plantilla "Magic Link" de Supabase (Authentication → Email Templates → Magic Link).
+  Asunto sugerido: Tu enlace y código para entrar a Kuorum
+  Lleva el enlace ({{ .ConfirmationURL }}) y el código de 6 dígitos ({{ .Token }}),
+  que se escribe en /entrar. "Email OTP Length" (Authentication → Providers → Email) debe ser 6.
+-->
+<h2>Entra a tu panel de Kuorum</h2>
+<p>Toca el enlace para entrar desde este dispositivo:</p>
+<p><a href="{{ .ConfirmationURL }}">Entrar a Kuorum</a></p>
+<p>¿Abriste este correo en otro dispositivo? Escribe este código en la pantalla de entrar:</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:8px;font-family:monospace">{{ .Token }}</p>
+<p>El enlace y el código sirven una sola vez y vencen pronto. Si no lo pediste, ignora este correo.</p>

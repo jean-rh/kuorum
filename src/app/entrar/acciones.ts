@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { cayoEnLaTrampa } from "@/lib/trampa";
@@ -11,6 +12,8 @@ export type EstadoEnlace =
   | { estado: "inicial" }
   | { estado: "enviado"; correo: string }
   | { estado: "error"; mensaje: string };
+
+export type EstadoCodigo = { estado: "inicial" } | { estado: "error"; mensaje: string };
 
 const entrada = z.object({
   correo: z.email("Escribe un correo válido.").max(254).transform((c) => c.trim().toLowerCase()),
@@ -63,6 +66,54 @@ export async function enviarEnlace(
   }
 
   return { estado: "enviado", correo: datos.data.correo };
+}
+
+const entradaCodigo = z.object({
+  correo: z.email().max(254).transform((c) => c.trim().toLowerCase()),
+  // Se aceptan espacios o guiones al pegar ("123 456", "123-456").
+  codigo: z
+    .string()
+    .max(20)
+    .transform((c) => c.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^\d{6}$/, "El código son 6 números.")),
+  siguiente: z.string().max(200).optional(),
+});
+
+const MENSAJE_CODIGO = "Ese código no es correcto o ya venció. Revísalo o pide otro.";
+
+// Alternativa al enlace: el mismo correo trae un código de 6 dígitos
+// ({{ .Token }} en la plantilla de Supabase, ver supabase/templates/).
+export async function verificarCodigo(
+  _anterior: EstadoCodigo,
+  formulario: FormData,
+): Promise<EstadoCodigo> {
+  const datos = entradaCodigo.safeParse({
+    correo: formulario.get("correo"),
+    codigo: formulario.get("codigo"),
+    siguiente: formulario.get("siguiente") ?? undefined,
+  });
+  if (!datos.success) {
+    const problema = datos.error.issues.find((i) => i.path[0] === "codigo");
+    return { estado: "error", mensaje: problema?.message ?? "Vuelve a pedir el código." };
+  }
+  if (cayoEnLaTrampa(formulario)) return { estado: "error", mensaje: MENSAJE_CODIGO };
+  // Contra adivinar el código: pocos intentos por correo.
+  if (!(await dentroDelLimite("codigo", datos.data.correo))) return { estado: "error", mensaje: MENSAJE_LIMITE };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email: datos.data.correo,
+    token: datos.data.codigo,
+    type: "email",
+  });
+
+  if (error) {
+    console.warn("[entrar] verifyOtp falló", { status: error.status, code: error.code });
+    return { estado: "error", mensaje: error.status === 429 ? MENSAJE_LIMITE : MENSAJE_CODIGO };
+  }
+
+  // La misma redirección segura que el enlace (/auth/callback).
+  redirect(rutaInternaSegura(datos.data.siguiente));
 }
 
 // Para diagnóstico: nunca imprime el valor, solo si existe y cuánto mide.

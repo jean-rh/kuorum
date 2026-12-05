@@ -45,6 +45,9 @@ export const LIMITES = {
   cobro: { ip: 30, clave: null, ventanaSegundos: DIEZ_MINUTOS },
   // Pedir el enlace para entrar al panel (clave = correo).
   entrar: { ip: 10, clave: 3, ventanaSegundos: DIEZ_MINUTOS },
+  // Escribir el código de 6 dígitos del correo (clave = correo): pocos intentos
+  // para que no se pueda adivinar.
+  codigo: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
   // "¿Perdiste tu comprobante?" (además del límite propio de 0020_recuperar.sql).
   recuperar: { ip: 5, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
   // Abrir /c/[codigo] para verificar un comprobante.

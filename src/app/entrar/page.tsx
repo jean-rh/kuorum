@@ -16,7 +16,7 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
       <div className="md:my-auto md:rounded-tarjeta md:border md:border-borde md:bg-superficie md:p-10 md:shadow-destacada">
         <Titulo className="mt-8 md:mt-0">Entra a tu panel</Titulo>
         <p className="mt-2 text-base text-texto/70">
-          Escribe tu correo y te mandamos un enlace para entrar. Sin contraseñas.
+          Escribe tu correo y te mandamos un enlace y un código para entrar. Sin contraseñas.
         </p>
 
         <div className="mt-8">
