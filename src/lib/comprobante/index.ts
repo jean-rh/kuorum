@@ -1,7 +1,7 @@
 import "server-only";
 
-import QRCode from "qrcode";
 import { z } from "zod";
+import { qrSvg, type QrSvg } from "@/lib/qr";
 import { absoluta } from "@/lib/sitio";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -11,7 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const esquemaCodigoComprobante = z.string().regex(/^[0-9a-f]{64}$/);
 
-export type QrComprobante = { url: string; tamano: number; trazo: string };
+export type QrComprobante = QrSvg;
 
 // Código del cobro pagado, leído aparte para que si la columna todavía no
 // existe (migración sin correr) el comprobante se muestre igual, sin QR.
@@ -30,25 +30,14 @@ export async function codigoComprobante(numRef: string): Promise<string | null> 
   return codigo.success ? codigo.data : null;
 }
 
-// QR del enlace a /c/[codigo] como un solo trazo SVG (un cuadrito por módulo
-// oscuro), con 4 módulos de margen blanco para que cualquier cámara lo lea.
+// QR del enlace a /c/[codigo] (SVG de src/lib/qr.ts).
 export async function qrComprobante(numRef: string | null | undefined): Promise<QrComprobante | null> {
   if (!numRef) return null;
   const codigo = await codigoComprobante(numRef);
   if (!codigo) return null;
-
   // URL fija del sitio (SITIO_URL o el dominio de producción de Vercel), nunca
   // la de los encabezados de la petición: el QR siempre apunta a Kuorum.
-  const url = absoluta(`/c/${codigo}`);
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
-  const margen = 4;
-  let trazo = "";
-  for (let fila = 0; fila < modules.size; fila++) {
-    for (let col = 0; col < modules.size; col++) {
-      if (modules.get(fila, col)) trazo += `M${col + margen} ${fila + margen}h1v1h-1z`;
-    }
-  }
-  return { url, tamano: modules.size + margen * 2, trazo };
+  return qrSvg(absoluta(`/c/${codigo}`));
 }
 
 export type Comprobante =

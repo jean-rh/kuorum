@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { llaveCelebrar } from "@/lib/apartados/estado";
+import { QrAmpliable, SvgQr } from "@/components/qr-ampliable";
 import { Etiqueta } from "@/components/ui/etiqueta";
 import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import type { QrComprobante } from "@/lib/comprobante";
@@ -129,20 +130,20 @@ export function Confirmado({
         {qr ? (
           <div className="flex flex-col items-center pt-5 lg:w-72 lg:justify-center lg:pt-0 lg:pl-8">
             {/* El QR siempre va en negro sobre blanco, también en modo oscuro: así lo leen las cámaras. */}
-            <a href={qr.url} className="rounded-campo bg-white p-2 ring-1 ring-borde" aria-label="Verificar este comprobante">
-              <svg
-                viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
-                className="size-44 lg:size-56"
-                shapeRendering="crispEdges"
-                role="img"
-                aria-label="Código QR para verificar el comprobante"
-              >
-                <rect width={qr.tamano} height={qr.tamano} fill="#ffffff" />
-                <path d={qr.trazo} fill="#0e0e1a" />
-              </svg>
-            </a>
-            <p className="mt-3 text-center text-xs leading-relaxed text-texto/60">
-              Muéstralo en la entrada: al escanearlo se comprueba tu pago. También puedes tomarle captura.
+            <QrAmpliable
+              etiqueta={`Ampliar el código QR del comprobante ${folio}`}
+              pie={folio}
+              detalle={oferta}
+              className="size-48 p-2 lg:size-60"
+            >
+              <SvgQr qr={qr} etiqueta="Código QR para verificar el comprobante" />
+            </QrAmpliable>
+            <p className="mt-2 text-center text-xs leading-relaxed text-texto/60">
+              Muéstralo en la entrada: al escanearlo se comprueba tu pago. También puedes tomarle captura o{" "}
+              <a href={qr.url} className="font-medium text-violeta-texto underline underline-offset-2">
+                verificarlo aquí
+              </a>
+              .
             </p>
           </div>
         ) : (

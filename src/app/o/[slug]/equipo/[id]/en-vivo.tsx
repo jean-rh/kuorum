@@ -1,9 +1,11 @@
 "use client";
 
 import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
+import { QrAmpliable, SvgQr } from "@/components/qr-ampliable";
 import { Boton } from "@/components/ui/boton";
 import type { Quien } from "@/lib/apartados/esquema";
 import type { EquipoPublico, PlazaPublica } from "@/lib/apartados/estado";
+import type { QrSvg } from "@/lib/qr";
 import { cubrirPlaza, type EstadoCubrir } from "./acciones";
 
 // Estado del equipo compartido en la pantalla: lo pinta el servidor y lo
@@ -225,11 +227,14 @@ export function ListaEquipo({ cubrir }: { cubrir?: Quien }) {
 // link. Se esconde solo cuando ya no quedan plazas libres.
 export function InvitarEquipo({
   ruta,
+  qr,
   equipo,
   oferta,
   soyCapitan,
 }: {
   ruta: string;
+  // QR de la invitación (dibujado en el servidor con la URL del sitio).
+  qr?: QrSvg | null;
   equipo: string;
   oferta: string;
   soyCapitan: boolean;
@@ -272,6 +277,21 @@ export function InvitarEquipo({
         </svg>
         <span aria-live="polite">{copiado ? "¡Link copiado!" : "Invitar a mi equipo"}</span>
       </Boton>
+      {qr ? (
+        <div className="mt-4 flex flex-col items-center">
+          <p className="mb-2 text-center text-xs leading-relaxed text-texto/70">
+            ¿Están juntos? Que escaneen este código con su cámara.
+          </p>
+          <QrAmpliable
+            etiqueta={`Ampliar el código QR para unirse a ${equipo}`}
+            pie={equipo}
+            detalle="Escanéalo con la cámara para unirte al equipo"
+            className="size-36 p-1.5"
+          >
+            <SvgQr qr={qr} etiqueta={`Código QR para unirse a ${equipo}`} />
+          </QrAmpliable>
+        </div>
+      ) : null}
     </div>
   );
 }

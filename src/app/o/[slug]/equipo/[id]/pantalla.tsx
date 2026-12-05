@@ -6,6 +6,8 @@ import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import { ultimos4, type Quien } from "@/lib/apartados/esquema";
 import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { qrComprobante } from "@/lib/comprobante";
+import { qrSvg } from "@/lib/qr";
+import { absoluta } from "@/lib/sitio";
 import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
 import { Detalles, Estado, InstruccionesQr, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
@@ -92,6 +94,8 @@ export async function PantallaEquipo({
   const soyCapitan = yo.is_captain;
   const urlEstado = `/api/e/${r.invite_token}/equipo`;
   const rutaInvitacion = `/e/${r.invite_token}`;
+  // QR de la invitación, para que alguien a tu lado se una con su cámara.
+  const qrInvitacion = todoYo ? null : qrSvg(absoluta(rutaInvitacion));
   const publico = resumirEquipo(r);
   const pagados = r.members.filter((m) => m.payment_status === "pagado").length;
 
@@ -158,7 +162,7 @@ export async function PantallaEquipo({
       </p>
       <BarraQuorum cubrir={invitar && puedoCubrir ? quien : undefined} />
       {invitar && !todoYo ? (
-        <InvitarEquipo ruta={rutaInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
+        <InvitarEquipo ruta={rutaInvitacion} qr={qrInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
       ) : null}
     </Tarjeta>
   );
@@ -358,7 +362,7 @@ export async function PantallaEquipo({
               </p>
               <ListaEquipo cubrir={puedoCubrir ? quien : undefined} />
               {!todoYo ? (
-                <InvitarEquipo ruta={rutaInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
+                <InvitarEquipo ruta={rutaInvitacion} qr={qrInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
               ) : null}
             </Tarjeta>
           </div>

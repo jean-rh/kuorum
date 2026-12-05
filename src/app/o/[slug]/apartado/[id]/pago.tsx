@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { userAgent } from "next/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { QrAmpliable } from "@/components/qr-ampliable";
 import { Aviso } from "@/components/ui/aviso";
 import { claseBoton } from "@/components/ui/boton";
 import { Tarjeta, TarjetaEstado, type TonoTarjeta } from "@/components/ui/tarjeta";
@@ -99,22 +100,31 @@ export async function Pago({
           </p>
           {/* Negro sobre blanco también en modo oscuro: así lo leen las cámaras.
               En computadora el QR es el protagonista: hasta 22 rem. */}
-          <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3 lg:mt-8 lg:max-w-[22rem] lg:p-5">
-            {cobro.qr_image ? (
-              <Image
-                src={`data:image/png;base64,${cobro.qr_image}`}
-                alt={`Código QR CoDi para pagar ${monto}`}
-                width={320}
-                height={320}
-                unoptimized
-                className="size-full [image-rendering:pixelated]"
-              />
-            ) : (
+          {cobro.qr_image ? (
+            <div className="mt-4 lg:mt-8">
+              <QrAmpliable
+                etiqueta={`Ampliar el código QR para pagar ${monto}`}
+                pie={monto}
+                detalle={`Folio ${folio(cobro.num_ref)}`}
+                className="mx-auto aspect-square w-full max-w-64 p-3 lg:max-w-[22rem] lg:p-5"
+              >
+                <Image
+                  src={`data:image/png;base64,${cobro.qr_image}`}
+                  alt={`Código QR CoDi para pagar ${monto}`}
+                  width={320}
+                  height={320}
+                  unoptimized
+                  className="size-full [image-rendering:pixelated]"
+                />
+              </QrAmpliable>
+            </div>
+          ) : (
+            <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3 lg:mt-8 lg:max-w-[22rem] lg:p-5">
               <p className="px-4 text-center text-sm text-tinta/70">
                 {cobro.simulated ? "QR simulado" : "No pudimos dibujar el QR. Pide que te llegue al celular."}
               </p>
-            )}
-          </div>
+            </div>
+          )}
         </>
       )}
 
