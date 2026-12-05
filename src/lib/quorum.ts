@@ -1,6 +1,6 @@
 import "server-only";
 
-import { generarCobro } from "@/lib/cobros";
+import { generarCobro, liberarApartado } from "@/lib/cobros";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Todo o nada: al juntarse el mínimo, comprometerse (0015_quorum.sql) pasa a
@@ -13,7 +13,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // un solo UPDATE), así que dos procesos nunca mandan el mismo cobro. Si pey
 // falla, el error se registra en el servidor y la marca vuelve a true para
 // reintentar (al abrir la persona su link o en la siguiente pasada); los demás
-// siguen.
+// siguen. Si pey responde INVALID_STATE (la llave no acepta cobros CoDi),
+// reintentar no sirve: el apartado se libera para no dejar el lugar ocupado
+// hasta que venza, y su pantalla dice que los pagos no están disponibles.
 
 const EN_PARALELO = 5;
 
@@ -65,6 +67,11 @@ export async function cobrarApartado(reservacionId: string): Promise<boolean> {
 
   // Ya venció o se pagó: no hay nada que reintentar.
   if (resultado.motivo === "no_vigente") return false;
+
+  if (resultado.motivo === "pagos_no_disponibles") {
+    await liberarApartado(reservacionId);
+    return false;
+  }
 
   console.error("[quórum] Falló el cobro; queda para reintentar", { reservacionId });
   const { error: e } = await admin

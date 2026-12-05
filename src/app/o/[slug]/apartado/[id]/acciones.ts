@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaIdReservacion, esquemaSlug } from "@/lib/apartados/esquema";
-import { generarCobro, rutaApartado } from "@/lib/cobros";
+import { generarCobro, mensajeCobroFallido, rutaApartado } from "@/lib/cobros";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 
 export type EstadoCambio = { error?: string };
@@ -27,12 +27,7 @@ export async function cambiarMetodo(
 
   const resultado = await generarCobro(entrada.data.id, entrada.data.metodo, { slugEsperado: entrada.data.slug });
   if (!resultado.ok) {
-    return {
-      error:
-        resultado.motivo === "no_vigente"
-          ? "Este apartado ya no está vigente."
-          : "No pudimos generar el cobro. Intenta de nuevo.",
-    };
+    return { error: mensajeCobroFallido(resultado.motivo) };
   }
 
   redirect(rutaApartado(entrada.data.slug, entrada.data.id, resultado.tipo));

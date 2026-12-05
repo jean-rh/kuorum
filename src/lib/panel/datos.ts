@@ -94,6 +94,7 @@ export async function cargarDetalle(
       }),
       pagos: (pagos.data as PagoPorAtender[] | null) ?? [],
       cobrosFallidos: alertas?.[0]?.cobros_fallidos ?? 0,
+      pagosNoDisponibles: alertas?.[0]?.pagos_no_disponibles ?? 0,
     },
   };
 }
@@ -112,5 +113,7 @@ export async function cargarAlertas(supabase: ClienteSupabase, ofertaId?: string
     cobros_fallidos: Number(a.cobros_fallidos),
     en_revision: Number(a.en_revision),
     por_devolver: Number(a.por_devolver),
+    // Sin 0030 la función no trae esta columna.
+    pagos_no_disponibles: Number(a.pagos_no_disponibles ?? 0),
   }));
 }

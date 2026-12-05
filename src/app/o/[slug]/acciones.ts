@@ -14,7 +14,7 @@ import {
   type CampoEquipo,
   type ModoPago,
 } from "@/lib/apartados/esquema";
-import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
+import { generarCobro, liberarApartado, mensajeCobroFallido, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { textosUnidad } from "@/lib/ofertas/textos";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
@@ -144,7 +144,7 @@ export async function apartarLugar(
   const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
-    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", ...devolver };
+    return { errorGeneral: mensajeCobroFallido(cobro.motivo), ...devolver };
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "individual"));
@@ -276,7 +276,7 @@ export async function apartarEquipo(
   const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
-    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", ...devolver };
+    return { errorGeneral: mensajeCobroFallido(cobro.motivo), ...devolver };
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "grupo"));

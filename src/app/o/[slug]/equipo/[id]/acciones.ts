@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { userAgent } from "next/server";
 import { z } from "zod";
 import { esquemaQuien } from "@/lib/apartados/esquema";
-import { generarCobro, metodoPorDispositivo, rutaApartado, rutaIntegrante } from "@/lib/cobros";
+import { generarCobro, mensajeCobroFallido, metodoPorDispositivo, rutaApartado, rutaIntegrante } from "@/lib/cobros";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -85,7 +85,7 @@ export async function cubrirPlaza(
   // generarlo otra vez.
   if (!cobro.ok) {
     console.error("[cubrir] No se generó el cobro de la cobertura", { motivo: cobro.motivo });
-    if (entrada.data.metodo) return { error: "No pudimos generar el cobro. Inténtalo de nuevo." };
+    if (entrada.data.metodo || cobro.motivo === "pagos_no_disponibles") return { error: mensajeCobroFallido(cobro.motivo) };
   }
 
   redirect(q.tipo === "capitan" ? rutaApartado(q.slug, q.id, "grupo") : rutaIntegrante(q.token, q.id));

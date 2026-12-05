@@ -12,7 +12,7 @@ import {
   validarApartado,
   type CampoApartar,
 } from "@/lib/apartados/esquema";
-import { generarCobro, metodoPorDispositivo, rutaIntegrante } from "@/lib/cobros";
+import { MENSAJE_PAGOS_NO_DISPONIBLES, generarCobro, mensajeCobroFallido, metodoPorDispositivo, rutaIntegrante } from "@/lib/cobros";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { rutaApartadoPendiente } from "@/lib/apartados/pendiente";
 import { cayoEnLaTrampa } from "@/lib/trampa";
@@ -92,8 +92,15 @@ export async function unirseEquipo(
     integranteId: data.integrante_id,
   });
   // Ya es parte del equipo: si el cobro falló, su pantalla de pago lo dice y le
-  // deja generarlo otra vez.
-  if (!cobro.ok) console.error("[unirse] No se generó el cobro del integrante", { motivo: cobro.motivo });
+  // deja generarlo otra vez. Si pey no acepta cobros (INVALID_STATE), se queda
+  // en el formulario con el aviso: volver a intentar no lo arreglaría. Su plaza
+  // no ocupa un lugar de la oferta (ese es del equipo) y el equipo vence solo.
+  if (!cobro.ok) {
+    console.error("[unirse] No se generó el cobro del integrante", { motivo: cobro.motivo });
+    if (cobro.motivo === "pagos_no_disponibles") {
+      return { errorGeneral: MENSAJE_PAGOS_NO_DISPONIBLES, alias: validacion.datos.alias };
+    }
+  }
 
   redirect(rutaIntegrante(token.data, data.integrante_id));
 }
@@ -139,10 +146,7 @@ export async function cambiarMetodoIntegrante(
   const resultado = await generarCobro(r.id, entrada.data.metodo, { integranteId: entrada.data.integrante });
   if (!resultado.ok) {
     return {
-      error:
-        resultado.motivo === "no_vigente"
-          ? "Este cobro ya no está vigente."
-          : "No pudimos generar el cobro. Intenta de nuevo.",
+      error: resultado.motivo === "no_vigente" ? "Este cobro ya no está vigente." : mensajeCobroFallido(resultado.motivo),
     };
   }
 

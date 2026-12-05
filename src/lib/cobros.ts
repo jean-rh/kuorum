@@ -36,7 +36,22 @@ export type TipoReservacion = Reservacion["kind"];
 
 export type ResultadoCobro =
   | { ok: true; tipo: TipoReservacion }
-  | { ok: false; motivo: "no_vigente" | "fallo_cobro" };
+  | { ok: false; motivo: "no_vigente" | "fallo_cobro" | "pagos_no_disponibles" };
+
+// pey responde 400 INVALID_STATE cuando la llave no tiene CoDi habilitado
+// ("API key does not have CoDi enabled", https://docs.pey.mx/docs/api/create-qr/
+// y .../create-push-notification/). Reintentar no lo arregla: nadie puede pagar
+// esta oferta hasta que se resuelva en pey.
+export const PEY_SIN_COBROS = "INVALID_STATE";
+
+export const MENSAJE_PAGOS_NO_DISPONIBLES = "Los pagos de esta oferta no están disponibles por ahora. Avísale al organizador.";
+
+// Mensaje para la persona cuando no se pudo generar su cobro.
+export function mensajeCobroFallido(motivo: Exclude<ResultadoCobro, { ok: true }>["motivo"]): string {
+  if (motivo === "pagos_no_disponibles") return MENSAJE_PAGOS_NO_DISPONIBLES;
+  if (motivo === "no_vigente") return "Este apartado ya no está vigente.";
+  return "No pudimos generar el cobro. Inténtalo de nuevo.";
+}
 
 // Ruta de la pantalla de un apartado: la de pago individual o la del equipo.
 export function rutaApartado(slug: string, id: string, tipo: TipoReservacion): string {
@@ -209,13 +224,21 @@ export async function generarCobro(
       metodo,
       montoCentavos: integrante.share_cents,
       status: e instanceof ErrorPey ? (e.detalle.status ?? null) : null,
+      resultado: e instanceof ErrorPey ? (e.detalle.tipo ?? null) : null,
       mensaje:
         e instanceof ErrorPey
           ? `pey: ${e.message}${e.detalle.tipo ? ` (${e.detalle.tipo})` : ""}${e.detalle.requestId ? ` requestId=${e.detalle.requestId}` : ""}`
           : mensajeDeError(e),
     });
-    await admin.from("charges").update({ status: "cancelado" }).eq("id", cobro.id);
-    return { ok: false, motivo: "fallo_cobro" };
+    // fallo_tipo (0030_pagos_no_disponibles.sql) alimenta el aviso del panel y
+    // la pantalla del apartado. Sin esa columna, solo se cancela.
+    const falloTipo = e instanceof ErrorPey && e.detalle.tipo && /^[A-Z_]{1,40}$/.test(e.detalle.tipo) ? e.detalle.tipo : null;
+    const { error: eCancelar } = await admin
+      .from("charges")
+      .update({ status: "cancelado", fallo_tipo: falloTipo })
+      .eq("id", cobro.id);
+    if (eCancelar) await admin.from("charges").update({ status: "cancelado" }).eq("id", cobro.id);
+    return { ok: false, motivo: falloTipo === PEY_SIN_COBROS ? "pagos_no_disponibles" : "fallo_cobro" };
   }
 
   // El cobro anterior (si cambió de método) ya no se muestra. pey no permite

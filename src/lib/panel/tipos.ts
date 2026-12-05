@@ -88,6 +88,9 @@ export type DetalleOferta = {
   pagos: PagoPorAtender[];
   // Cobros que pey no pudo crear en las últimas 24 h (0029_alertas_panel.sql).
   cobrosFallidos: number;
+  // Cobros que pey rechazó con INVALID_STATE en las últimas 24 h, sin un cobro
+  // exitoso después (0030_pagos_no_disponibles.sql): nadie puede pagar.
+  pagosNoDisponibles: number;
 };
 
 // Una fila de mis_alertas (0029_alertas_panel.sql): solo ofertas con algo.
@@ -96,6 +99,7 @@ export type AlertasOferta = {
   cobros_fallidos: number;
   en_revision: number;
   por_devolver: number;
+  pagos_no_disponibles: number;
 };
 
 export function folio(numRef: string): string {

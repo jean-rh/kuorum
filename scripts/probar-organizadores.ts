@@ -165,6 +165,26 @@ async function main() {
     todasAlertasA.error ? describir(todasAlertasA.error) : "ok",
   );
 
+  // INVALID_STATE (0030_pagos_no_disponibles.sql): avisa "pagos no
+  // disponibles" y no se cuenta además como cobro fallido.
+  const { data: rechazado, error: eRechazado } = await admin
+    .from("charges")
+    .insert({ member_id: integrante!.id, num_ref: String(randomInt(1_000_000, 9_999_999)), amount_cents: 10_000, status: "cancelado", simulated: false, fallo_tipo: "INVALID_STATE" })
+    .select("id")
+    .single();
+  if (eRechazado) {
+    anotar("A ve el aviso de pagos no disponibles", true, `omitida: la base no tiene 0030 (${describir(eRechazado)})`);
+  } else {
+    creados.cobros.push(rechazado.id);
+    const conRechazo = await sesionA.rpc("mis_alertas", { p_offer_id: ofertaA });
+    const fila = ((conRechazo.data as (Alerta & { pagos_no_disponibles?: number })[] | null) ?? [])[0];
+    anotar(
+      "A ve el aviso de pagos no disponibles",
+      fila?.pagos_no_disponibles === 1 && fila?.cobros_fallidos === 1,
+      conRechazo.error ? describir(conRechazo.error) : JSON.stringify(fila ?? null),
+    );
+  }
+
   // --- A tampoco escribe directo en offers (se saltaría la validación) -------
   await nadaVisible(
     "A: crear una oferta sin pasar por el servidor",

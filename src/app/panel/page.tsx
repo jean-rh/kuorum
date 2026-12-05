@@ -113,6 +113,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
     ? sumarAlertas(alertas)
     : {
         cobrosFallidos: 0,
+        pagosNoDisponibles: 0,
         enRevision: pagos.filter((p) => p.estado === "revisar").length,
         porDevolver: pagos.filter((p) => p.estado === "reembolso_pendiente").length,
       };
@@ -171,6 +172,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
               const atencion = alerta
                 ? resumenAtencion({
                     cobrosFallidos: alerta.cobros_fallidos,
+                    pagosNoDisponibles: alerta.pagos_no_disponibles,
                     enRevision: alerta.en_revision,
                     porDevolver: alerta.por_devolver,
                   })
@@ -251,9 +253,10 @@ function sumarAlertas(alertas: AlertasOferta[]) {
   return alertas.reduce(
     (t, a) => ({
       cobrosFallidos: t.cobrosFallidos + a.cobros_fallidos,
+      pagosNoDisponibles: t.pagosNoDisponibles + a.pagos_no_disponibles,
       enRevision: t.enRevision + a.en_revision,
       porDevolver: t.porDevolver + a.por_devolver,
     }),
-    { cobrosFallidos: 0, enRevision: 0, porDevolver: 0 },
+    { cobrosFallidos: 0, pagosNoDisponibles: 0, enRevision: 0, porDevolver: 0 },
   );
 }

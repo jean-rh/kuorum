@@ -60,7 +60,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
     };
   }, [consultar]);
 
-  const { metricas, apartados, pagos, cobrosFallidos = 0 } = detalle;
+  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0 } = detalle;
   const buscando = busqueda.trim().length > 0;
   const visibles = buscando ? apartados.filter((a) => a.folios.some((f) => coincideFolio(f, busqueda))) : apartados;
 
@@ -71,6 +71,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
         className="mt-6"
         conteo={{
           cobrosFallidos,
+          pagosNoDisponibles,
           enRevision: pagos.filter((p) => p.estado === "revisar").length,
           porDevolver: pagos.filter((p) => p.estado === "reembolso_pendiente").length,
         }}

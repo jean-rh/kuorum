@@ -9,7 +9,7 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Pagina } from "@/components/ui/pagina";
 import { TarjetaEstado } from "@/components/ui/tarjeta";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
-import { rutaApartado } from "@/lib/cobros";
+import { MENSAJE_PAGOS_NO_DISPONIBLES, PEY_SIN_COBROS, rutaApartado } from "@/lib/cobros";
 import { qrComprobante } from "@/lib/comprobante";
 import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -69,7 +69,7 @@ type Fila = {
     min_units: number | null;
     quorum_reached_at: string | null;
   } | null;
-  members: { alias: string; phone: string; share_cents: number; payment_status: string; charges: Cobro[] }[];
+  members: { id: string; alias: string; phone: string; share_cents: number; payment_status: string; charges: Cobro[] }[];
 };
 
 // Lee con service_role (reservations y members no son públicas) y saca de aquí
@@ -85,7 +85,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     createAdminClient()
       .from("reservations")
       .select(
-        "id, kind, status, expires_at, created_at, cobro_por_generar, units, offer:offers(id, slug, name, type, group_size, deadline, min_units, quorum_reached_at), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+        "id, kind, status, expires_at, created_at, cobro_por_generar, units, offer:offers(id, slug, name, type, group_size, deadline, min_units, quorum_reached_at), members(id, alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
       )
       .eq("id", id.data)
       .maybeSingle<Fila>();
@@ -95,7 +95,10 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   // aquí, al abrir la persona su link; cobrarApartado lo reclama, así que no se
   // duplica con la pasada que corre después del quórum.
   if (data?.status === "apartado" && data.cobro_por_generar && data.offer?.slug === slug.data) {
-    if (await cobrarApartado(data.id)) ({ data, error } = await leer());
+    // Siempre se vuelve a leer: si se creó el cobro aparece, y si pey no acepta
+    // cobros el apartado ya quedó liberado.
+    await cobrarApartado(data.id);
+    ({ data, error } = await leer());
   }
 
   if (error) console.error("[apartado] No se pudo leer la reservación", error.code, error.message);
@@ -213,6 +216,18 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     );
   }
 
+  // Todo o nada: pey no aceptó el cobro del quórum (INVALID_STATE) y el
+  // apartado se liberó (src/lib/quorum.ts). No se le cobró nada.
+  if (data.status === "cancelado" && !porDevolver && !enRevision && (await sinPagosDisponibles(data.members.map((m) => m.id)))) {
+    return (
+      <Angosto>
+        {recordar}
+        <Estado tono="coral" titulo="No pudimos generar tu cobro" texto={`${MENSAJE_PAGOS_NO_DISPONIBLES} No se te cobró nada.`} />
+        <VolverALaOferta slug={slug.data} />
+      </Angosto>
+    );
+  }
+
   if (vencido && !porDevolver && !enRevision) {
     return (
       <Angosto boleto>
@@ -300,3 +315,16 @@ function Angosto({ children, boleto = false }: { children: React.ReactNode; bole
 }
 
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+// true si algún cobro de este apartado lo rechazó pey con INVALID_STATE
+// (charges.fallo_tipo, 0030_pagos_no_disponibles.sql). Sin esa migración, false.
+async function sinPagosDisponibles(integrantes: string[]): Promise<boolean> {
+  if (!integrantes.length) return false;
+  const { data, error } = await createAdminClient()
+    .from("charges")
+    .select("id")
+    .in("member_id", integrantes)
+    .eq("fallo_tipo", PEY_SIN_COBROS)
+    .limit(1);
+  return !error && (data?.length ?? 0) > 0;
+}
