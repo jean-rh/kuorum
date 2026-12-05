@@ -266,6 +266,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       horaVence={hora(data.expires_at)}
       titulo={`¡Listo, ${vista.alias}! ${capitalizar(tuUnidad)} ${estaAdj("apartado")}`}
       queSeLibera={tuUnidad}
+      metodo={cobro?.method ?? null}
     />
   ) : null;
   const detalles = (

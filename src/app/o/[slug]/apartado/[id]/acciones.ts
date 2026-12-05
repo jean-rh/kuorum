@@ -14,7 +14,7 @@ const esquema = z.object({
   metodo: z.enum(["qr", "push"]),
 });
 
-// "Prefiero QR" / "Prefiero que me llegue al celular": genera un cobro nuevo con
+// "¿Prefieres escanear un QR?" / "Mejor mándamelo a mi celular": genera un cobro nuevo con
 // el otro método. Si falla, el cobro anterior sigue vigente y el lugar no se libera.
 export async function cambiarMetodo(
   slug: string,

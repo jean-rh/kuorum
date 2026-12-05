@@ -269,6 +269,7 @@ export async function PantallaEquipo({
                 urlEstado={urlEstado}
                 tituloConfirmado="¡Tu equipo ya entró!"
                 textoConfirmado="Pagaron todos. Preparando tu comprobante…"
+                metodo={yaPague ? null : (cobro?.method ?? null)}
                 compacta
               />
             ) : null}

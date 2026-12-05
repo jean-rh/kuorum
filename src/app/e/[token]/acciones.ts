@@ -123,7 +123,7 @@ const esquemaCambio = z.object({
   metodo: z.enum(["qr", "push"]),
 });
 
-// "Prefiero QR" / "Prefiero que me llegue al celular" para un integrante.
+// "¿Prefieres escanear un QR?" / "Mejor mándamelo a mi celular" para un integrante.
 // generarCobro revisa que el integrante sea de ese equipo.
 export async function cambiarMetodoIntegrante(
   token: string,

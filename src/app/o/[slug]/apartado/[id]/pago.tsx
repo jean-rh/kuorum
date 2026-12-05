@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { headers } from "next/headers";
+import { userAgent } from "next/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Aviso } from "@/components/ui/aviso";
@@ -7,6 +9,7 @@ import { Tarjeta, TarjetaEstado, type TonoTarjeta } from "@/components/ui/tarjet
 import type { Quien } from "@/lib/apartados/esquema";
 import { formatearPesos } from "@/lib/ofertas/textos";
 import { folio } from "@/lib/panel/tipos";
+import { metodoPorDispositivo } from "@/lib/cobros";
 import { CambiarMetodo } from "./cambiar-metodo";
 
 // Piezas de servidor que comparten la pantalla del apartado individual y la del
@@ -34,7 +37,7 @@ export function VolverALaOferta({ slug, className = "" }: { slug: string; classN
   );
 }
 
-export function Pago({
+export async function Pago({
   slug,
   id,
   cobro,
@@ -53,12 +56,16 @@ export function Pago({
   cobertura?: { quien: Quien; plaza: number };
 }) {
   if (!cobro || !cobro.method) {
+    // Sin cobro: el botón principal es el que toca por dispositivo (push en
+    // celular, QR en computadora) y el otro queda como enlace.
+    const preferido = metodoPorDispositivo(userAgent({ headers: await headers() }).device.type);
+    const otro = preferido === "push" ? "qr" : "push";
     return (
       <Aviso tipo="error" grande titulo="Falta tu cobro CoDi" className="mt-3" role="status">
         Tu lugar sigue apartado, pero no hay un cobro activo. Elige cómo quieres pagar.
         <div className="mt-4 flex flex-col gap-2">
-          <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" integrante={integrante} cobertura={cobertura} />
-          <CambiarMetodo slug={slug} id={id} metodo="qr" integrante={integrante} cobertura={cobertura} />
+          <CambiarMetodo slug={slug} id={id} metodo={preferido} variante="boton" integrante={integrante} cobertura={cobertura} />
+          <CambiarMetodo slug={slug} id={id} metodo={otro} integrante={integrante} cobertura={cobertura} />
         </div>
       </Aviso>
     );

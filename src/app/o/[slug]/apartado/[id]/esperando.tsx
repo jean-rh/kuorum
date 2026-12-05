@@ -30,6 +30,7 @@ export function Esperando({
   queSeLibera = "el lugar",
   className = "",
   compacta = false,
+  metodo = null,
 }: {
   id: string;
   alias: string;
@@ -50,6 +51,9 @@ export function Esperando({
   // Desde 1024 px, anillo chico a un lado del texto (pantalla del equipo, donde
   // el QR va debajo y tiene que verse sin bajar).
   compacta?: boolean;
+  // Método del cobro vigente: cambia la instrucción bajo el título. Sin cobro
+  // (o ya pagado y esperando al equipo), no se muestra.
+  metodo?: "qr" | "push" | null;
 }) {
   const router = useRouter();
   const [vence, setVence] = useState(venceEn);
@@ -135,6 +139,26 @@ export function Esperando({
         {etiqueta}
       </p>
       <h1 className="mt-3 font-titulo text-2xl font-bold leading-tight tracking-tight">{titulo}</h1>
+      {metodo ? (
+        <p className="mt-2 flex items-center gap-2 text-base font-semibold text-hueso">
+          <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            {metodo === "push" ? (
+              <path
+                d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : (
+              <path
+                d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2m4 0v2m-6 4h2m4-2v2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </svg>
+          {metodo === "push" ? "Abre la notificación de tu banco" : "Escanea el QR con la app de tu banco"}
+        </p>
+      ) : null}
       </div>
 
       <div

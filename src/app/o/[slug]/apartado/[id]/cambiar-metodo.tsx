@@ -11,8 +11,9 @@ import { cambiarMetodo, type EstadoCambio } from "./acciones";
 const inicial: EstadoCambio = {};
 
 const TEXTOS = {
-  qr: { boton: "Prefiero QR", enviando: "Generando QR…" },
-  push: { boton: "Prefiero que me llegue al celular", enviando: "Enviando a tu celular…" },
+  // enlace: para cambiar del método actual al otro; boton: cuando aún no hay cobro.
+  qr: { enlace: "¿Prefieres escanear un QR?", boton: "Pagar con QR", enviando: "Generando QR…" },
+  push: { enlace: "Mejor mándamelo a mi celular", boton: "Mandármelo a mi celular", enviando: "Enviando a tu celular…" },
 } as const;
 
 export function CambiarMetodo({
@@ -51,7 +52,7 @@ export function CambiarMetodo({
         ancho={variante === "boton"}
         className={variante === "boton" ? "" : "text-violeta-texto underline decoration-violeta/30 underline-offset-4"}
       >
-        {enviando ? t.enviando : t.boton}
+        {enviando ? t.enviando : variante === "boton" ? t.boton : t.enlace}
       </Boton>
       {estado.error ? <MensajeError>{estado.error}</MensajeError> : null}
     </form>
