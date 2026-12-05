@@ -4,9 +4,19 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// IP de quien hace la petición. En Vercel, x-forwarded-for la pone Vercel (el
-// primer valor es el cliente) y no se puede falsificar; detrás de otro proxy
-// habría que confiar solo en el encabezado que ese proxy escribe.
+// IP de quien hace la petición, para los límites de intentos (este archivo y
+// "¿Perdiste tu comprobante?").
+//
+// Por qué se confía en x-forwarded-for: Kuorum corre en Vercel, y Vercel
+// reescribe x-forwarded-for y x-real-ip en su borde con la IP real del
+// cliente; lo que mande el navegador en esos encabezados se descarta. Por eso
+// el primer valor no se puede falsificar ahí.
+//
+// OJO si algún día se despliega fuera de Vercel (otro hosting, un proxy o un
+// CDN propio delante): esos encabezados los podría escribir el cliente, y
+// cambiándolos en cada intento se saltaría el límite. En ese caso hay que leer
+// solo el encabezado que escribe ese proxy de confianza (p. ej. el último
+// valor que agrega el balanceador) y nunca el primero.
 export async function ipDelCliente(): Promise<string> {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "sin-ip";

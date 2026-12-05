@@ -52,8 +52,10 @@ export async function recuperarApartado(
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: NO_ENCONTRADO, folio: valores.folio };
 
-  // El límite de intentos es por IP (en Vercel, el primer valor de
-  // x-forwarded-for). A la base solo llega su hash, nunca la IP.
+  // El límite de intentos es por IP. ipDelCliente confía en x-forwarded-for
+  // porque en Vercel lo reescribe el borde y el cliente no lo puede falsificar
+  // (fuera de Vercel no sería así: ver src/lib/limites.ts). A la base solo
+  // llega su hash, nunca la IP.
   const ip = await ipDelCliente();
   const ipHash = createHash("sha256").update(`kuorum-recuperar:${ip}`).digest("hex");
 
