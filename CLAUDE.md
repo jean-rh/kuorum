@@ -87,6 +87,14 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Si pasa la fecha límite sin quórum, la oferta se muestra "Cancelada: no se juntó el mínimo" (se calcula al consultar) y `cerrar_sin_minimo` pasa los compromisos a `cancelado` para tener la base al día. Nadie recibe cobro.
 - La página pública tiene tres estados: juntando ("Me apunto" y marcador), "¡Se juntó el mínimo! Revisa la app de tu banco" (y "Apartar" normal) o cancelada.
 
+## Panel del organizador
+
+- Todo lo lee con el cliente de la sesión y funciones `security definer` de `supabase/migrations/0016_panel.sql` que siempre filtran por `offers.owner_id = auth.uid()`: un organizador nunca ve ofertas, apartados ni cobros de otro. members y charges siguen sin acceso directo desde el navegador.
+- `/panel`: cada oferta con tipo, estado (`mis_ofertas_resumen`, calculado en la base con `now()`: borrador, juntando, quórum alcanzado, activa, llena, cerrada, cancelada), unidades ocupadas de total y total cobrado (cobros `pagado`).
+- `/panel/[oferta]` (id de la oferta): cuatro números (confirmados, esperando pago, total cobrado y confirmación promedio = segundos del cobro creado a `charges.webhook_at`, que pone un trigger al llegar el webhook) y la lista de apartados (`mis_apartados`, celular solo con los últimos 4 dígitos), que se actualiza cada 5 s con `/api/panel/[oferta]`.
+- "Pagos por atender": "Marcar como resuelto" (con confirmación) llama a `resolver_pago`, que pone `charges.resolved_at`; el estado del cobro no cambia.
+- "Exportar CSV": `/panel/[oferta]/exportar` (`exportar_apartados`), una fila por persona con el celular completo. Solo el dueño.
+
 ## Identidad visual
 
 | Nombre | Hex | Uso sugerido |

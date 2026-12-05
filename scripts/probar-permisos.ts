@@ -86,6 +86,15 @@ async function main() {
   await lecturaBloqueada("Leer reservations", supabase.from("reservations").select("*"));
   await lecturaBloqueada("Leer ofertas NO publicadas", supabase.from("offers").select("id").eq("published", false));
 
+  // Funciones del panel (0016_panel.sql): sin sesión, rechazadas o vacías.
+  const ofertaCualquiera = randomUUID();
+  await lecturaBloqueada("Panel: mis_ofertas_resumen", supabase.rpc("mis_ofertas_resumen"));
+  await lecturaBloqueada("Panel: mis_apartados", supabase.rpc("mis_apartados", { p_offer_id: ofertaCualquiera }));
+  await lecturaBloqueada("Panel: mis_metricas_oferta", supabase.rpc("mis_metricas_oferta", { p_offer_id: ofertaCualquiera }));
+  await lecturaBloqueada("Panel: exportar_apartados", supabase.rpc("exportar_apartados", { p_offer_id: ofertaCualquiera }));
+  await lecturaBloqueada("Panel: mis_pagos_por_atender", supabase.rpc("mis_pagos_por_atender"));
+  await escrituraBloqueada("Panel: resolver_pago", supabase.rpc("resolver_pago", { p_num_ref: "1" }));
+
   const ancho = Math.max(...resultados.map((r) => r.prueba.length));
   console.log("\nPermisos con la llave pública y sin sesión\n");
   for (const r of resultados) console.log(`${r.ok ? "✔" : "✘"} ${r.prueba.padEnd(ancho)}  ${r.detalle}`);
