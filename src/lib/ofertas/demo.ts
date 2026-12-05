@@ -7,4 +7,5 @@ export const SLUGS_DEMO = {
   producto: "demo-producto",
 } as const;
 
-export const esDemo = (slug: string) => slug.startsWith("demo-");
+// También las de la cuenta del jurado (scripts/jurado.ts), que llevan slug "jurado-".
+export const esDemo = (slug: string) => slug.startsWith("demo-") || slug.startsWith("jurado-");

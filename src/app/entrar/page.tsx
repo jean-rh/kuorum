@@ -32,6 +32,7 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
       >
         Volver al inicio
       </Link>
+
     </Pagina>
   );
 }
@@ -48,6 +49,14 @@ async function ConParametros({ searchParams }: Pick<PageProps<"/entrar">, "searc
         </Aviso>
       ) : null}
       <FormularioEntrar siguiente={typeof siguiente === "string" ? siguiente : undefined} />
+      {/* Discreto a propósito: solo para la cuenta del jurado, no es un registro.
+          El siguiente= pasa tal cual; la acción lo vuelve a revisar con rutaInternaSegura. */}
+      <Link
+        href={typeof siguiente === "string" ? { pathname: "/entrar/jurado", query: { siguiente } } : "/entrar/jurado"}
+        className="mt-4 flex min-h-11 items-center justify-center text-xs text-texto/60 underline-offset-4 hover:underline"
+      >
+        Acceso para el jurado
+      </Link>
     </>
   );
 }

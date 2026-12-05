@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 export type EstadoEnlace =
   | { estado: "inicial" }
   | { estado: "enviado"; correo: string }
+  // Límite de correos (de Supabase o el nuestro): el código del último correo sigue sirviendo.
+  | { estado: "limite"; correo: string }
   | { estado: "error"; mensaje: string };
 
 export type EstadoCodigo = { estado: "inicial" } | { estado: "error"; mensaje: string };
@@ -34,7 +36,7 @@ export async function enviarEnlace(
 
   // Trampa: se responde como si se hubiera mandado, sin mandar nada.
   if (cayoEnLaTrampa(formulario)) return { estado: "enviado", correo: datos.data.correo };
-  if (!(await dentroDelLimite("entrar", datos.data.correo))) return { estado: "error", mensaje: MENSAJE_LIMITE };
+  if (!(await dentroDelLimite("entrar", datos.data.correo))) return { estado: "limite", correo: datos.data.correo };
 
   const origen = await origenDelSitio();
   const retorno = new URL("/auth/callback", origen);
@@ -58,11 +60,12 @@ export async function enviarEnlace(
         anonKey: describirVariable(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
       },
     });
-    const mensaje =
-      error.status === 429
-        ? MENSAJE_LIMITE
-        : "No pudimos enviar el enlace. Inténtalo de nuevo.";
-    return { estado: "error", mensaje };
+    // Supabase limita los correos por hora y por destinatario
+    // (over_email_send_rate_limit, 429).
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      return { estado: "limite", correo: datos.data.correo };
+    }
+    return { estado: "error", mensaje: "No pudimos enviar el enlace. Inténtalo de nuevo." };
   }
 
   return { estado: "enviado", correo: datos.data.correo };

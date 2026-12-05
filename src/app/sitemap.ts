@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from("offers")
     .select("slug, updated_at")
     .eq("published", true)
+    // Las ofertas de ejemplo del jurado (scripts/jurado.ts) no se anuncian.
+    .not("slug", "like", "jurado-%")
     .order("updated_at", { ascending: false })
     .limit(5000)
     .returns<{ slug: string; updated_at: string }[]>();

@@ -12,7 +12,9 @@
     "probar:permisos": "tsx scripts/probar-permisos.ts",
     "probar:organizadores": "tsx scripts/probar-organizadores.ts",
     "demos": "tsx scripts/crear-demos.ts",
-    "respaldo": "tsx scripts/respaldo.ts"
+    "respaldo": "tsx scripts/respaldo.ts",
+    "jurado:crear": "tsx scripts/jurado.ts crear",
+    "jurado:reiniciar": "npm run respaldo && tsx scripts/jurado.ts reiniciar"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

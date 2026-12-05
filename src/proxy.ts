@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
     return redirigirConCookies(destino, respuesta);
   }
 
-  if (conSesion && pathname === "/entrar") {
+  if (conSesion && (pathname === "/entrar" || pathname === "/entrar/jurado")) {
     const destino = request.nextUrl.clone();
     destino.pathname = "/panel";
     destino.search = "";
