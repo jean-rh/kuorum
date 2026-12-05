@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 // La sesión la exige el proxy y la vuelve a verificar la server action.
 export default function NuevaOfertaPage() {
   return (
-    <Pagina>
+    <Pagina ancho="amplio">
       <Link href="/panel" className="mt-6 self-start py-1 text-sm font-medium text-violeta-texto">
         ← Mis ofertas
       </Link>
-      <Titulo className="mt-2">Nueva oferta</Titulo>
+      <Titulo className="mt-2 lg:text-[2.25rem]">Nueva oferta</Titulo>
       <p className="mt-2 text-base text-texto/70">
         Llena los datos y comparte el link para que la gente aparte y pague con CoDi.
       </p>

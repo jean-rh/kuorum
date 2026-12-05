@@ -43,14 +43,14 @@ function textoCubre(plaza: PlazaPublica): string | null {
   return plaza.cubre.pagado ? `Cubierto por ${plaza.cubre.alias}` : `${plaza.cubre.alias} la va a cubrir`;
 }
 
-function Plaza({ plaza, numero }: { plaza: PlazaPublica; numero: number }) {
+function Plaza({ plaza, numero, grande = false }: { plaza: PlazaPublica; numero: number; grande?: boolean }) {
   const cubre = textoCubre(plaza);
   const etiqueta = `Plaza ${numero}${plaza.capitan ? ", capitán" : ""}${plaza.iniciales ? ` (${plaza.iniciales})` : ""}: ${TEXTO_ESTADO[plaza.estado]}${cubre ? `. ${cubre}` : ""}`;
   return (
     <li
       aria-label={etiqueta}
       title={etiqueta}
-      className={`relative flex size-12 items-center justify-center rounded-full font-titulo text-sm font-bold transition-colors duration-500 motion-reduce:transition-none ${CLASE_ESTADO[plaza.estado]}`}
+      className={`relative flex items-center justify-center rounded-full font-titulo font-bold transition-colors duration-500 motion-reduce:transition-none ${grande ? "size-16 text-lg" : "size-12 text-sm"} ${CLASE_ESTADO[plaza.estado]}`}
     >
       <span aria-hidden>{plaza.iniciales ?? (plaza.estado === "pagado" ? "✓" : "")}</span>
       {plaza.capitan ? (
@@ -122,7 +122,9 @@ function Coberturas({ plazas, cubrir }: { plazas: PlazaPublica[]; cubrir?: Quien
 }
 
 // `cubrir`: solo si quien ve la pantalla ya pagó y el equipo sigue abierto.
-export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
+// `grande`: la barra de arriba en computadora (avatares grandes, sin la lista
+// de coberturas, que va en ListaEquipo a la derecha).
+export function BarraQuorum({ cubrir, grande = false }: { cubrir?: Quien; grande?: boolean } = {}) {
   const valor = useContext(Contexto);
   if (!valor) return null;
   const { equipo } = valor;
@@ -138,12 +140,16 @@ export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
 
   return (
     <div className="mt-4">
-      <ul className="flex flex-wrap gap-2.5" aria-label="Quórum del equipo">
+      <ul className={`flex flex-wrap ${grande ? "gap-4" : "gap-2.5"}`} aria-label="Quórum del equipo">
         {equipo.plazas.map((p, i) => (
-          <Plaza key={i} plaza={p} numero={i + 1} />
+          <Plaza key={i} plaza={p} numero={i + 1} grande={grande} />
         ))}
       </ul>
-      <p className="mt-3 font-titulo text-base font-semibold text-texto" role="status" aria-live="polite">
+      <p
+        className={`mt-3 font-titulo font-semibold text-texto ${grande ? "text-xl" : "text-base"}`}
+        role="status"
+        aria-live="polite"
+      >
         {resumen}
       </p>
       {equipo.modo === "dividido" && porUnirse > 0 ? (
@@ -151,7 +157,7 @@ export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
           {porUnirse === 1 ? "1 lugar sigue sin unirse" : `${porUnirse} lugares siguen sin unirse`}
         </p>
       ) : null}
-      {equipo.modo === "dividido" ? <Coberturas plazas={equipo.plazas} cubrir={cubrir} /> : null}
+      {equipo.modo === "dividido" && !grande ? <Coberturas plazas={equipo.plazas} cubrir={cubrir} /> : null}
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto/60" aria-hidden>
         <li className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border border-dashed border-texto/30 bg-texto/5" />
@@ -167,6 +173,51 @@ export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
         </li>
       </ul>
     </div>
+  );
+}
+
+// Lista del equipo (computadora, columna derecha): cada plaza con su estado,
+// quién la cubre y, para quien ya pagó, "Yo te cubro".
+export function ListaEquipo({ cubrir }: { cubrir?: Quien }) {
+  const valor = useContext(Contexto);
+  if (!valor) return null;
+  const { equipo } = valor;
+  return (
+    <ul className="mt-4 flex flex-col divide-y divide-borde" aria-label="Integrantes del equipo">
+      {equipo.plazas.map((plaza, i) => {
+        const numero = i + 1;
+        const cubre = textoCubre(plaza);
+        const nombre = plaza.capitan
+          ? `Capitán${plaza.iniciales ? ` (${plaza.iniciales})` : ""}`
+          : (plaza.iniciales ?? `Plaza ${numero}`);
+        const puedeCubrir = equipo.modo === "dividido" && cubrir && plaza.estado !== "pagado" && !plaza.cubre;
+        return (
+          <li key={numero} className="flex flex-wrap items-center gap-3 py-3">
+            <span
+              aria-hidden
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full font-titulo text-xs font-bold ${CLASE_ESTADO[plaza.estado]}`}
+            >
+              {plaza.iniciales ?? (plaza.estado === "pagado" ? "✓" : numero)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-texto">{nombre}</p>
+              <p
+                className={`truncate text-xs ${
+                  plaza.estado === "pagado"
+                    ? "font-semibold text-verde-texto"
+                    : plaza.estado === "unido"
+                      ? "text-ambar-texto"
+                      : "text-texto/60"
+                }`}
+              >
+                {cubre ?? (plaza.estado === "pagado" ? "Pagó" : plaza.estado === "unido" ? "Falta pagar" : "Falta unirse")}
+              </p>
+            </div>
+            {puedeCubrir ? <BotonCubrir quien={cubrir} numero={numero} libre={plaza.estado === "libre"} /> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

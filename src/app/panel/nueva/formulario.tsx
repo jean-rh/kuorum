@@ -22,6 +22,7 @@ import { AreaTexto, Campo, Entrada, MensajeError } from "@/components/ui/campo";
 import { useEnfocarError } from "@/components/ui/enfocar-error";
 import type { CampoOferta } from "@/lib/ofertas/esquema";
 import { crearOferta, type EstadoNuevaOferta } from "./acciones";
+import { VistaPrevia, leerVista, vistaInicial, type Vista } from "./vista-previa";
 
 const inicial: EstadoNuevaOferta = {};
 
@@ -46,11 +47,24 @@ export function FormularioNuevaOferta() {
   // Todo o nada solo en ofertas individuales; el servidor lo vuelve a revisar.
   const individual = personasN === 1;
   const conMinimo = individual && minimo.trim() !== "";
+  // Lo demás que muestra la vista previa (nombre, fechas, lugar, unidades…),
+  // leído del formulario en cada cambio. Solo es para ver: no se envía.
+  const [vista, setVista] = useState<Vista>(() => vistaInicial(v));
 
   return (
     // key: al volver con errores, React remonta los campos con los valores enviados.
-    <form ref={formulario} key={JSON.stringify(v)} action={accion} noValidate className="flex flex-col gap-6">
-      <fieldset>
+    // Desde 1024 px: campos en dos columnas (los relacionados juntos) y a la
+    // derecha la vista previa en vivo. En celular, una columna como siempre.
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <form
+      ref={formulario}
+      key={JSON.stringify(v)}
+      action={accion}
+      noValidate
+      onChange={(e) => setVista(leerVista(e.currentTarget))}
+      className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"
+    >
+      <fieldset className="lg:col-span-2">
         <legend className="mb-2 text-sm font-medium text-texto">¿Qué vas a ofrecer?</legend>
         <div className="grid grid-cols-3 gap-2">
           {TIPOS_OFERTA.map((opcion) => (
@@ -77,7 +91,7 @@ export function FormularioNuevaOferta() {
         ) : null}
       </fieldset>
 
-      <Campo etiqueta="Nombre" error={err("nombre")} id="nombre">
+      <Campo etiqueta="Nombre" error={err("nombre")} id="nombre" className="lg:col-span-2">
         <Entrada
           id="nombre"
           name="nombre"
@@ -88,7 +102,7 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      <Campo etiqueta="Descripción (opcional)" error={err("descripcion")} id="descripcion">
+      <Campo etiqueta="Descripción (opcional)" error={err("descripcion")} id="descripcion" className="lg:col-span-2">
         <AreaTexto
           id="descripcion"
           name="descripcion"
@@ -132,7 +146,7 @@ export function FormularioNuevaOferta() {
             />
           </Campo>
 
-          <fieldset>
+          <fieldset className="lg:col-span-2">
             <legend className="mb-2 text-sm font-medium text-texto">¿Dónde es?</legend>
             <div className="grid grid-cols-3 gap-2">
               {UBICACIONES.map((opcion) => (
@@ -193,6 +207,7 @@ export function FormularioNuevaOferta() {
               ayuda="No pongas aquí el link para entrar: la página es pública. Mándalo tú a quienes pagaron."
               error={err("plataforma")}
               id="plataforma"
+              className="lg:col-span-2"
             >
               <Entrada
                 id="plataforma"
@@ -204,12 +219,13 @@ export function FormularioNuevaOferta() {
               />
             </Campo>
           ) : (
-            <p className="-mt-3 text-sm text-texto/60">La página no mostrará ubicación.</p>
+            <p className="-mt-3 text-sm text-texto/60 lg:col-span-2">La página no mostrará ubicación.</p>
           )}
         </>
       ) : null}
 
       <Campo
+        className={tipo === "evento" ? "" : "lg:col-span-2"}
         etiqueta={tipo === "evento" ? "Fecha límite para apartar" : "Fecha límite"}
         ayuda={
           conMinimo
@@ -385,7 +401,7 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-campo border border-borde bg-superficie p-4">
+      <label className="flex cursor-pointer items-start gap-3 rounded-campo border border-borde bg-superficie p-4 lg:col-span-2">
         <input
           type="checkbox"
           name="publicar"
@@ -400,7 +416,7 @@ export function FormularioNuevaOferta() {
         </span>
       </label>
 
-      <div>
+      <div className="lg:col-span-2">
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-campo border bg-superficie p-4 ${err("terminos") ? "border-coral" : "border-borde"}`}
         >
@@ -428,18 +444,25 @@ export function FormularioNuevaOferta() {
       </div>
 
       {estado.errorGeneral ? (
-        <Aviso tipo="error">{estado.errorGeneral}</Aviso>
+        <div className="lg:col-span-2">
+          <Aviso tipo="error">{estado.errorGeneral}</Aviso>
+        </div>
       ) : null}
 
-      <div className="flex flex-col gap-3">
-        <Boton type="submit" disabled={enviando} tamano="grande" ancho>
+      <div className="flex flex-col gap-3 lg:col-span-2 lg:flex-row-reverse lg:items-center lg:justify-start">
+        <Boton type="submit" disabled={enviando} tamano="grande" ancho className="lg:w-auto lg:px-10">
           {enviando ? "Guardando…" : "Crear oferta"}
         </Boton>
-        <Link href="/panel" className={claseBoton({ variante: "texto", ancho: true })}>
+        <Link href="/panel" className={claseBoton({ variante: "texto", ancho: true, className: "lg:w-auto" })}>
           Cancelar
         </Link>
       </div>
     </form>
+
+    <aside className="hidden lg:sticky lg:top-8 lg:block" aria-label="Vista previa">
+      <VistaPrevia vista={vista} tipo={tipo} personas={personasN} precio={precio} minimo={conMinimo ? minimo : ""} ubicacion={ubicacion} />
+    </aside>
+    </div>
   );
 }
 

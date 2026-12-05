@@ -55,7 +55,7 @@ const CASOS = [
 
 // Desde 1024 px: hero en dos columnas con la tarjeta animada, "Cómo funciona"
 // en tres columnas, demos en 2×2 (4 en pantallas muy anchas) y preguntas en dos
-// columnas. En celular se ve igual que siempre: lo nuevo solo aparece desde md o lg.
+// columnas. "Cómo funciona" también va en celular, en una columna.
 const PASOS = [
   {
     titulo: "Crea tu oferta",
@@ -125,18 +125,21 @@ export default function Inicio() {
         </div>
       </Tarjeta>
 
-      <section className="mt-12 hidden md:block lg:mt-20" aria-labelledby="como-funciona">
+      {/* En celular, una columna de pasos compactos (número a un lado); desde 768 px, tres columnas. */}
+      <section className="mt-8 md:mt-12 lg:mt-20" aria-labelledby="como-funciona">
         <h2 id="como-funciona" className="px-1 font-titulo text-lg font-semibold text-texto lg:text-3xl lg:font-bold">
           Cómo funciona
         </h2>
-        <ol className="mt-4 grid grid-cols-3 gap-4 lg:mt-6 lg:gap-6">
+        <ol className="mt-3 flex flex-col gap-3 md:mt-4 md:grid md:grid-cols-3 md:gap-4 lg:mt-6 lg:gap-6">
           {PASOS.map((p, i) => (
-            <Tarjeta as="li" key={p.titulo} relleno="grande">
-              <span className="flex size-10 items-center justify-center rounded-full bg-violeta font-titulo text-lg font-bold text-white">
+            <Tarjeta as="li" key={p.titulo} className="flex items-start gap-4 md:block md:p-6">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violeta font-titulo text-base font-bold text-white md:size-10 md:text-lg">
                 {i + 1}
               </span>
-              <span className="mt-4 block font-titulo text-lg font-semibold">{p.titulo}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-texto/70">{p.texto}</span>
+              <span className="block min-w-0">
+                <span className="block font-titulo text-base font-semibold md:mt-4 md:text-lg">{p.titulo}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-texto/70 md:mt-1">{p.texto}</span>
+              </span>
             </Tarjeta>
           ))}
         </ol>

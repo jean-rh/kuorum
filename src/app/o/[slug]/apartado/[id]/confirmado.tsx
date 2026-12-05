@@ -73,10 +73,13 @@ export function Confirmado({
         {mensaje}
       </TarjetaEstado>
 
+      {/* Desde 1024 px el boleto va a lo ancho: datos a la izquierda, perforación
+          vertical y el QR grande a la derecha. */}
       <Tarjeta
         aria-labelledby="titulo-comprobante"
-        className="relative mt-3 motion-safe:animate-entra motion-safe:[animation-delay:120ms]"
+        className="relative mt-3 motion-safe:animate-entra motion-safe:[animation-delay:120ms] lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:p-8"
       >
+        <div className="lg:pr-8">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="titulo-comprobante" className="font-titulo text-base font-semibold">
             Comprobante
@@ -107,20 +110,26 @@ export function Confirmado({
           <dt className="text-texto/60">Total pagado</dt>
           <dd className="text-right font-titulo text-lg font-bold tabular-nums">{monto}</dd>
         </dl>
+        </div>
 
-        <div className="relative -mx-5 mt-5" aria-hidden>
+        <div className="relative -mx-5 mt-5 lg:hidden" aria-hidden>
           <div className="border-t-2 border-dashed border-borde" />
           <div className="absolute -top-3 -left-3 size-6 rounded-full border-r border-borde bg-fondo" />
           <div className="absolute -top-3 -right-3 size-6 rounded-full border-l border-borde bg-fondo" />
         </div>
+        <div className="relative -my-8 hidden lg:block" aria-hidden>
+          <div className="h-full border-l-2 border-dashed border-borde" />
+          <div className="absolute -top-3 -left-[0.8rem] size-6 rounded-full border-b border-borde bg-fondo" />
+          <div className="absolute -bottom-3 -left-[0.8rem] size-6 rounded-full border-t border-borde bg-fondo" />
+        </div>
 
         {qr ? (
-          <div className="flex flex-col items-center pt-5">
+          <div className="flex flex-col items-center pt-5 lg:w-72 lg:justify-center lg:pt-0 lg:pl-8">
             {/* El QR siempre va en negro sobre blanco, también en modo oscuro: así lo leen las cámaras. */}
             <a href={qr.url} className="rounded-campo bg-white p-2 ring-1 ring-borde" aria-label="Verificar este comprobante">
               <svg
                 viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
-                className="size-44"
+                className="size-44 lg:size-56"
                 shapeRendering="crispEdges"
                 role="img"
                 aria-label="Código QR para verificar el comprobante"
@@ -134,7 +143,7 @@ export function Confirmado({
             </p>
           </div>
         ) : (
-          <p className="pt-5 text-xs leading-relaxed text-texto/60">
+          <p className="pt-5 text-xs leading-relaxed text-texto/60 lg:w-64 lg:self-center lg:pt-0 lg:pl-8">
             Guarda este folio o toma captura de pantalla: con él el organizador encuentra tu pago.
           </p>
         )}

@@ -8,9 +8,9 @@ import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { qrComprobante } from "@/lib/comprobante";
 import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
-import { Detalles, DisposicionPago, Estado, InstruccionesQr, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
+import { Detalles, Estado, InstruccionesQr, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
 import { PagoTardio } from "../../apartado/[id]/pago-tardio";
-import { BarraQuorum, EquipoEnVivo, InvitarEquipo } from "./en-vivo";
+import { BarraQuorum, EquipoEnVivo, InvitarEquipo, ListaEquipo } from "./en-vivo";
 
 // Pantalla del equipo que ven el capitán (/o/[slug]/equipo/[id]) y cada
 // integrante (/e/[token]/pago/[integrante]). Componente de servidor: recibe las
@@ -172,7 +172,7 @@ export async function PantallaEquipo({
     const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
       <EquipoEnVivo inicial={publico}>
-        <Angosto>
+        <Angosto boleto>
         <Confirmado
           id={llave}
           qr={qr}
@@ -187,7 +187,7 @@ export async function PantallaEquipo({
           mensaje={`Pagaron los ${integrantes} y el lugar de ${equipo} está confirmado. Nos vemos ahí.`}
         />
         {tarjetaQuorum(false)}
-        <VolverALaOferta slug={slug} />
+        <VolverALaOferta slug={slug} className="lg:w-80 lg:self-center" />
         </Angosto>
       </EquipoEnVivo>
     );
@@ -198,7 +198,7 @@ export async function PantallaEquipo({
     const pagueYo = yaPague || porDevolver;
     return (
       <EquipoEnVivo inicial={publico}>
-        <Angosto>
+        <Angosto boleto>
         <TarjetaEstado tono="coral" animar titulo="Se acabó el tiempo y tu equipo no se completó">
           No pagaron los {integrantes} a tiempo, así que el lugar de {equipo} quedó libre para otro equipo.
         </TarjetaEstado>
@@ -217,7 +217,7 @@ export async function PantallaEquipo({
         ) : null}
 
         {tarjetaQuorum(false)}
-        <Link href={`/o/${slug}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4" })}>
+        <Link href={`/o/${slug}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4 lg:w-80 lg:self-center" })}>
           {soyCapitan ? "Intentar de nuevo" : "Ver la oferta"}
         </Link>
         </Angosto>
@@ -228,11 +228,26 @@ export async function PantallaEquipo({
   // 3. Apartado vigente: arriba, tu estado (cuenta regresiva y tu cobro).
   return (
     <EquipoEnVivo inicial={publico}>
-      {/* En computadora: tu cobro (QR grande) a la izquierda; la cuenta
-          regresiva, el quórum y los detalles a la derecha. */}
-      <DisposicionPago
-        arriba={
-          <>
+      {/* En celular, una columna: tu estado, tu cobro, el equipo y los detalles.
+          Desde 1024 px: arriba la barra del equipo con avatares grandes; abajo, a
+          la izquierda tu cuenta regresiva y tu cobro (QR grande) y a la derecha
+          la lista del equipo, el botón de invitar y los detalles. */}
+      <div className="flex flex-col lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-x-8">
+        <Tarjeta className="hidden lg:col-span-2 lg:block lg:p-8" aria-labelledby="titulo-quorum-grande">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="titulo-quorum-grande" className="min-w-0 truncate font-titulo text-3xl font-bold tracking-tight">
+              {equipo}
+            </h2>
+            <span className="shrink-0 text-sm text-texto/60">
+              {oferta} · {integrantes} integrantes
+            </span>
+          </div>
+          <BarraQuorum grande />
+        </Tarjeta>
+
+        <div className="max-lg:contents lg:flex lg:flex-col">
+          <div className="max-lg:order-1">
+            <>
             {enRevision ? (
               <Estado
                 tono="ambar"
@@ -254,12 +269,13 @@ export async function PantallaEquipo({
                 urlEstado={urlEstado}
                 tituloConfirmado="¡Tu equipo ya entró!"
                 textoConfirmado="Pagaron todos. Preparando tu comprobante…"
+                compacta
               />
             ) : null}
-          </>
-        }
-        principal={
-          <>
+            </>
+          </div>
+          <div className="max-lg:order-2">
+            <>
             {enRevision ? null : yaPague ? (
               <Aviso
                 tipo="exito"
@@ -313,22 +329,45 @@ export async function PantallaEquipo({
                 </div>
               );
             })}
-          </>
-        }
-        instrucciones={!enRevision && !yaPague && cobro?.method === "qr" ? <InstruccionesQr monto={miParte} /> : undefined}
-        despues={
-          <>
-            {tarjetaQuorum(true)}
+            </>
+          </div>
+        </div>
+
+        <div className="max-lg:contents lg:mt-4 lg:flex lg:flex-col">
+          <div className="max-lg:order-3">
+            <div className="lg:hidden">{tarjetaQuorum(true)}</div>
+            <Tarjeta className="hidden lg:block" aria-labelledby="titulo-lista-equipo">
+              <h2 id="titulo-lista-equipo" className="font-titulo text-lg font-semibold">
+                Tu equipo
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-texto/70">
+                {todoYo
+                  ? `Pago todo yo: el cobro del capitán de ${total} cubre a los ${integrantes}.`
+                  : `Cada quien paga lo suyo: ${miParte} por integrante.`}
+              </p>
+              <ListaEquipo cubrir={puedoCubrir ? quien : undefined} />
+              {!todoYo ? (
+                <InvitarEquipo ruta={rutaInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
+              ) : null}
+            </Tarjeta>
+          </div>
+          <div className="max-lg:order-4">
+            {!enRevision && !yaPague && cobro?.method === "qr" ? (
+              <div className="hidden lg:block">
+                <InstruccionesQr monto={miParte} />
+              </div>
+            ) : null}
             {detalles}
-            <VolverALaOferta slug={slug} />
-          </>
-        }
-      />
+            <VolverALaOferta slug={slug} className="lg:mt-3" />
+          </div>
+        </div>
+      </div>
     </EquipoEnVivo>
   );
 }
 
 // Los estados que no son "esperando el pago" se quedan en columna de celular.
-function Angosto({ children }: { children: React.ReactNode }) {
-  return <div className="flex w-full flex-col lg:mx-auto lg:max-w-md">{children}</div>;
+function Angosto({ children, boleto = false }: { children: React.ReactNode; boleto?: boolean }) {
+  // `boleto`: confirmado, vencido y pago tardío van más anchos desde 1024 px.
+  return <div className={`flex w-full flex-col lg:mx-auto ${boleto ? "lg:max-w-3xl" : "lg:max-w-md"}`}>{children}</div>;
 }

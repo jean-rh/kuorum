@@ -11,16 +11,19 @@ export const metadata: Metadata = {
 
 export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
   return (
-    <Pagina className="justify-center">
-      <Titulo className="mt-8">Entra a tu panel</Titulo>
-      <p className="mt-2 text-base text-texto/70">
-        Escribe tu correo y te mandamos un enlace para entrar. Sin contraseñas.
-      </p>
+    // Desde 768 px, el formulario va en una tarjeta centrada.
+    <Pagina className="justify-center md:max-w-lg">
+      <div className="md:my-auto md:rounded-tarjeta md:border md:border-borde md:bg-superficie md:p-10 md:shadow-destacada">
+        <Titulo className="mt-8 md:mt-0">Entra a tu panel</Titulo>
+        <p className="mt-2 text-base text-texto/70">
+          Escribe tu correo y te mandamos un enlace para entrar. Sin contraseñas.
+        </p>
 
-      <div className="mt-8">
-        <Suspense fallback={<FormularioEntrar />}>
-          <ConParametros searchParams={searchParams} />
-        </Suspense>
+        <div className="mt-8">
+          <Suspense fallback={<FormularioEntrar />}>
+            <ConParametros searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </Pagina>
   );

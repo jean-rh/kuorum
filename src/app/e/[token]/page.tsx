@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 // ni el id de la reservación.
 export default function InvitacionPage({ params }: PageProps<"/e/[token]">) {
   return (
-    <Pagina>
+    <Pagina ancho="medio">
       <Suspense fallback={<EsqueletoInvitacion />}>
         <Invitacion params={params} />
       </Suspense>
@@ -34,7 +34,7 @@ export default function InvitacionPage({ params }: PageProps<"/e/[token]">) {
 
 function EsqueletoInvitacion() {
   return (
-    <Cargando className="mt-4">
+    <Cargando className="mt-4 lg:mx-auto lg:w-full lg:max-w-md">
       <Esqueleto className="h-64" />
       <Esqueleto className="h-36" />
       <Esqueleto className="h-80" />
@@ -91,13 +91,15 @@ async function Invitacion({ params }: Pick<PageProps<"/e/[token]">, "params">) {
   const parte = pesos(Math.floor(data.total_cents / integrantes));
   const porcentaje = Math.round((pagados / integrantes) * 100);
 
+  // Desde 1024 px: el equipo a la izquierda y el formulario para unirse a la derecha.
   return (
-    <>
-      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4">
+    <div className="flex flex-col lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
+      <div className="flex flex-col">
+      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4 lg:mt-0 lg:p-8">
         <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">
           Te invitaron
         </span>
-        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem]">
+        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem] lg:text-[2.5rem]">
           {equipo}
         </h1>
         <p className="mt-1 text-sm text-hueso/70">{oferta.name}</p>
@@ -136,8 +138,12 @@ async function Invitacion({ params }: Pick<PageProps<"/e/[token]">, "params">) {
         </p>
       </Tarjeta>
 
-      <FormularioUnirse token={token.data} parte={parte} />
-    </>
+      </div>
+
+      <div className="lg:sticky lg:top-8 lg:[&>*:first-child]:mt-0">
+        <FormularioUnirse token={token.data} parte={parte} />
+      </div>
+    </div>
   );
 }
 
@@ -180,7 +186,7 @@ function LinkNoValido({
   const { titulo, texto } = TEXTOS[motivo]({ equipo, integrantes });
   const bueno = motivo === "confirmado" || motivo === "todo_yo";
   return (
-    <>
+    <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-md">
       {bueno ? (
         <TarjetaEstado tono="verde" titulo={titulo}>
           {oferta ? <p className="font-medium">{oferta}</p> : null}
@@ -200,6 +206,6 @@ function LinkNoValido({
           Ver la oferta
         </Link>
       ) : null}
-    </>
+    </div>
   );
 }

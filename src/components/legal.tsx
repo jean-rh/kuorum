@@ -42,10 +42,10 @@ export function DocumentoLegal({
   children: ReactNode;
 }) {
   return (
-    <Pagina>
-      <Titulo className="mt-6">{titulo}</Titulo>
+    <Pagina ancho="lectura">
+      <Titulo className="mt-6 md:mt-10 md:text-[2.25rem]">{titulo}</Titulo>
       <p className="mt-1 text-sm text-texto/60">Actualizado el {actualizado}</p>
-      <Tarjeta tono="destacada" className="mt-5 text-sm leading-relaxed">
+      <Tarjeta tono="destacada" className="mt-5 text-sm leading-relaxed md:p-6 md:text-base">
         {resumen}
       </Tarjeta>
       <div className="mt-6 flex flex-col gap-3">{children}</div>
@@ -60,8 +60,8 @@ export function DocumentoLegal({
 
 export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <Tarjeta as="section" className="text-sm leading-relaxed text-texto/80">
-      <h2 className="font-titulo text-base font-semibold text-texto">{titulo}</h2>
+    <Tarjeta as="section" className="text-sm leading-relaxed text-texto/80 md:p-6 md:text-[0.95rem]">
+      <h2 className="font-titulo text-base font-semibold text-texto md:text-lg">{titulo}</h2>
       <div className="mt-2 flex flex-col gap-2 [&_li]:pl-1 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5">
         {children}
       </div>

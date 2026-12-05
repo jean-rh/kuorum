@@ -7,8 +7,10 @@ import { Logo } from "@/components/logo";
 // - angosto: siempre columna de celular (formularios, avisos, comprobantes).
 // - medio: hasta 64 rem desde 1024 px (oferta pública, pantalla de pago).
 // - amplio: 48 rem desde 768 px y 75 rem (unos 1200 px) desde 1024 px (portada, panel).
+// - lectura: 42.5 rem (unos 680 px) desde 768 px, para texto corrido (términos, privacidad).
 const ANCHOS = {
   angosto: "",
+  lectura: "md:max-w-[42.5rem] md:px-6 lg:pt-8",
   medio: "lg:max-w-5xl lg:px-8 lg:pt-8",
   amplio: "md:max-w-3xl md:px-6 lg:max-w-[75rem] lg:px-8 lg:pt-8",
 } as const;

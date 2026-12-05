@@ -193,7 +193,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
     const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
-      <Angosto>
+      <Angosto boleto>
         {recordar}
         <Confirmado
           id={data.id}
@@ -208,21 +208,21 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
             new Date(cobroPagado?.paid_at ?? data.created_at),
           )}
         />
-        <VolverALaOferta slug={slug.data} />
+        <VolverALaOferta slug={slug.data} className="lg:w-80 lg:self-center" />
       </Angosto>
     );
   }
 
   if (vencido && !porDevolver && !enRevision) {
     return (
-      <Angosto>
+      <Angosto boleto>
         {recordar}
         <TarjetaEstado tono="coral" animar titulo={`Se acabó el tiempo y liberamos ${tuUnidad}`}>
           No nos llegó tu pago a tiempo. Si todavía hay {u.plural}, puedes apartar otra vez. Si ya habías pagado, no
           te preocupes: el organizador ve tu pago y lo resuelve.
         </TarjetaEstado>
         {data.expires_at ? <PagoTardio id={data.id} venceEn={data.expires_at} /> : null}
-        <Link href={`/o/${slug.data}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4" })}>
+        <Link href={`/o/${slug.data}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4 lg:w-80 lg:self-center" })}>
           Intentar de nuevo
         </Link>
       </Angosto>
@@ -294,8 +294,9 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
 
 // Los estados que no son "esperando el pago" se quedan en columna de celular,
 // también en computadora.
-function Angosto({ children }: { children: React.ReactNode }) {
-  return <div className="flex w-full flex-col lg:mx-auto lg:max-w-md">{children}</div>;
+function Angosto({ children, boleto = false }: { children: React.ReactNode; boleto?: boolean }) {
+  // `boleto`: confirmado, vencido y pago tardío van más anchos desde 1024 px.
+  return <div className={`flex w-full flex-col lg:mx-auto ${boleto ? "lg:max-w-3xl" : "lg:max-w-md"}`}>{children}</div>;
 }
 
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
