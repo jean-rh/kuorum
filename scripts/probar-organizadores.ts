@@ -183,6 +183,21 @@ async function main() {
       fila?.pagos_no_disponibles === 1 && fila?.cobros_fallidos === 1,
       conRechazo.error ? describir(conRechazo.error) : JSON.stringify(fila ?? null),
     );
+
+    // Un cobro que sí sale en pey después del rechazo apaga el aviso.
+    const { data: exito, error: eExito } = await admin
+      .from("charges")
+      .insert({ member_id: integrante!.id, num_ref: String(randomInt(1_000_000, 9_999_999)), amount_cents: 10_000, status: "cancelado", simulated: true, pey_charge_id: `SIM-${randomUUID()}` })
+      .select("id")
+      .single();
+    if (exito) creados.cobros.push(exito.id);
+    const trasExito = await sesionA.rpc("mis_alertas", { p_offer_id: ofertaA });
+    const filaTras = ((trasExito.data as (Alerta & { pagos_no_disponibles?: number })[] | null) ?? [])[0];
+    anotar(
+      "El aviso se apaga cuando un cobro vuelve a salir",
+      !eExito && filaTras?.pagos_no_disponibles === 0,
+      eExito ? describir(eExito) : trasExito.error ? describir(trasExito.error) : JSON.stringify(filaTras ?? null),
+    );
   }
 
   // --- A tampoco escribe directo en offers (se saltaría la validación) -------
