@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { esquemaIdReservacion, esquemaSlug } from "@/lib/apartados/esquema";
 import { generarCobro, rutaApartado } from "@/lib/cobros";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 
 export type EstadoCambio = { error?: string };
 
@@ -22,6 +23,7 @@ export async function cambiarMetodo(
 ): Promise<EstadoCambio> {
   const entrada = esquema.safeParse({ slug, id, metodo });
   if (!entrada.success) return { error: "No encontramos este apartado." };
+  if (!(await dentroDelLimite("cobro"))) return { error: MENSAJE_LIMITE };
 
   const resultado = await generarCobro(entrada.data.id, entrada.data.metodo, { slugEsperado: entrada.data.slug });
   if (!resultado.ok) {

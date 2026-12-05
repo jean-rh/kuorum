@@ -13,6 +13,7 @@ import {
   type CampoApartar,
 } from "@/lib/apartados/esquema";
 import { generarCobro, metodoPorDispositivo, rutaIntegrante } from "@/lib/cobros";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EstadoUnirse = {
@@ -53,6 +54,7 @@ export async function unirseEquipo(
 
   const validacion = validarApartado(valores);
   if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
+  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, alias: validacion.datos.alias };
 
   const { data, error } = await createAdminClient()
     .rpc("unirse_equipo", {
@@ -97,6 +99,7 @@ export async function cambiarMetodoIntegrante(
 ): Promise<EstadoCambio> {
   const entrada = esquemaCambio.safeParse({ token, integrante, metodo });
   if (!entrada.success) return { error: "No encontramos tu lugar en el equipo." };
+  if (!(await dentroDelLimite("cobro"))) return { error: MENSAJE_LIMITE };
 
   const { data: r, error } = await createAdminClient()
     .from("reservations")

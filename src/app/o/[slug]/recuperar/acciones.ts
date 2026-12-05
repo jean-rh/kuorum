@@ -1,11 +1,11 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { CAMPOS_RECUPERAR, esquemaSlug, validarRecuperar, type CampoRecuperar } from "@/lib/apartados/esquema";
 import { rutaApartado, rutaIntegrante } from "@/lib/cobros";
+import { ipDelCliente } from "@/lib/limites";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -54,8 +54,7 @@ export async function recuperarApartado(
 
   // El límite de intentos es por IP (en Vercel, el primer valor de
   // x-forwarded-for). A la base solo llega su hash, nunca la IP.
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "sin-ip";
+  const ip = await ipDelCliente();
   const ipHash = createHash("sha256").update(`kuorum-recuperar:${ip}`).digest("hex");
 
   const { data, error } = await createAdminClient().rpc("recuperar_apartado", {

@@ -17,6 +17,7 @@ import {
 import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { textosUnidad } from "@/lib/ofertas/textos";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { generarCobrosQuorum } from "@/lib/quorum";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -106,6 +107,7 @@ export async function apartarLugar(
   // Solo ofertas publicadas; la función vuelve a revisar todo dentro de la transacción.
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   // Las unidades se apartan juntas, con un solo cobro por precio × cantidad
   // (lo calcula apartar_lugar, 0019_cantidad.sql).
@@ -168,6 +170,7 @@ export async function apuntarse(
 
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   // La cantidad cuenta para el mínimo (0019_cantidad.sql).
   const { data, error } = await createAdminClient().rpc("comprometerse", {
@@ -231,6 +234,7 @@ export async function apartarEquipo(
 
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+  if (!(await dentroDelLimite("apartar"))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
 
   const { data: idReservacion, error } = await createAdminClient().rpc("apartar_equipo", {
     p_offer_id: oferta.id,

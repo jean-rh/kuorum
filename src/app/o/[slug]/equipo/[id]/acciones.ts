@@ -6,6 +6,7 @@ import { userAgent } from "next/server";
 import { z } from "zod";
 import { esquemaQuien } from "@/lib/apartados/esquema";
 import { generarCobro, metodoPorDispositivo, rutaApartado, rutaIntegrante } from "@/lib/cobros";
+import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EstadoCubrir = { error?: string };
@@ -44,6 +45,7 @@ export async function cubrirPlaza(
   const entrada = esquema.safeParse({ quien, plaza, libre, metodo });
   if (!entrada.success) return { error: MENSAJES.plaza_invalida };
   const q = entrada.data.quien;
+  if (!(await dentroDelLimite("cobro"))) return { error: MENSAJE_LIMITE };
 
   // Quién cubre, buscado en la base con lo que trae en su URL.
   const admin = createAdminClient();

@@ -137,6 +137,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Texto del organizador dentro de un `<script>` (JSON-LD): siempre con `jsonSeguro` de `src/lib/seo/json-ld.tsx`.
 - Redirecciones con rutas que vienen del usuario: siempre con `rutaInternaSegura` (`src/lib/redireccion.ts`).
 - `offers` es de solo lectura desde el navegador (`supabase/migrations/0024_ofertas_servidor.sql`): el organizador no tiene INSERT, UPDATE ni DELETE con su sesión, para que nadie se salte zod con la API de Supabase. "Nueva oferta" inserta con service_role después de validar, con `owner_id` de la sesión verificada (`getClaims`). Cualquier edición futura de ofertas va igual: server action, zod y revisar que el dueño sea el de la sesión.
+- Límite de intentos por IP (`dentroDelLimite` en `src/lib/limites.ts`, `limitar_intento` en `supabase/migrations/0025_limite_intentos.sql`, tabla `action_attempts` con solo el hash sha-256 de la IP): `apartar` (Apartar, Me apunto, Apartar para mi equipo y Unirme) y `cobro` (cambiar de método y "Yo te cubro"), 30 cada 10 minutos cada una. Es generoso por el CGNAT de los celulares en México. Si la base falla o le falta 0025, deja pasar y lo registra. Toda acción pública nueva que cree apartados o cobros debe pasar por aquí.
 
 ## Términos y privacidad
 
