@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { userAgent } from "next/server";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/apartados/esquema";
 import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type EstadoApartar = {
@@ -33,6 +35,15 @@ export type EstadoApartarEquipo = {
   modo?: ModoPago;
 };
 
+export type EstadoApuntarse = {
+  errores?: Partial<Record<CampoApartar, string>>;
+  errorGeneral?: string;
+  // Solo el alias se regresa al formulario; el celular nunca viaja de vuelta.
+  alias?: string;
+  // Lo que regresó comprometerse, para la pantalla "¡Ya estás apuntado!".
+  apuntado?: { compromisos: number; minimo: number; alcanzoMinimo: boolean };
+};
+
 // Mensajes para los códigos que lanzan apartar_lugar (0005_apartar.sql) y
 // apartar_equipo (0010_equipos.sql).
 const MENSAJES: Record<string, string> = {
@@ -47,6 +58,8 @@ const MENSAJES: Record<string, string> = {
   solo_equipos: "Esta oferta es individual: cada quien aparta su lugar.",
   nombre_equipo_invalido: "Revisa el nombre de tu equipo.",
   modo_invalido: "Elige cómo van a pagar.",
+  celular_ya_apuntado: "Este celular ya está apuntado en esta oferta.",
+  sin_minimo: "Esta oferta no es Todo o nada: aparta tu lugar directamente.",
   monto_excedido: "El total del equipo pasa del máximo de $1,000,000 por cobro CoDi. Elige “Cada quien paga lo suyo”.",
 };
 
@@ -99,6 +112,62 @@ export async function apartarLugar(
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "individual"));
+}
+
+// Respuesta de comprometerse (0014_todo_o_nada.sql): una fila.
+const esquemaCompromiso = z
+  .array(
+    z.object({
+      reservacion: z.uuid(),
+      compromisos: z.number().int(),
+      minimo: z.number().int(),
+      alcanzo_minimo: z.boolean(),
+    }),
+  )
+  .length(1);
+
+// Todo o nada: la persona se apunta sin cobro. Se le cobra hasta que se junte
+// el mínimo; si no se junta antes de la fecha límite, no se cobra a nadie.
+export async function apuntarse(
+  slugCrudo: string,
+  _anterior: EstadoApuntarse,
+  formulario: FormData,
+): Promise<EstadoApuntarse> {
+  const valores: Record<string, string> = {};
+  for (const campo of CAMPOS_APARTAR) {
+    const v = formulario.get(campo);
+    valores[campo] = typeof v === "string" ? v : "";
+  }
+
+  const slug = esquemaSlug.safeParse(slugCrudo);
+  if (!slug.success) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+
+  const validacion = validarApartado(valores);
+  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
+
+  const oferta = await obtenerOfertaPublica(slug.data);
+  if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+
+  const { data, error } = await createAdminClient().rpc("comprometerse", {
+    p_offer_id: oferta.id,
+    p_alias: validacion.datos.alias,
+    p_phone: validacion.datos.celular,
+  });
+
+  const fila = error ? null : esquemaCompromiso.safeParse(data);
+  if (!fila?.success) {
+    const mensaje = error ? MENSAJES[error.message] : undefined;
+    if (!mensaje) console.error("[apuntarse] comprometerse falló", error?.code, error?.message);
+    return {
+      errorGeneral: mensaje ?? "No pudimos apuntarte. Inténtalo de nuevo.",
+      alias: validacion.datos.alias,
+    };
+  }
+
+  // Vuelve a pintar la página con el marcador al día.
+  refresh();
+  const { compromisos, minimo, alcanzo_minimo } = fila.data[0];
+  return { alias: validacion.datos.alias, apuntado: { compromisos, minimo, alcanzoMinimo: alcanzo_minimo } };
 }
 
 // "Apartar para mi equipo": el capitán aparta 1 equipo y se le genera su cobro

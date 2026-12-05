@@ -28,11 +28,15 @@ export function FormularioNuevaOferta() {
   );
   const [personas, setPersonas] = useState(v.personasPorEquipo || "1");
   const [precio, setPrecio] = useState(v.precio ?? "");
+  const [minimo, setMinimo] = useState(v.minimo ?? "");
   const personasN = tipo === "evento" ? leerPersonas(personas) : 1;
   const t = TEXTOS_TIPO[tipo];
   const u = textosUnidad(tipo, personasN);
   const totalEquipo = personasN >= 2 ? totalPorEquipo(precio, personasN) : null;
   const err = (campo: CampoOferta) => estado.errores?.[campo];
+  // Todo o nada solo en ofertas individuales; el servidor lo vuelve a revisar.
+  const individual = personasN === 1;
+  const conMinimo = individual && minimo.trim() !== "";
 
   return (
     // key: al volver con errores, React remonta los campos con los valores enviados.
@@ -90,7 +94,11 @@ export function FormularioNuevaOferta() {
 
       <Campo
         etiqueta="Fecha límite"
-        ayuda="Hora del centro de México. Después de esta fecha ya no se puede apartar."
+        ayuda={
+          conMinimo
+            ? "Obligatoria con mínimo: si no se juntan antes de esta fecha, no se cobra a nadie. Hora del centro de México."
+            : "Hora del centro de México. Después de esta fecha ya no se puede apartar."
+        }
         error={err("fechaLimite")}
         id="fechaLimite"
       >
@@ -172,26 +180,55 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
-      <Campo
-        etiqueta="Mínimo para Todo o nada (opcional)"
-        ayuda={`Si no se juntan al menos estos ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
-        error={err("minimo")}
-        id="minimo"
-      >
-        <input
+      {individual ? (
+        <Campo
+          etiqueta="Mínimo para Todo o nada (opcional)"
+          ayuda={`Si no se juntan al menos estos ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
+          error={err("minimo")}
           id="minimo"
-          name="minimo"
-          type="number"
-          inputMode="numeric"
-          step={1}
-          min={UNIDADES.min}
-          max={UNIDADES.max}
-          defaultValue={v.minimo}
-          placeholder={`Ej. 10 ${u.plural}`}
-          className={claseInput + bordeError(err("minimo"))}
-          aria-invalid={Boolean(err("minimo"))}
-        />
-      </Campo>
+        >
+          <input
+            id="minimo"
+            name="minimo"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={UNIDADES.min}
+            max={UNIDADES.max}
+            defaultValue={minimo}
+            onChange={(e) => setMinimo(e.target.value)}
+            placeholder={`Ej. 10 ${u.plural}`}
+            className={claseInput + bordeError(err("minimo"))}
+            aria-invalid={Boolean(err("minimo"))}
+          />
+        </Campo>
+      ) : (
+        <p className="rounded-xl border border-tinta/10 bg-white p-4 text-sm text-tinta/60">
+          El modo Todo o nada solo está disponible con 1 persona por equipo.
+        </p>
+      )}
+
+      {conMinimo ? (
+        <Campo
+          etiqueta="Tiempo para pagar al llegar al mínimo"
+          ayuda="Minutos que tiene cada quien para pagar con CoDi cuando se junta el mínimo."
+          error={err("minutosQuorum")}
+          id="minutosQuorum"
+        >
+          <input
+            id="minutosQuorum"
+            name="minutosQuorum"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={6}
+            max={1440}
+            defaultValue={v.minutosQuorum || "60"}
+            className={claseInput + bordeError(err("minutosQuorum"))}
+            aria-invalid={Boolean(err("minutosQuorum"))}
+          />
+        </Campo>
+      ) : null}
 
       <Campo
         etiqueta="Minutos para pagar"

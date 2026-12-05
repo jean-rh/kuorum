@@ -2,7 +2,14 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import type { ModoPago } from "@/lib/apartados/esquema";
-import { apartarEquipo, apartarLugar, type EstadoApartar, type EstadoApartarEquipo } from "./acciones";
+import {
+  apartarEquipo,
+  apartarLugar,
+  apuntarse,
+  type EstadoApartar,
+  type EstadoApartarEquipo,
+  type EstadoApuntarse,
+} from "./acciones";
 
 type Estado = "abierta" | "cerrada" | "agotada";
 
@@ -13,9 +20,15 @@ const BLOQUEADO: Record<Exclude<Estado, "abierta">, string> = {
 
 const inicial: EstadoApartar = {};
 const inicialEquipo: EstadoApartarEquipo = {};
+const inicialApuntarse: EstadoApuntarse = {};
 
 // Datos de una oferta por equipos, ya formateados en el servidor (solo se muestran).
 export type DatosEquipo = { integrantes: number; total: string };
+
+// Todo o nada todavía sin alcanzar el mínimo (ya formateado en el servidor).
+export type DatosTodoONada = { nombre: string; minimo: string; fecha: string; plural: string };
+
+type Apuntado = NonNullable<EstadoApuntarse["apuntado"]>;
 
 const claseInput =
   "h-12 w-full rounded-xl border bg-white px-4 text-base text-tinta outline-none placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30";
@@ -27,6 +40,7 @@ export function BotonApartar({
   precio,
   minutosPago,
   equipo,
+  todoONada,
 }: {
   estado: Estado;
   slug: string;
@@ -36,10 +50,58 @@ export function BotonApartar({
   minutosPago: number;
   // Solo en ofertas con 2 o más personas por equipo.
   equipo?: DatosEquipo;
+  // Solo en ofertas Todo o nada que no han llegado al mínimo: "Me apunto".
+  todoONada?: DatosTodoONada;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [pronto, setPronto] = useState(false);
+  // Fuera de la hoja: así sobrevive a que la página se vuelva a pintar.
+  const [apuntado, setApuntado] = useState<Apuntado | null>(null);
+  const [verApuntado, setVerApuntado] = useState(false);
   const bloqueado = estado !== "abierta";
+
+  if (todoONada) {
+    const explicacion = `No pagas nada hasta que se junten ${todoONada.minimo}. Si no se juntan antes del ${todoONada.fecha}, no se cobra a nadie.`;
+    return (
+      <>
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-tinta/10 bg-hueso/90 backdrop-blur-md">
+          <div className="mx-auto w-full max-w-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              disabled={bloqueado && !apuntado}
+              onClick={() => (apuntado ? setVerApuntado(true) : setAbierto(true))}
+              className="h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:bg-tinta/15 disabled:text-tinta/50 disabled:shadow-none"
+            >
+              {apuntado ? "Compartir el link" : bloqueado ? BLOQUEADO[estado] : "Me apunto"}
+            </button>
+            <p className="mt-2 text-center text-xs leading-snug text-tinta/60">
+              {apuntado ? "Ya estás apuntado. Entre más compartan, más rápido se junta." : bloqueado ? null : explicacion}
+            </p>
+          </div>
+        </div>
+
+        {apuntado && verApuntado ? (
+          <PantallaApuntado
+            slug={slug}
+            datos={todoONada}
+            apuntado={apuntado}
+            onCerrar={() => setVerApuntado(false)}
+          />
+        ) : abierto && !bloqueado && !apuntado ? (
+          <HojaApuntarse
+            slug={slug}
+            explicacion={explicacion}
+            onApuntado={(a) => {
+              setApuntado(a);
+              setVerApuntado(true);
+              setAbierto(false);
+            }}
+            onCerrar={() => setAbierto(false)}
+          />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <>
@@ -162,6 +224,196 @@ function HojaApartar({
         </button>
       </form>
     </Hoja>
+  );
+}
+
+function HojaApuntarse({
+  slug,
+  explicacion,
+  onApuntado,
+  onCerrar,
+}: {
+  slug: string;
+  explicacion: string;
+  onApuntado: (a: Apuntado) => void;
+  onCerrar: () => void;
+}) {
+  const [estado, accion, enviando] = useActionState(apuntarse.bind(null, slug), inicialApuntarse);
+  const [alias, setAlias] = useState(estado.alias ?? "");
+  const [celular, setCelular] = useState("");
+
+  useEffect(() => {
+    if (estado.apuntado) onApuntado(estado.apuntado);
+  }, [estado.apuntado, onApuntado]);
+
+  return (
+    <Hoja titulo="Apúntate" texto={explicacion} enviando={enviando} onCerrar={onCerrar}>
+      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
+          <input
+            id="alias"
+            name="alias"
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            maxLength={40}
+            autoComplete="given-name"
+            placeholder="Ej. Sofi"
+            className={claseInput + bordeError(estado.errores?.alias)}
+            aria-invalid={Boolean(estado.errores?.alias)}
+          />
+        </Campo>
+
+        <Campo
+          id="celular"
+          etiqueta="Celular"
+          ayuda="A 10 dígitos. Ahí te llega el cobro CoDi solo si se junta el mínimo; nadie más lo ve."
+          error={estado.errores?.celular}
+        >
+          <input
+            id="celular"
+            name="celular"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            value={celular}
+            onChange={(e) => setCelular(e.target.value)}
+            maxLength={16}
+            placeholder="55 1234 5678"
+            className={claseInput + bordeError(estado.errores?.celular)}
+            aria-invalid={Boolean(estado.errores?.celular)}
+          />
+        </Campo>
+
+        {estado.errorGeneral ? (
+          <p className="rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
+            {estado.errorGeneral}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={enviando}
+          className="mt-1 h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98] disabled:opacity-60"
+        >
+          {enviando ? "Apuntándote…" : "Me apunto"}
+        </button>
+        <button
+          type="button"
+          onClick={onCerrar}
+          disabled={enviando}
+          className="h-10 text-sm font-medium text-tinta/60"
+        >
+          Cancelar
+        </button>
+      </form>
+    </Hoja>
+  );
+}
+
+function PantallaApuntado({
+  slug,
+  datos,
+  apuntado,
+  onCerrar,
+}: {
+  slug: string;
+  datos: DatosTodoONada;
+  apuntado: Apuntado;
+  onCerrar: () => void;
+}) {
+  const [copiado, setCopiado] = useState(false);
+  const idTitulo = useId();
+  const faltan = Math.max(0, apuntado.minimo - apuntado.compromisos);
+  const porcentaje = Math.min(100, Math.round((apuntado.compromisos / apuntado.minimo) * 100));
+  const n = (x: number) => x.toLocaleString("es-MX");
+
+  async function compartir() {
+    const url = `${window.location.origin}/o/${slug}`;
+    const texto =
+      faltan > 0
+        ? `Me apunté a ${datos.nombre}. Si nos juntamos ${datos.minimo}, va; si no, no se cobra a nadie. Apúntate: ${url}`
+        : `Me apunté a ${datos.nombre} y ya se juntó el mínimo. Apúntate: ${url}`;
+    if (typeof navigator.share === "function") {
+      try {
+        // El link va dentro del texto: así llega igual en cualquier app.
+        await navigator.share({ title: datos.nombre, text: texto });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return; // canceló
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      window.prompt("Copia el link de la oferta:", url);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-hueso"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={idTitulo}
+    >
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-12 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-verde/15" aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-10 text-verde" fill="none" stroke="currentColor" strokeWidth={3}>
+            <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <h2 id={idTitulo} className="mt-6 text-center font-titulo text-3xl font-bold tracking-tight text-tinta">
+          ¡Ya estás apuntado!
+        </h2>
+        <p className="mt-2 text-center text-[0.95rem] leading-relaxed text-tinta/70">
+          {apuntado.alcanzoMinimo
+            ? "¡Contigo se juntó el mínimo! La oferta va."
+            : faltan > 0
+              ? `No pagas nada todavía. Si no se juntan ${datos.minimo} antes del ${datos.fecha}, no se cobra a nadie.`
+              : "Ya se juntó el mínimo. La oferta va."}
+        </p>
+
+        <div className="mt-8 rounded-3xl bg-white p-5">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-tinta">
+            <span className="font-titulo text-5xl font-bold tracking-tight">
+              {n(apuntado.compromisos)} de {n(apuntado.minimo)}
+            </span>
+            <span className={`font-titulo text-xl font-semibold ${faltan > 0 ? "text-amber-700" : "text-verde"}`}>
+              · {faltan > 0 ? `faltan ${n(faltan)}` : "¡se juntaron!"}
+            </span>
+          </p>
+          <div
+            className="mt-4 h-3 w-full overflow-hidden rounded-full bg-tinta/10"
+            role="progressbar"
+            aria-valuenow={porcentaje}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${n(apuntado.compromisos)} de ${n(apuntado.minimo)} ${datos.plural} para el mínimo`}
+          >
+            <div
+              className={`h-full rounded-full ${faltan > 0 ? "bg-ambar" : "bg-verde"}`}
+              style={{ width: `${porcentaje}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-auto flex flex-col gap-3 pt-8">
+          <button
+            type="button"
+            onClick={compartir}
+            className="h-14 w-full rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98]"
+            aria-live="polite"
+          >
+            {copiado ? "¡Link copiado!" : "Compartir el link"}
+          </button>
+          <button type="button" onClick={onCerrar} className="h-10 text-sm font-medium text-tinta/60">
+            Volver a la oferta
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

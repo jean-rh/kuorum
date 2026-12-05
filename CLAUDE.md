@@ -37,7 +37,7 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 - **Personas por equipo** (`group_size`, solo en eventos): entero de 1 a 100. Con 1 es individual ("Individual: cada quien paga su lugar"); con 2 o más es en equipo ("Cada integrante paga su parte con su propio cobro CoDi"). Productos y preventas siempre son de 1.
 - **Unidades disponibles** (`units`): entero de 1 a 10,000. Su nombre depende del caso: "Lugares" (evento individual), "Equipos" (evento con 2 o más personas por equipo), "Piezas" (producto) y "Pedidos" (preventa). Los textos salen de `textosUnidad` en `src/lib/ofertas/textos.ts`.
 - **Precio** (`unit_price_cents`): siempre es por persona o por unidad. En equipos, el total por equipo es precio × integrantes.
-- **Mínimo de Todo o nada** (`min_units`): opcional, entero, y nunca mayor que las unidades.
+- **Mínimo de Todo o nada** (`min_units`): opcional, entero, nunca mayor que las unidades y solo con 1 persona por equipo (CHECK en `0014_todo_o_nada.sql`). Con mínimo, la fecha límite es obligatoria y se pide el "tiempo para pagar al llegar al mínimo" (`quorum_payment_minutes`, 6 a 1,440, por defecto 60).
 - Los campos numéricos son `type="number"` con `step` 1 e `inputMode="numeric"`, pero el servidor vuelve a validar todo con zod (`src/lib/ofertas/esquema.ts`). La base lo refuerza con restricciones CHECK (`supabase/migrations/0003_limites.sql`).
 - La página pública muestra la disponibilidad así: "5 de 8 equipos disponibles".
 
@@ -75,6 +75,13 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Pantalla de pago del integrante: `/e/[token]/pago/[integrante]`. El id de la reservación nunca llega a su navegador.
 - El capitán y los integrantes ven la misma pantalla del equipo (`PantallaEquipo` en `src/app/o/[slug]/equipo/[id]/pantalla.tsx`): arriba su propio cobro y cuenta regresiva, luego la barra del quórum (un círculo por plaza: gris si falta unirse, ámbar si falta pagar, verde si pagó) y el botón "Invitar a mi equipo". La barra se actualiza cada 2 s con `/api/e/[token]/equipo`, que solo devuelve iniciales, estados, conteos y el alias de quien cubre una plaza: nunca celulares ni el alias completo de los demás.
 - "Yo te cubro" (`supabase/migrations/0013_cubrir.sql`): en "Cada quien paga lo suyo", quien ya pagó puede cubrir una plaza pendiente (sin unirse o unida sin pagar). `cubrir_plaza`, con la reservación bloqueada, la aparta para quien cubre (`members.payer_member_id`; una plaza libre se ocupa con un integrante sin celular) y regresa `plaza_cubierta` si alguien más ganó. La plaza se identifica por su número en la barra (orden de `ordenarIntegrantes` en `src/lib/apartados/equipo.ts`, el mismo que usa la función), nunca por el id del integrante. El cobro es por la parte de la plaza, con `charges.payer_member_id` = quien cubre y el push a su celular, nunca al de la persona cubierta. Al pagar cualquier cobro de una plaza, `confirmar_pago` cancela los demás pendientes de esa plaza; un segundo pago de una plaza ya pagada queda en `reembolso_pendiente` (`doble_pago`).
+
+## Todo o nada
+
+- Solo ofertas individuales con mínimo. Mientras no se junta el mínimo, en `/o/[slug]` el botón dice "Me apunto" y la persona se apunta con `comprometerse` (`supabase/migrations/0014_todo_o_nada.sql`): con la oferta bloqueada crea una reservación `comprometido` sin cobro y sin `expires_at`, rechaza el mismo celular dos veces en la oferta (`celular_ya_apuntado`) y respeta las unidades. Regresa `compromisos`, `minimo` y `alcanzo_minimo` (true solo si ese compromiso fue el que llegó al mínimo).
+- Los compromisos ocupan unidades: `available_units` y `committed_units` los cuentan.
+- La página muestra el marcador "9 de 15 · faltan 6" con barra; al apuntarse, la pantalla "¡Ya estás apuntado!" con "Compartir el link" (`navigator.share`, o copiar si no hay).
+- Pendiente: cobrar a los comprometidos al llegar al mínimo (con `quorum_payment_minutes`) y cerrar sin cobro si vence la fecha límite.
 
 ## Identidad visual
 

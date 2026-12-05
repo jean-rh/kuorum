@@ -60,6 +60,11 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   const agotada = o.disponibles === 0;
   const u = textosUnidad(o.type, o.group_size);
   const enEquipo = o.group_size >= 2;
+  // Todo o nada (solo individual): "Me apunto" mientras no se junte el mínimo.
+  const apuntarse =
+    o.min_units !== null && !enEquipo && o.juntados !== null && o.juntados < o.min_units
+      ? { nombre: o.name, minimo: numero(o.min_units), fecha: fechaLarga(o.deadline), plural: u.plural }
+      : undefined;
 
   return (
     <>
@@ -97,7 +102,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
 
       {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
 
-      {o.min_units ? <TodoONada o={o} singular={u.singular} plural={u.plural} cerrada={cerrada} /> : null}
+      {o.min_units ? <TodoONada o={o} plural={u.plural} cerrada={cerrada} /> : null}
 
       {enEquipo ? (
         <section className="mt-3 rounded-3xl border border-violeta/15 bg-violeta/5 p-5">
@@ -126,6 +131,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         equipo={
           enEquipo ? { integrantes: o.group_size, total: pesos(o.unit_price_cents * o.group_size) } : undefined
         }
+        todoONada={apuntarse}
       />
     </>
   );
@@ -157,17 +163,7 @@ function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: stri
   );
 }
 
-function TodoONada({
-  o,
-  singular,
-  plural,
-  cerrada,
-}: {
-  o: OfertaPublica;
-  singular: string;
-  plural: string;
-  cerrada: boolean;
-}) {
+function TodoONada({ o, plural, cerrada }: { o: OfertaPublica; plural: string; cerrada: boolean }) {
   const minimo = o.min_units ?? 0;
   const juntados = o.juntados;
   const faltan = juntados === null ? null : Math.max(0, minimo - juntados);
@@ -178,28 +174,35 @@ function TodoONada({
     <section
       className={`mt-3 rounded-3xl border p-5 ${logrado ? "border-verde/30 bg-verde/10" : "border-ambar/30 bg-ambar/10"}`}
     >
-      <h2 className="font-titulo text-base font-semibold text-tinta">
-        {logrado ? "¡Ya se alcanzó el mínimo!" : faltan === null ? `Mínimo: ${numero(minimo)} ${plural}` : faltanTexto(faltan, singular, plural)}
-      </h2>
-      <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-        {logrado
-          ? "La oferta va. Los cobros se hacen con CoDi."
-          : cerrada
-            ? "No se juntó el mínimo, así que no se cobró a nadie."
-            : `Es Todo o nada: si no se juntan ${numero(minimo)} ${plural} antes de la fecha límite, no se cobra a nadie.`}
-      </p>
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-tinta/60">Todo o nada</h2>
       {juntados !== null ? (
         <>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-tinta">
+            <span className="font-titulo text-5xl font-bold tracking-tight">
+              {numero(juntados)} de {numero(minimo)}
+            </span>
+            <span className={`font-titulo text-xl font-semibold ${logrado ? "text-green-700" : "text-amber-700"}`}>
+              · {logrado ? "¡se juntaron!" : `faltan ${numero(faltan ?? 0)}`}
+            </span>
+          </p>
           <Barra
             porcentaje={porcentaje}
             clase={logrado ? "bg-verde" : "bg-ambar"}
             etiqueta={`${numero(juntados)} de ${numero(minimo)} ${plural} para el mínimo`}
           />
-          <p className="mt-2 text-xs font-medium text-tinta/60">
-            {numero(juntados)} de {numero(minimo)} {plural}
-          </p>
         </>
-      ) : null}
+      ) : (
+        <p className="mt-2 font-titulo text-2xl font-bold tracking-tight text-tinta">
+          Mínimo: {numero(minimo)} {plural}
+        </p>
+      )}
+      <p className="mt-3 text-sm leading-relaxed text-tinta/70">
+        {logrado
+          ? "Ya se alcanzó el mínimo: la oferta va. Los cobros se hacen con CoDi."
+          : cerrada
+            ? "No se juntó el mínimo, así que no se cobró a nadie."
+            : `Si no se juntan ${numero(minimo)} ${plural} antes de la fecha límite, no se cobra a nadie.`}
+      </p>
     </section>
   );
 }
@@ -221,10 +224,6 @@ function Barra({ porcentaje, clase, etiqueta }: { porcentaje: number; clase: str
 
 function Etiqueta({ clase, children }: { clase: string; children: React.ReactNode }) {
   return <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${clase}`}>{children}</span>;
-}
-
-function faltanTexto(faltan: number, singular: string, plural: string) {
-  return faltan === 1 ? `Falta 1 ${singular} para el mínimo` : `Faltan ${numero(faltan)} ${plural} para el mínimo`;
 }
 
 function pesos(centavos: number) {

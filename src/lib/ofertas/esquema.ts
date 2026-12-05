@@ -14,6 +14,7 @@ export const CAMPOS_OFERTA = [
   "personasPorEquipo",
   "minimo",
   "minutosPago",
+  "minutosQuorum",
 ] as const;
 export type CampoOferta = (typeof CAMPOS_OFERTA)[number];
 
@@ -67,8 +68,19 @@ const esquema = z
     ),
     minimo: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
     minutosPago: entero("Los minutos para pagar van de 6 a 1,440 (24 horas).", 6, 1440),
+    // Todo o nada: tiempo para pagar cuando se junta el mínimo.
+    minutosQuorum: entero("El tiempo para pagar va de 6 a 1,440 minutos (24 horas).", 6, 1440),
   })
   .superRefine((d, ctx) => {
+    // Todo o nada solo en ofertas individuales (lo refuerza 0014_todo_o_nada.sql).
+    if (d.minimo !== undefined && d.personasPorEquipo !== 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["minimo"],
+        message: "El mínimo de Todo o nada solo se puede usar con 1 persona por equipo.",
+      });
+      return;
+    }
     if (d.minimo !== undefined && d.minimo > d.unidades) {
       const { plural } = textosUnidad(d.tipo, d.personasPorEquipo);
       ctx.addIssue({
@@ -98,6 +110,7 @@ export function validarOferta(
     personasPorEquipo: valores.tipo === "evento" ? (valores.personasPorEquipo ?? "") : "1",
     minimo: valores.minimo || undefined,
     minutosPago: valores.minutosPago || "15",
+    minutosQuorum: valores.minutosQuorum || "60",
   });
 
   if (resultado.success) return { ok: true, datos: resultado.data };
@@ -106,6 +119,10 @@ export function validarOferta(
   for (const issue of resultado.error.issues) {
     const campo = issue.path[0] as CampoOferta | undefined;
     if (campo && !errores[campo]) errores[campo] = issue.message;
+  }
+  // Con mínimo, la fecha límite es cuando se decide si se cobra o no.
+  if (valores.minimo && !valores.fechaLimite) {
+    errores.fechaLimite = "Con mínimo de Todo o nada la fecha límite es obligatoria: es cuando se decide si se cobra.";
   }
   return { ok: false, errores };
 }

@@ -43,6 +43,7 @@ export async function crearOferta(
     group_size: d.personasPorEquipo,
     min_units: d.minimo ?? null,
     payment_window_minutes: d.minutosPago,
+    quorum_payment_minutes: d.minutosQuorum,
     published: valores.publicar === "on",
   };
 
