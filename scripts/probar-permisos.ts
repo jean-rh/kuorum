@@ -120,6 +120,12 @@ async function main() {
   await lecturaBloqueada("Panel: mis_pagos_por_atender", supabase.rpc("mis_pagos_por_atender"));
   await lecturaBloqueada("Panel: mis_alertas", supabase.rpc("mis_alertas"));
   await escrituraBloqueada("Panel: resolver_pago", supabase.rpc("resolver_pago", { p_num_ref: "1" }));
+  // Check-in en la entrada (0031_entrada.sql).
+  await lecturaBloqueada("Entrada: mis_entradas", supabase.rpc("mis_entradas", { p_offer_id: ofertaCualquiera }));
+  await escrituraBloqueada(
+    "Entrada: registrar_entrada",
+    supabase.rpc("registrar_entrada", { p_offer_id: ofertaCualquiera, p_num_ref: "1" }),
+  );
 
   const ancho = Math.max(...resultados.map((r) => r.prueba.length));
   console.log("\nPermisos con la llave pública y sin sesión\n");
