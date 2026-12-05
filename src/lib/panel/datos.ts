@@ -42,12 +42,13 @@ export async function cargarDetalle(
   supabase: ClienteSupabase,
   ofertaId: string,
 ): Promise<{ ok: true; detalle: DetalleOferta } | { ok: false }> {
-  const [metricas, apartados, pagos, comprobantes, alertas] = await Promise.all([
+  const [metricas, apartados, pagos, comprobantes, alertas, entradas] = await Promise.all([
     supabase.rpc("mis_metricas_oferta", { p_offer_id: ofertaId }).maybeSingle<MetricasOferta>(),
     supabase.rpc("mis_apartados", { p_offer_id: ofertaId }),
     supabase.rpc("mis_pagos_por_atender", { p_offer_id: ofertaId }),
     supabase.rpc("mis_comprobantes", { p_offer_id: ofertaId }),
     cargarAlertas(supabase, ofertaId),
+    cargarEntradas(supabase, ofertaId),
   ]);
   // Sin mis_comprobantes (0018 sin correr) el panel sigue: solo sin enlaces y
   // con el buscador limitado al folio que ya trae cada fila.
@@ -95,6 +96,7 @@ export async function cargarDetalle(
       pagos: (pagos.data as PagoPorAtender[] | null) ?? [],
       cobrosFallidos: alertas?.[0]?.cobros_fallidos ?? 0,
       pagosNoDisponibles: alertas?.[0]?.pagos_no_disponibles ?? 0,
+      entradas,
     },
   };
 }
@@ -116,4 +118,17 @@ export async function cargarAlertas(supabase: ClienteSupabase, ofertaId?: string
     // Sin 0030 la función no trae esta columna.
     pagos_no_disponibles: Number(a.pagos_no_disponibles ?? 0),
   }));
+}
+
+// "Entraron 12 de 20" de mis_entradas (0031_entrada.sql, filtrada por
+// auth.uid()). null si no se pudo leer: el panel sigue sin ese número.
+async function cargarEntradas(supabase: ClienteSupabase, ofertaId: string): Promise<DetalleOferta["entradas"]> {
+  const { data, error } = await supabase
+    .rpc("mis_entradas", { p_offer_id: ofertaId })
+    .maybeSingle<{ entraron: number; total: number }>();
+  if (error) {
+    if (error.code !== "PGRST202") console.error("[panel] No se pudieron leer las entradas", error.code, error.message);
+    return null;
+  }
+  return data ? { entraron: Number(data.entraron), total: Number(data.total) } : null;
 }

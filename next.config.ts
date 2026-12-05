@@ -37,6 +37,10 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+function permisos(camara: string): string {
+  return [camara, "microphone=()", "geolocation=()", "payment=()", "usb=()"].join(", ");
+}
+
 const seguridad = [
   { key: "Content-Security-Policy", value: csp },
   // Para navegadores que no entienden frame-ancestors.
@@ -45,12 +49,10 @@ const seguridad = [
   // solo se manda el dominio, nunca la ruta completa.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  // Nada de cámara, micrófono, ubicación ni pagos del navegador. Compartir
-  // (navigator.share) y copiar al portapapeles siguen permitidos.
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-  },
+  // Nada de cámara (salvo en /panel, abajo), micrófono,
+  // ubicación ni pagos del navegador. Compartir (navigator.share) y copiar al
+  // portapapeles siguen permitidos.
+  { key: "Permissions-Policy", value: permisos("camera=()") },
 ];
 
 const nextConfig: NextConfig = {
@@ -75,7 +77,18 @@ const nextConfig: NextConfig = {
     ]
       .map((source) => ({ source, headers: noIndexar }))
       // Encabezados de seguridad en todas las respuestas (páginas, APIs e imágenes OG).
-      .concat({ source: "/(.*)", headers: seguridad });
+      .concat({ source: "/(.*)", headers: seguridad })
+      // Check-in en la entrada (/panel/[oferta]/entrada) lee el QR con la cámara,
+      // solo desde el propio sitio. Se permite en todo /panel (solo organizadores
+      // con sesión) porque el encabezado es del documento y se llega ahí con
+      // navegación del lado del cliente. Va al final porque, si dos reglas ponen
+      // el mismo encabezado, gana la última.
+      .concat(
+        ["/panel", "/panel/:ruta*"].map((source) => ({
+          source,
+          headers: [{ key: "Permissions-Policy", value: permisos("camera=(self)") }],
+        })),
+      );
   },
   turbopack: {
     rules: {

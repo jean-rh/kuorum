@@ -110,6 +110,14 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - "Exportar CSV": `/panel/[oferta]/exportar` (`exportar_apartados`), una fila por persona con el celular completo. Solo el dueño.
 - Pruebas contra la base real: `npm run probar:permisos` (llave pública sin sesión) y `npm run probar:organizadores` (dos organizadores con sesión; crea usuarios y datos de prueba y los borra al terminar).
 
+## Entrada (check-in)
+
+- `/panel/[oferta]/entrada` (solo el dueño, `Escaner` en `src/app/panel/[oferta]/entrada/escaner.tsx`): abre la cámara trasera y lee el QR del comprobante con `BarcodeDetector` si el navegador lo soporta y con `jsqr` (importado solo si hace falta) si no. `codigoDelQr` saca el código de la URL `/c/[codigo]`. Abajo, "¿No lee el QR?" registra por folio (`K-0001234`, `0001234` o `1234`).
+- `registrarEntrada` (server action, zod) llama a `registrar_entrada` (`supabase/migrations/0031_entrada.sql`), que con el cobro bloqueado (`FOR UPDATE`) revisa dueño y oferta, que el comprobante sea válido (mismas reglas que `/c/`) y que no haya entrado, y pone `charges.checked_in_at` una sola vez (un trigger impide cambiarla). Dos lecturas al mismo tiempo: la segunda responde `ya_entro`. De un cobro de otra oferta solo dice `otra_oferta`, sin datos.
+- Pantalla completa: verde "Puede pasar" (alias, cantidad o equipo), ámbar "Ya entró a las 19:42", coral con el motivo (otra oferta, no pagado, pago devuelto, no existe, no es de Kuorum). La entrada es por comprobante: en "Pago todo yo" el del capitán hace entrar al equipo completo; con cantidad, a todas sus unidades (`personas_del_cobro`).
+- Panel: "Entraron 12 de 20" (personas confirmadas, `mis_entradas`) con "Registrar entradas", y la columna Entrada en el CSV. Sin 0031 el panel sigue sin ese número.
+- La cámara solo se permite en `/panel` (`Permissions-Policy: camera=(self)` en `next.config.ts`; en el resto, `camera=()`). El enlace al check-in es un `<a>` (recarga) y, si aun así el documento trae la cámara bloqueada, la pantalla se recarga una vez.
+
 ## Comprobante verificable
 
 - El comprobante de "¡Ya quedaste!" (folio `K-` + numRef) es un boleto con un QR que abre `/c/[codigo]`. `codigo` es `charges.comprobante_code` (`supabase/migrations/0017_comprobante.sql`): 64 hex aleatorios por cobro, nunca el folio. El QR se dibuja en el servidor (`qrComprobante` en `src/lib/comprobante/index.ts`); si el código no se puede leer, el comprobante sale sin QR.
@@ -135,7 +143,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 
 ## Seguridad
 
-- Encabezados en `next.config.ts` para todas las respuestas: CSP sin nonces (los nonces obligan a renderizar todo en cada petición y no van con Partial Prefetching; los scripts en línea de Next llevan `'unsafe-inline'`), `frame-ancestors 'none'` y `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (las rutas llevan tokens), `X-Content-Type-Options: nosniff` y `Permissions-Policy`. `connect-src` solo permite el propio sitio y el origen de `NEXT_PUBLIC_SUPABASE_URL`; las imágenes, el propio sitio, `data:` y `blob:` (los QR de pey llegan como data:). Si agregas un script, fuente o servicio externo, agrégalo a la CSP.
+- Encabezados en `next.config.ts` para todas las respuestas: CSP sin nonces (los nonces obligan a renderizar todo en cada petición y no van con Partial Prefetching; los scripts en línea de Next llevan `'unsafe-inline'`), `frame-ancestors 'none'` y `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (las rutas llevan tokens), `X-Content-Type-Options: nosniff` y `Permissions-Policy` (cámara solo en `/panel`, para el check-in). `connect-src` solo permite el propio sitio y el origen de `NEXT_PUBLIC_SUPABASE_URL`; las imágenes, el propio sitio, `data:` y `blob:` (los QR de pey llegan como data:). Si agregas un script, fuente o servicio externo, agrégalo a la CSP.
 - Texto del organizador dentro de un `<script>` (JSON-LD): siempre con `jsonSeguro` de `src/lib/seo/json-ld.tsx`.
 - Redirecciones con rutas que vienen del usuario: siempre con `rutaInternaSegura` (`src/lib/redireccion.ts`).
 - `offers` es de solo lectura desde el navegador (`supabase/migrations/0024_ofertas_servidor.sql`): el organizador no tiene INSERT, UPDATE ni DELETE con su sesión, para que nadie se salte zod con la API de Supabase. "Nueva oferta" inserta con service_role después de validar, con `owner_id` de la sesión verificada (`getClaims`). Cualquier edición futura de ofertas va igual: server action, zod y revisar que el dueño sea el de la sesión.

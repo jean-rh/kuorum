@@ -5,6 +5,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Entrada } from "@/components/ui/campo";
 import { Etiqueta } from "@/components/ui/etiqueta";
 import { EstadoVacio } from "@/components/ui/estados";
+import { Barra } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { claseBoton } from "@/components/ui/boton";
 import { formatearPesos } from "@/lib/ofertas/textos";
@@ -60,7 +61,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
     };
   }, [consultar]);
 
-  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0 } = detalle;
+  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0, entradas = null } = detalle;
   const buscando = busqueda.trim().length > 0;
   const visibles = buscando ? apartados.filter((a) => a.folios.some((f) => coincideFolio(f, busqueda))) : apartados;
 
@@ -99,6 +100,8 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
           }
         />
       </dl>
+
+      <Entradas ofertaId={ofertaId} entradas={entradas} />
 
       <section className="mt-10 lg:mt-12">
         <div className="flex items-baseline justify-between gap-3">
@@ -171,6 +174,47 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
 
       <PagosPorAtender pagos={pagos} conOferta={false} onResuelto={consultar} />
     </>
+  );
+}
+
+// "Entraron 12 de 20" (personas confirmadas) y el acceso al check-in. El
+// enlace recarga la página a propósito (<a>, no Link): la cámara depende del
+// encabezado Permissions-Policy del documento.
+function Entradas({ ofertaId, entradas }: { ofertaId: string; entradas: DetalleOferta["entradas"] }) {
+  const porcentaje = entradas && entradas.total > 0 ? (entradas.entraron / entradas.total) * 100 : 0;
+  return (
+    <Tarjeta
+      as="section"
+      relleno="ninguno"
+      aria-labelledby="titulo-entradas"
+      className="mt-3 flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between lg:mt-4 lg:p-6"
+    >
+      <div className="min-w-0 flex-1">
+        <h2 id="titulo-entradas" className="text-xs font-medium text-texto/60 lg:text-sm">
+          En la entrada
+        </h2>
+        {entradas ? (
+          <>
+            <p className="mt-1 font-titulo text-2xl leading-tight font-bold text-texto tabular-nums lg:text-3xl">
+              Entraron {entradas.entraron.toLocaleString("es-MX")} de {entradas.total.toLocaleString("es-MX")}
+            </p>
+            <Barra
+              porcentaje={porcentaje}
+              color="bg-verde"
+              className="mt-2 h-2 md:max-w-md"
+            />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-texto/70">Registra quién llega leyendo el QR de su comprobante.</p>
+        )}
+      </div>
+      <a href={`/panel/${ofertaId}/entrada`} className={claseBoton({ variante: "principal", tamano: "normal" })}>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+          <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" strokeLinecap="round" />
+        </svg>
+        Registrar entradas
+      </a>
+    </Tarjeta>
   );
 }
 

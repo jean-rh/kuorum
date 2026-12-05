@@ -11,6 +11,8 @@ type FilaExportar = {
   num_ref: string | null;
   fecha: string;
   cantidad?: number;
+  // Hora de entrada (0031_entrada.sql); sin esa migración no viene.
+  entrada?: string | null;
 };
 
 const SIN_CACHE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -38,7 +40,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/panel/[oferta]/
 
   const filas = (data as FilaExportar[] | null) ?? [];
   const lineas = [
-    ["Equipo", "Alias", "Celular", "Estado", "Cantidad", "Monto (MXN)", "Folio", "Fecha"],
+    ["Equipo", "Alias", "Celular", "Estado", "Cantidad", "Monto (MXN)", "Folio", "Fecha", "Entrada"],
     ...filas.map((f) => [
       f.equipo ?? "",
       f.alias,
@@ -48,6 +50,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/panel/[oferta]/
       (Number(f.monto_cents) / 100).toFixed(2),
       f.num_ref ? folio(f.num_ref) : "",
       fechaLocal(f.fecha),
+      f.entrada ? fechaLocal(f.entrada) : "",
     ]),
   ].map((celdas) => celdas.map(celda).join(","));
 

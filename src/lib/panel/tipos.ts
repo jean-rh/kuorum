@@ -91,6 +91,9 @@ export type DetalleOferta = {
   // Cobros que pey rechazó con INVALID_STATE en las últimas 24 h, sin un cobro
   // exitoso después (0030_pagos_no_disponibles.sql): nadie puede pagar.
   pagosNoDisponibles: number;
+  // "Entraron 12 de 20" (personas), de mis_entradas (0031_entrada.sql). null
+  // si no se pudo leer (o la base es anterior a 0031).
+  entradas: { entraron: number; total: number } | null;
 };
 
 // Una fila de mis_alertas (0029_alertas_panel.sql): solo ofertas con algo.
