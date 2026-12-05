@@ -14,6 +14,7 @@ import { qrComprobante } from "@/lib/comprobante";
 import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
+import { textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { Esperando } from "./esperando";
 import { EsperandoMinimo } from "./esperando-minimo";
 import { PagoTardio } from "./pago-tardio";
@@ -55,10 +56,13 @@ type Fila = {
   expires_at: string | null;
   created_at: string;
   cobro_por_generar: boolean;
+  units: number;
   offer: {
     id: string;
     slug: string;
     name: string;
+    type: TipoOferta;
+    group_size: number;
     deadline: string;
     min_units: number | null;
     quorum_reached_at: string | null;
@@ -79,7 +83,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     createAdminClient()
       .from("reservations")
       .select(
-        "id, kind, status, expires_at, created_at, cobro_por_generar, offer:offers(id, slug, name, deadline, min_units, quorum_reached_at), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+        "id, kind, status, expires_at, created_at, cobro_por_generar, units, offer:offers(id, slug, name, type, group_size, deadline, min_units, quorum_reached_at), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
       )
       .eq("id", id.data)
       .maybeSingle<Fila>();
@@ -103,6 +107,11 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     celular4: ultimos4(integrante.phone),
     monto: pesos(data.members.reduce((total, m) => total + m.share_cents, 0)),
     oferta: data.offer.name,
+    // "3 piezas" cuando se apartó más de una unidad (0019_cantidad.sql).
+    cantidad:
+      data.units > 1
+        ? `${data.units.toLocaleString("es-MX")} ${textosUnidad(data.offer.type, data.offer.group_size).plural}`
+        : null,
   };
   const cobro =
     integrante.charges
@@ -176,6 +185,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           oferta={vista.oferta}
           alias={vista.alias}
           monto={vista.monto}
+          cantidad={vista.cantidad}
           fecha={new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(
             new Date(cobroPagado?.paid_at ?? data.created_at),
           )}
@@ -229,6 +239,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           ["Oferta", vista.oferta],
           ["A nombre de", vista.alias],
           ["Celular", `•• •••• ${vista.celular4}`],
+          ...(vista.cantidad ? ([["Cantidad", vista.cantidad]] as [string, string][]) : []),
           ["Total", vista.monto],
         ]}
       />

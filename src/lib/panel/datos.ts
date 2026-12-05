@@ -83,6 +83,7 @@ export async function cargarDetalle(
         return {
           ...a,
           monto_cents: Number(a.monto_cents),
+          cantidad: Number(a.cantidad ?? 1),
           folios: extra?.folios ?? (a.num_ref ? [a.num_ref] : []),
           comprobantes: extra?.comprobantes ?? [],
         };

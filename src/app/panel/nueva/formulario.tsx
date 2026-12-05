@@ -180,6 +180,28 @@ export function FormularioNuevaOferta() {
 
       {individual ? (
         <Campo
+          etiqueta="Máximo por persona (opcional)"
+          ayuda={`Cuántos ${u.plural} puede llevarse cada persona en total. Déjalo vacío para no poner límite.`}
+          error={err("maximoPorPersona")}
+          id="maximoPorPersona"
+        >
+          <Entrada
+            id="maximoPorPersona"
+            name="maximoPorPersona"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={UNIDADES.min}
+            max={UNIDADES.max}
+            defaultValue={v.maximoPorPersona}
+            placeholder="Sin límite"
+            error={err("maximoPorPersona")}
+          />
+        </Campo>
+      ) : null}
+
+      {individual ? (
+        <Campo
           etiqueta="Mínimo para Todo o nada (opcional)"
           ayuda={`Si no se juntan al menos estos ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
           error={err("minimo")}

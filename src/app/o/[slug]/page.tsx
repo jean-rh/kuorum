@@ -57,6 +57,19 @@ function EsqueletoOferta() {
   );
 }
 
+// Tope del selector "¿Cuántos?": lo que queda, el máximo por persona y el
+// máximo de $1,000,000 por cobro CoDi. La base lo vuelve a revisar al apartar.
+function maximoPorCompra(o: OfertaPublica): number {
+  return Math.max(
+    1,
+    Math.min(
+      o.disponibles ?? 1,
+      o.max_per_person ?? Number.POSITIVE_INFINITY,
+      Math.floor(100_000_000 / o.unit_price_cents),
+    ),
+  );
+}
+
 async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   const { slug } = await params;
   const o = await obtenerOfertaPublica(slug);
@@ -115,6 +128,11 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
               Equipo de {o.group_size} personas · {pesos(o.unit_price_cents * o.group_size)} por equipo
             </p>
           ) : null}
+          {o.max_per_person && !enEquipo ? (
+            <p className="mt-1 text-sm text-hueso/70">
+              Máximo {numero(o.max_per_person)} {o.max_per_person === 1 ? u.singular : u.plural} por persona
+            </p>
+          ) : null}
           <p className="mt-3 text-xs font-medium text-hueso/60">Pagas con CoDi desde la app de tu banco</p>
         </div>
       </Tarjeta>
@@ -148,6 +166,16 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           enEquipo ? { integrantes: o.group_size, total: pesos(o.unit_price_cents * o.group_size) } : undefined
         }
         todoONada={apuntarse}
+        cantidad={
+          enEquipo
+            ? undefined
+            : {
+                maximo: maximoPorCompra(o),
+                precioCentavos: o.unit_price_cents,
+                singular: u.singular,
+                plural: u.plural,
+              }
+        }
       />
     </>
   );

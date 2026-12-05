@@ -54,6 +54,8 @@ export type ApartadoPanel = {
   creado: string;
   integrantes: number | null;
   pagaron: number | null;
+  // Unidades de la reservación (más de 1 si se compró por cantidad).
+  cantidad: number;
   // Todos los numRef de la reservación (de cada integrante), para el buscador.
   folios: string[];
   // Comprobantes válidos (pagado y confirmado): enlace a /c/[codigo].

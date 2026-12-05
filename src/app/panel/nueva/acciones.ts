@@ -42,6 +42,8 @@ export async function crearOferta(
     units: d.unidades,
     group_size: d.personasPorEquipo,
     min_units: d.minimo ?? null,
+    // Solo si se pidió: así también se puede crear con la base anterior a 0019.
+    ...(d.maximoPorPersona !== undefined ? { max_per_person: d.maximoPorPersona } : {}),
     payment_window_minutes: d.minutosPago,
     quorum_payment_minutes: d.minutosQuorum,
     published: valores.publicar === "on",

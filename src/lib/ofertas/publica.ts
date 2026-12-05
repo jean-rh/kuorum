@@ -22,6 +22,8 @@ export type OfertaPublica = {
   units: number;
   group_size: number;
   min_units: number | null;
+  // Máximo de unidades por persona (0019_cantidad.sql); null = sin límite.
+  max_per_person: number | null;
   payment_window_minutes: number;
   // Todo o nada: tiempo para pagar al juntarse el mínimo y cuándo se juntó (null = todavía no).
   quorum_payment_minutes: number;
@@ -36,12 +38,17 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
   if (!slug.success) return null;
 
   const supabase = await createClient();
-  const { data: o, error } = await supabase
-    .from("offers")
-    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes, quorum_payment_minutes, quorum_reached_at")
-    .eq("slug", slug.data)
-    .eq("published", true)
-    .maybeSingle();
+  const leer = (columnas: string) =>
+    supabase
+      .from("offers")
+      .select(`id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes, quorum_payment_minutes, quorum_reached_at${columnas}`)
+      .eq("slug", slug.data)
+      .eq("published", true)
+      .maybeSingle<Omit<OfertaPublica, "disponibles" | "juntados" | "max_per_person"> & { max_per_person?: number | null }>();
+
+  let { data: o, error } = await leer(", max_per_person");
+  // 42703: la base todavía no tiene 0019_cantidad.sql; sin máximo por persona.
+  if (error?.code === "42703") ({ data: o, error } = await leer(""));
 
   if (error) registrar("No se pudo leer la oferta", error.message);
   if (!o) return null;
@@ -56,6 +63,7 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
   return {
     ...o,
     type: o.type as TipoOferta,
+    max_per_person: o.max_per_person ?? null,
     disponibles: typeof disponibles.data === "number" ? disponibles.data : null,
     juntados: typeof juntados?.data === "number" ? juntados.data : null,
   };

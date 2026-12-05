@@ -198,6 +198,7 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
           <p className="truncate text-xs text-texto/60">
             {[
               esEquipo ? `Capitán: ${a.alias}` : null,
+              !esEquipo && a.cantidad > 1 ? `× ${a.cantidad.toLocaleString("es-MX")}` : null,
               a.celular4 ? `•• •••• ${a.celular4}` : null,
             ]
               .filter(Boolean)

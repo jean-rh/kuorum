@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Validación del formulario para apartar. Se usa SOLO en el servidor.
 
-export const CAMPOS_APARTAR = ["alias", "celular"] as const;
+export const CAMPOS_APARTAR = ["alias", "celular", "cantidad"] as const;
 export type CampoApartar = (typeof CAMPOS_APARTAR)[number];
 
 export const esquemaSlug = z
@@ -30,14 +30,32 @@ const esquema = z.object({
     .pipe(z.string().regex(/^\d{10}$/, "Escribe tu celular a 10 dígitos, por ejemplo 55 1234 5678.")),
 });
 
-export type ApartadoValidado = z.output<typeof esquema>;
+// Cuántas unidades se apartan de una vez (productos, preventas y eventos
+// individuales). El tope real (disponibles y máximo por persona) lo revisa la
+// base con la oferta bloqueada (0019_cantidad.sql).
+export const CANTIDAD = { min: 1, max: 10_000 } as const;
+
+const esquemaApartado = esquema.extend({
+  cantidad: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, "Escribe cuántos quieres, sin decimales.")
+    .transform(Number)
+    .pipe(z.number().int().min(CANTIDAD.min, "Mínimo 1.").max(CANTIDAD.max, "Son demasiados.")),
+});
+
+export type ApartadoValidado = z.output<typeof esquemaApartado>;
 
 export function validarApartado(
   valores: Record<string, string>,
 ):
   | { ok: true; datos: ApartadoValidado }
   | { ok: false; errores: Partial<Record<CampoApartar, string>> } {
-  const resultado = esquema.safeParse({ alias: valores.alias ?? "", celular: valores.celular ?? "" });
+  const resultado = esquemaApartado.safeParse({
+    alias: valores.alias ?? "",
+    celular: valores.celular ?? "",
+    cantidad: valores.cantidad || "1",
+  });
   if (resultado.success) return { ok: true, datos: resultado.data };
 
   const errores: Partial<Record<CampoApartar, string>> = {};

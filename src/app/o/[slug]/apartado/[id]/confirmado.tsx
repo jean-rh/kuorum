@@ -19,6 +19,7 @@ export function Confirmado({
   fecha,
   alias,
   monto,
+  cantidad,
   mensaje = "Tu pago llegó y tu lugar está confirmado. Nos vemos ahí.",
   titulo = "¡Ya quedaste!",
   qr = null,
@@ -29,6 +30,8 @@ export function Confirmado({
   fecha: string;
   alias: string;
   monto: string;
+  // "3 piezas": solo si se apartó más de una unidad.
+  cantidad?: string | null;
   mensaje?: string;
   titulo?: string;
   qr?: QrComprobante | null;
@@ -93,6 +96,12 @@ export function Confirmado({
           <dd className="text-right font-medium">{oferta}</dd>
           <dt className="text-texto/60">A nombre de</dt>
           <dd className="text-right font-medium">{alias}</dd>
+          {cantidad ? (
+            <>
+              <dt className="text-texto/60">Cantidad</dt>
+              <dd className="text-right font-medium">{cantidad}</dd>
+            </>
+          ) : null}
           <dt className="text-texto/60">Fecha</dt>
           <dd className="text-right font-medium">{fecha}</dd>
           <dt className="text-texto/60">Total pagado</dt>

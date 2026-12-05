@@ -10,6 +10,7 @@ type FilaExportar = {
   monto_cents: number;
   num_ref: string | null;
   fecha: string;
+  cantidad?: number;
 };
 
 const SIN_CACHE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -37,12 +38,13 @@ export async function GET(_request: Request, ctx: RouteContext<"/panel/[oferta]/
 
   const filas = (data as FilaExportar[] | null) ?? [];
   const lineas = [
-    ["Equipo", "Alias", "Celular", "Estado", "Monto (MXN)", "Folio", "Fecha"],
+    ["Equipo", "Alias", "Celular", "Estado", "Cantidad", "Monto (MXN)", "Folio", "Fecha"],
     ...filas.map((f) => [
       f.equipo ?? "",
       f.alias,
       f.celular ?? "",
       ESTADO_APARTADO[f.estado as EstadoApartado]?.texto ?? f.estado,
+      String(f.cantidad ?? 1),
       (Number(f.monto_cents) / 100).toFixed(2),
       f.num_ref ? folio(f.num_ref) : "",
       fechaLocal(f.fecha),

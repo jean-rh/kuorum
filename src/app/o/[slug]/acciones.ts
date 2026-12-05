@@ -16,6 +16,7 @@ import {
 } from "@/lib/apartados/esquema";
 import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
+import { textosUnidad } from "@/lib/ofertas/textos";
 import { generarCobrosQuorum } from "@/lib/quorum";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,8 +24,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type EstadoApartar = {
   errores?: Partial<Record<CampoApartar, string>>;
   errorGeneral?: string;
-  // Solo el alias se regresa al formulario; el celular nunca viaja de vuelta.
+  // Solo el alias y la cantidad se regresan al formulario; el celular nunca viaja de vuelta.
   alias?: string;
+  cantidad?: string;
 };
 
 export type EstadoApartarEquipo = {
@@ -39,8 +41,9 @@ export type EstadoApartarEquipo = {
 export type EstadoApuntarse = {
   errores?: Partial<Record<CampoApartar, string>>;
   errorGeneral?: string;
-  // Solo el alias se regresa al formulario; el celular nunca viaja de vuelta.
+  // Solo el alias y la cantidad se regresan al formulario; el celular nunca viaja de vuelta.
   alias?: string;
+  cantidad?: string;
   // Lo que regresó comprometerse, para la pantalla "¡Ya estás apuntado!".
   // `ruta` es su link de compromiso: ahí paga cuando se junte el mínimo.
   apuntado?: { compromisos: number; minimo: number; alcanzoMinimo: boolean; ruta: string };
@@ -50,7 +53,7 @@ export type EstadoApuntarse = {
 // apartar_equipo (0010_equipos.sql).
 const MENSAJES: Record<string, string> = {
   sin_lugares: "Ya no quedan lugares. Alguien apartó el último justo antes que tú.",
-  celular_con_apartado: "Este celular ya tiene un lugar apartado en esta oferta. Termina ese pago primero.",
+  celular_con_apartado: "Este celular ya tiene un apartado sin pagar en esta oferta. Págalo primero o espera a que venza.",
   oferta_cerrada: "Esta oferta ya cerró.",
   oferta_no_encontrada: "No encontramos esta oferta.",
   solo_individual: "Esta oferta es por equipos: muy pronto vas a poder apartar desde aquí.",
@@ -61,10 +64,21 @@ const MENSAJES: Record<string, string> = {
   solo_equipos: "Esta oferta es individual: cada quien aparta su lugar.",
   nombre_equipo_invalido: "Revisa el nombre de tu equipo.",
   modo_invalido: "Elige cómo van a pagar.",
-  celular_ya_apuntado: "Este celular ya está apuntado en esta oferta.",
+  celular_ya_apuntado: "Este celular ya está apuntado en esta oferta. Cuando se junte el mínimo y pagues, puedes pedir más.",
+  cantidad_invalida: "Revisa cuántos quieres: no puede ser más de lo que hay.",
   sin_minimo: "Esta oferta no es Todo o nada: aparta tu lugar directamente.",
   monto_excedido: "El total del equipo pasa del máximo de $1,000,000 por cobro CoDi. Elige “Cada quien paga lo suyo”.",
 };
+
+// Apartar o apuntarse con cantidad: mensajes que dependen de la oferta.
+function mensajeIndividual(codigo: string, maximo: number | null, singular: string, plural: string) {
+  if (codigo === "sin_lugares") return `No quedan suficientes ${plural} para esa cantidad. Prueba con menos.`;
+  if (codigo === "maximo_por_persona" && maximo) {
+    return `El máximo es de ${maximo.toLocaleString("es-MX")} ${maximo === 1 ? singular : plural} por persona, contando lo que ya pagaste con este celular.`;
+  }
+  if (codigo === "monto_excedido") return "El total pasa del máximo de $1,000,000 por cobro CoDi. Prueba con menos.";
+  return MENSAJES[codigo];
+}
 
 const MENSAJES_EQUIPO: Record<string, string> = {
   ...MENSAJES,
@@ -86,32 +100,35 @@ export async function apartarLugar(
   if (!slug.success) return { errorGeneral: MENSAJES.oferta_no_encontrada };
 
   const validacion = validarApartado(valores);
-  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
+  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias, cantidad: valores.cantidad };
+  const devolver = { alias: validacion.datos.alias, cantidad: String(validacion.datos.cantidad) };
 
   // Solo ofertas publicadas; la función vuelve a revisar todo dentro de la transacción.
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
 
+  // Las unidades se apartan juntas, con un solo cobro por precio × cantidad
+  // (lo calcula apartar_lugar, 0019_cantidad.sql).
   const { data: idReservacion, error } = await createAdminClient().rpc("apartar_lugar", {
     p_offer_id: oferta.id,
     p_alias: validacion.datos.alias,
     p_phone: validacion.datos.celular,
+    // Con 1 no se manda: así también funciona con la base anterior a 0019.
+    ...(validacion.datos.cantidad > 1 ? { p_cantidad: validacion.datos.cantidad } : {}),
   });
 
   if (error || typeof idReservacion !== "string") {
-    const mensaje = error ? MENSAJES[error.message] : undefined;
+    const u = textosUnidad(oferta.type, oferta.group_size);
+    const mensaje = error ? mensajeIndividual(error.message, oferta.max_per_person, u.singular, u.plural) : undefined;
     if (!mensaje) console.error("[apartar] apartar_lugar falló", error?.code, error?.message);
-    return {
-      errorGeneral: mensaje ?? "No pudimos apartar tu lugar. Inténtalo de nuevo.",
-      alias: validacion.datos.alias,
-    };
+    return { errorGeneral: mensaje ?? "No pudimos apartar tu lugar. Inténtalo de nuevo.", ...devolver };
   }
 
   const { device } = userAgent({ headers: await headers() });
   const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
-    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", alias: validacion.datos.alias };
+    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", ...devolver };
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "individual"));
@@ -146,25 +163,26 @@ export async function apuntarse(
   if (!slug.success) return { errorGeneral: MENSAJES.oferta_no_encontrada };
 
   const validacion = validarApartado(valores);
-  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
+  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias, cantidad: valores.cantidad };
+  const devolver = { alias: validacion.datos.alias, cantidad: String(validacion.datos.cantidad) };
 
   const oferta = await obtenerOfertaPublica(slug.data);
   if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
 
+  // La cantidad cuenta para el mínimo (0019_cantidad.sql).
   const { data, error } = await createAdminClient().rpc("comprometerse", {
     p_offer_id: oferta.id,
     p_alias: validacion.datos.alias,
     p_phone: validacion.datos.celular,
+    ...(validacion.datos.cantidad > 1 ? { p_cantidad: validacion.datos.cantidad } : {}),
   });
 
   const fila = error ? null : esquemaCompromiso.safeParse(data);
   if (!fila?.success) {
-    const mensaje = error ? MENSAJES[error.message] : undefined;
+    const u = textosUnidad(oferta.type, oferta.group_size);
+    const mensaje = error ? mensajeIndividual(error.message, oferta.max_per_person, u.singular, u.plural) : undefined;
     if (!mensaje) console.error("[apuntarse] comprometerse falló", error?.code, error?.message);
-    return {
-      errorGeneral: mensaje ?? "No pudimos apuntarte. Inténtalo de nuevo.",
-      alias: validacion.datos.alias,
-    };
+    return { errorGeneral: mensaje ?? "No pudimos apuntarte. Inténtalo de nuevo.", ...devolver };
   }
 
   const { reservacion, compromisos, minimo, alcanzo_minimo } = fila.data[0];
@@ -177,7 +195,7 @@ export async function apuntarse(
   // Vuelve a pintar la página con el marcador al día.
   refresh();
   return {
-    alias: validacion.datos.alias,
+    ...devolver,
     apuntado: {
       compromisos,
       minimo,

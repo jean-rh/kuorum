@@ -9,6 +9,7 @@ import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { Barra } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import type { ModoPago } from "@/lib/apartados/esquema";
+import { formatearPesos } from "@/lib/ofertas/textos";
 import {
   apartarEquipo,
   apartarLugar,
@@ -36,6 +37,11 @@ export type DatosEquipo = { integrantes: number; total: string };
 // Todo o nada todavía sin alcanzar el mínimo (ya formateado en el servidor).
 export type DatosTodoONada = { nombre: string; minimo: string; fecha: string; plural: string };
 
+// Cantidad por compra (no en equipos). `maximo` sale del servidor: lo que queda,
+// el máximo por persona y el tope de $1,000,000 por cobro. Solo es para la
+// interfaz: apartar_lugar y comprometerse lo vuelven a revisar.
+export type DatosCantidad = { maximo: number; precioCentavos: number; singular: string; plural: string };
+
 type Apuntado = NonNullable<EstadoApuntarse["apuntado"]>;
 
 export function BotonApartar({
@@ -46,6 +52,7 @@ export function BotonApartar({
   minutosPago,
   equipo,
   todoONada,
+  cantidad,
 }: {
   estado: Estado;
   slug: string;
@@ -57,6 +64,7 @@ export function BotonApartar({
   equipo?: DatosEquipo;
   // Solo en ofertas Todo o nada que no han llegado al mínimo: "Me apunto".
   todoONada?: DatosTodoONada;
+  cantidad?: DatosCantidad;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [pronto, setPronto] = useState(false);
@@ -103,6 +111,7 @@ export function BotonApartar({
           <HojaApuntarse
             slug={slug}
             explicacion={explicacion}
+            cantidad={cantidad}
             onApuntado={(a) => {
               setApuntado({ a, datos: todoONada });
               setVerApuntado(true);
@@ -147,6 +156,7 @@ export function BotonApartar({
           slug={slug}
           precio={precio}
           minutosPago={minutosPago}
+          cantidad={cantidad}
           onCerrar={() => setAbierto(false)}
         />
       ) : null}
@@ -154,15 +164,95 @@ export function BotonApartar({
   );
 }
 
+// "¿Cuántos?": flechas − / + o el teclado. Entero de 1 al máximo.
+function SelectorCantidad({
+  datos,
+  valor,
+  onCambiar,
+  error,
+}: {
+  datos: DatosCantidad;
+  valor: string;
+  onCambiar: (v: string) => void;
+  error?: string;
+}) {
+  const n = leerCantidad(valor);
+  const cambiar = (delta: number) => onCambiar(String(Math.min(datos.maximo, Math.max(1, (n ?? 1) + delta))));
+  const total = n && n <= datos.maximo ? formatearPesos(datos.precioCentavos * n) : null;
+  const boton =
+    "flex size-12 shrink-0 items-center justify-center rounded-campo border border-borde bg-superficie text-2xl font-semibold text-texto transition active:scale-95 disabled:opacity-40 motion-reduce:transition-none";
+
+  return (
+    <Campo
+      id="cantidad"
+      etiqueta="¿Cuántos?"
+      ayuda={
+        total
+          ? `${n} ${n === 1 ? datos.singular : datos.plural} · Total ${total}. Máximo ${datos.maximo.toLocaleString("es-MX")}.`
+          : `De 1 a ${datos.maximo.toLocaleString("es-MX")}.`
+      }
+      error={error}
+    >
+      <div className="flex items-center gap-2">
+        <button type="button" className={boton} onClick={() => cambiar(-1)} disabled={!n || n <= 1} aria-label="Uno menos">
+          −
+        </button>
+        <Entrada
+          id="cantidad"
+          name="cantidad"
+          type="number"
+          inputMode="numeric"
+          step={1}
+          min={1}
+          max={datos.maximo}
+          value={valor}
+          onChange={(e) => onCambiar(e.target.value)}
+          onKeyDown={(e) => {
+            // Flechas: siempre dentro del rango, aunque el campo esté vacío.
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              cambiar(e.key === "ArrowUp" ? 1 : -1);
+            }
+          }}
+          className="text-center text-lg font-semibold tabular-nums"
+          error={error}
+        />
+        <button
+          type="button"
+          className={boton}
+          onClick={() => cambiar(1)}
+          disabled={n !== null && n >= datos.maximo}
+          aria-label="Uno más"
+        >
+          +
+        </button>
+      </div>
+    </Campo>
+  );
+}
+
+function leerCantidad(texto: string): number | null {
+  const n = Number(texto);
+  return /^\d+$/.test(texto.trim()) && Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+// Total para el botón de enviar: solo se muestra; el monto lo calcula la base.
+function totalCantidad(datos: DatosCantidad | undefined, valor: string): string | null {
+  const n = leerCantidad(valor);
+  return datos && n && n > 1 && n <= datos.maximo ? formatearPesos(datos.precioCentavos * n) : null;
+}
+
 function HojaApartar({
   slug,
   precio,
   minutosPago,
+  cantidad,
   onCerrar,
 }: {
   slug: string;
   precio: string;
   minutosPago: number;
+  cantidad?: DatosCantidad;
   onCerrar: () => void;
 }) {
   const [estado, accion, enviando] = useActionState(apartarLugar.bind(null, slug), inicial);
@@ -171,11 +261,18 @@ function HojaApartar({
   // que la persona tenga que reescribir todo si hubo un error.
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
+  const [cuantos, setCuantos] = useState(estado.cantidad ?? "1");
+  const total = totalCantidad(cantidad, cuantos) ?? precio;
+  const varios = cantidad !== undefined && cantidad.maximo > 1;
 
   return (
     <Hoja
-      titulo="Aparta tu lugar"
-      texto={`Lo guardamos ${minutosPago} minutos para que pagues ${precio} con CoDi.`}
+      titulo={varios ? `Aparta tus ${cantidad.plural}` : "Aparta tu lugar"}
+      texto={
+        varios
+          ? `Te los guardamos ${minutosPago} minutos para que pagues con CoDi. Un solo cobro por todo.`
+          : `Lo guardamos ${minutosPago} minutos para que pagues ${precio} con CoDi.`
+      }
       enviando={enviando}
       onCerrar={onCerrar}
     >
@@ -213,12 +310,18 @@ function HojaApartar({
           />
         </Campo>
 
+        {cantidad && cantidad.maximo > 1 ? (
+          <SelectorCantidad datos={cantidad} valor={cuantos} onCambiar={setCuantos} error={estado.errores?.cantidad} />
+        ) : (
+          <input type="hidden" name="cantidad" value="1" />
+        )}
+
         {estado.errorGeneral ? (
           <Aviso tipo="error">{estado.errorGeneral}</Aviso>
         ) : null}
 
         <Boton type="submit" disabled={enviando} tamano="grande" ancho className="mt-1">
-          {enviando ? "Apartando…" : `Apartar por ${precio}`}
+          {enviando ? "Apartando…" : `Apartar por ${total}`}
         </Boton>
         <Boton variante="texto" onClick={onCerrar} disabled={enviando}>
           Cancelar
@@ -231,11 +334,13 @@ function HojaApartar({
 function HojaApuntarse({
   slug,
   explicacion,
+  cantidad,
   onApuntado,
   onCerrar,
 }: {
   slug: string;
   explicacion: string;
+  cantidad?: DatosCantidad;
   onApuntado: (a: Apuntado) => void;
   onCerrar: () => void;
 }) {
@@ -243,6 +348,7 @@ function HojaApuntarse({
   const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
+  const [cuantos, setCuantos] = useState(estado.cantidad ?? "1");
 
   useEffect(() => {
     if (estado.apuntado) onApuntado(estado.apuntado);
@@ -283,6 +389,12 @@ function HojaApuntarse({
             error={estado.errores?.celular}
           />
         </Campo>
+
+        {cantidad && cantidad.maximo > 1 ? (
+          <SelectorCantidad datos={cantidad} valor={cuantos} onCambiar={setCuantos} error={estado.errores?.cantidad} />
+        ) : (
+          <input type="hidden" name="cantidad" value="1" />
+        )}
 
         {estado.errorGeneral ? (
           <Aviso tipo="error">{estado.errorGeneral}</Aviso>

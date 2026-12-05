@@ -40,6 +40,14 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 - **Mínimo de Todo o nada** (`min_units`): opcional, entero, nunca mayor que las unidades y solo con 1 persona por equipo (CHECK en `0014_todo_o_nada.sql`). Con mínimo, la fecha límite es obligatoria y se pide el "tiempo para pagar al llegar al mínimo" (`quorum_payment_minutes`, 6 a 1,440, por defecto 60).
 - Los campos numéricos son `type="number"` con `step` 1 e `inputMode="numeric"`, pero el servidor vuelve a validar todo con zod (`src/lib/ofertas/esquema.ts`). La base lo refuerza con restricciones CHECK (`supabase/migrations/0003_limites.sql`).
 - La página pública muestra la disponibilidad así: "5 de 8 equipos disponibles".
+- **Máximo por persona** (`max_per_person`, `0019_cantidad.sql`): opcional, entero de 1 a las unidades y solo con 1 persona por equipo. Vacío = sin límite. Cuenta lo que ese celular ya pagó más lo que aparta.
+
+## Cantidad por compra
+
+- En productos, preventas y eventos individuales (nunca equipos) la hoja pregunta "¿Cuántos?" (− / +, flechas o teclado), de 1 a lo que queda, al máximo por persona y al tope de $1,000,000 por cobro (`maximoPorCompra` en `src/app/o/[slug]/page.tsx`). Solo es interfaz: zod (`cantidad` en `src/lib/apartados/esquema.ts`) y la base lo vuelven a revisar.
+- `apartar_lugar` y `comprometerse` reciben `p_cantidad` (1 por defecto) y, con la oferta bloqueada, crean UNA reservación con `units` = cantidad y un integrante con `share_cents` = precio × cantidad: un solo cobro, un solo folio y un solo comprobante. Los conteos y `confirmar_pago` ya suman `reservations.units`; en Todo o nada la cantidad cuenta para el mínimo.
+- `revisar_cantidad` (misma migración): un celular no puede tener dos apartados sin pagar (apartado vigente o compromiso) en la misma oferta (`celular_con_apartado`), pero sí volver a comprar después de pagar, hasta el máximo por persona (`maximo_por_persona`).
+- El comprobante, la pantalla del apartado, el panel (`× 3`) y el CSV (columna Cantidad) muestran la cantidad. El código funciona también con la base anterior a 0019 (cantidad 1 y sin máximo).
 
 ## Variables de entorno
 

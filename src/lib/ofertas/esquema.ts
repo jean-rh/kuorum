@@ -13,6 +13,7 @@ export const CAMPOS_OFERTA = [
   "unidades",
   "personasPorEquipo",
   "minimo",
+  "maximoPorPersona",
   "minutosPago",
   "minutosQuorum",
 ] as const;
@@ -67,11 +68,29 @@ const esquema = z
       PERSONAS_POR_EQUIPO.max,
     ),
     minimo: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
+    // Vacío = sin límite (0019_cantidad.sql).
+    maximoPorPersona: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
     minutosPago: entero("Los minutos para pagar van de 6 a 1,440 (24 horas).", 6, 1440),
     // Todo o nada: tiempo para pagar cuando se junta el mínimo.
     minutosQuorum: entero("El tiempo para pagar va de 6 a 1,440 minutos (24 horas).", 6, 1440),
   })
   .superRefine((d, ctx) => {
+    if (d.maximoPorPersona !== undefined) {
+      if (d.personasPorEquipo !== 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["maximoPorPersona"],
+          message: "El máximo por persona solo se puede usar con 1 persona por equipo.",
+        });
+      } else if (d.maximoPorPersona > d.unidades) {
+        const { plural } = textosUnidad(d.tipo, d.personasPorEquipo);
+        ctx.addIssue({
+          code: "custom",
+          path: ["maximoPorPersona"],
+          message: `El máximo por persona no puede ser mayor que el total de ${plural} (${d.unidades}).`,
+        });
+      }
+    }
     // Todo o nada solo en ofertas individuales (lo refuerza 0014_todo_o_nada.sql).
     if (d.minimo !== undefined && d.personasPorEquipo !== 1) {
       ctx.addIssue({
@@ -109,6 +128,7 @@ export function validarOferta(
     // Solo los eventos tienen equipos; productos y preventas son de 1.
     personasPorEquipo: valores.tipo === "evento" ? (valores.personasPorEquipo ?? "") : "1",
     minimo: valores.minimo || undefined,
+    maximoPorPersona: valores.maximoPorPersona || undefined,
     minutosPago: valores.minutosPago || "15",
     minutosQuorum: valores.minutosQuorum || "60",
   });
