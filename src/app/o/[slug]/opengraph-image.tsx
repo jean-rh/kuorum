@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { io } from "next/cache";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
+import { textoFechaCorta, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, formatearPesos, textosUnidad } from "@/lib/ofertas/textos";
 
@@ -77,6 +78,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
     const nombre = o.name.length > 80 ? `${o.name.slice(0, 79).trimEnd()}…` : o.name;
     const tamanoNombre = nombre.length > 50 ? 52 : nombre.length > 28 ? 62 : 80;
+    const cuandoDonde = [textoFechaCorta(o), textoUbicacion(o)].filter(Boolean).join(" · ");
+    const lineaEvento = cuandoDonde.length > 60 ? `${cuandoDonde.slice(0, 59).trimEnd()}…` : cuandoDonde;
     const etiquetas = [TEXTOS_TIPO[o.type]?.nombre ?? "Oferta", o.min_units ? "Todo o nada" : null].filter(
       (e): e is string => e !== null,
     );
@@ -115,6 +118,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         >
           {nombre}
         </div>
+
+        {lineaEvento ? (
+          <div style={{ display: "flex", marginTop: 18, fontSize: 32, color: "rgba(246, 245, 251, 0.8)" }}>
+            {lineaEvento.charAt(0).toUpperCase() + lineaEvento.slice(1)}
+          </div>
+        ) : null}
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", paddingTop: 28 }}>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>

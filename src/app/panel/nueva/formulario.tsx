@@ -6,11 +6,13 @@ import {
   PERSONAS_POR_EQUIPO,
   TEXTOS_TIPO,
   TIPOS_OFERTA,
+  UBICACIONES,
   UNIDADES,
   ayudaPersonasPorEquipo,
   formatearPesos,
   textosUnidad,
   type TipoOferta,
+  type Ubicacion,
 } from "@/lib/ofertas/textos";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
@@ -31,6 +33,9 @@ export function FormularioNuevaOferta() {
   const [personas, setPersonas] = useState(v.personasPorEquipo || "1");
   const [precio, setPrecio] = useState(v.precio ?? "");
   const [minimo, setMinimo] = useState(v.minimo ?? "");
+  const [ubicacion, setUbicacion] = useState<Ubicacion>(
+    (UBICACIONES as readonly string[]).includes(v.ubicacion ?? "") ? (v.ubicacion as Ubicacion) : "presencial",
+  );
   const personasN = tipo === "evento" ? leerPersonas(personas) : 1;
   const t = TEXTOS_TIPO[tipo];
   const u = textosUnidad(tipo, personasN);
@@ -93,12 +98,123 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
+      {tipo === "evento" ? (
+        <>
+          <Campo
+            etiqueta="Fecha y hora del evento"
+            ayuda="Cuándo empieza. Hora del centro de México."
+            error={err("fechaEvento")}
+            id="fechaEvento"
+          >
+            <Entrada
+              id="fechaEvento"
+              name="fechaEvento"
+              type="datetime-local"
+              defaultValue={v.fechaEvento}
+              error={err("fechaEvento")}
+            />
+          </Campo>
+
+          <Campo
+            etiqueta="Termina (opcional)"
+            ayuda="Déjalo vacío si no tiene hora de término."
+            error={err("finEvento")}
+            id="finEvento"
+          >
+            <Entrada
+              id="finEvento"
+              name="finEvento"
+              type="datetime-local"
+              defaultValue={v.finEvento}
+              error={err("finEvento")}
+            />
+          </Campo>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-texto">¿Dónde es?</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {UBICACIONES.map((opcion) => (
+                <label
+                  key={opcion}
+                  className="flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-campo border border-borde bg-superficie px-1 text-center text-sm font-medium text-texto transition-colors has-[:checked]:border-violeta has-[:checked]:bg-violeta has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violeta/40"
+                >
+                  <input
+                    type="radio"
+                    name="ubicacion"
+                    value={opcion}
+                    checked={ubicacion === opcion}
+                    onChange={() => setUbicacion(opcion)}
+                    className="sr-only"
+                  />
+                  {TEXTOS_UBICACION[opcion]}
+                </label>
+              ))}
+            </div>
+            {err("ubicacion") ? (
+              <div className="mt-1.5">
+                <MensajeError>{err("ubicacion")}</MensajeError>
+              </div>
+            ) : null}
+          </fieldset>
+
+          {ubicacion === "presencial" ? (
+            <>
+              <Campo etiqueta="Nombre del lugar" error={err("lugar")} id="lugar">
+                <Entrada
+                  id="lugar"
+                  name="lugar"
+                  defaultValue={v.lugar}
+                  maxLength={120}
+                  placeholder="Deportivo Coyoacán"
+                  error={err("lugar")}
+                />
+              </Campo>
+              <Campo
+                etiqueta="Dirección (opcional)"
+                ayuda="Con dirección, la página muestra un link al mapa."
+                error={err("direccion")}
+                id="direccion"
+              >
+                <Entrada
+                  id="direccion"
+                  name="direccion"
+                  defaultValue={v.direccion}
+                  maxLength={300}
+                  placeholder="Calle, número, colonia y ciudad"
+                  error={err("direccion")}
+                />
+              </Campo>
+            </>
+          ) : ubicacion === "en_linea" ? (
+            <Campo
+              etiqueta="Plataforma (opcional)"
+              ayuda="No pongas aquí el link para entrar: la página es pública. Mándalo tú a quienes pagaron."
+              error={err("plataforma")}
+              id="plataforma"
+            >
+              <Entrada
+                id="plataforma"
+                name="plataforma"
+                defaultValue={v.plataforma}
+                maxLength={80}
+                placeholder="Zoom, Google Meet, Discord…"
+                error={err("plataforma")}
+              />
+            </Campo>
+          ) : (
+            <p className="-mt-3 text-sm text-texto/60">La página no mostrará ubicación.</p>
+          )}
+        </>
+      ) : null}
+
       <Campo
-        etiqueta="Fecha límite"
+        etiqueta={tipo === "evento" ? "Fecha límite para apartar" : "Fecha límite"}
         ayuda={
           conMinimo
             ? "Obligatoria con mínimo: si no se juntan antes, no se cobra a nadie. Hora del centro de México."
-            : "Hora del centro de México. Después ya nadie puede apartar."
+            : tipo === "evento"
+              ? "Hasta cuándo se puede apartar; puede ser la misma hora del evento, no después."
+              : "Hora del centro de México. Después ya nadie puede apartar."
         }
         error={err("fechaLimite")}
         id="fechaLimite"
@@ -297,6 +413,12 @@ export function FormularioNuevaOferta() {
     </form>
   );
 }
+
+const TEXTOS_UBICACION: Record<Ubicacion, string> = {
+  presencial: "Presencial",
+  en_linea: "En línea",
+  no_aplica: "No aplica",
+};
 
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

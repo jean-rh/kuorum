@@ -47,6 +47,18 @@ export async function crearOferta(
     payment_window_minutes: d.minutosPago,
     quorum_payment_minutes: d.minutosQuorum,
     published: valores.publicar === "on",
+    // Fecha y ubicación solo en eventos (0021_fecha_lugar.sql). Productos y
+    // preventas no mandan estas columnas, así se pueden crear sin esa migración.
+    ...(d.tipo === "evento"
+      ? {
+          event_starts_at: d.fechaEvento?.toISOString() ?? null,
+          event_ends_at: d.finEvento?.toISOString() ?? null,
+          location_type: d.ubicacion === "no_aplica" ? null : d.ubicacion,
+          venue_name: d.ubicacion === "presencial" ? d.lugar : null,
+          venue_address: d.ubicacion === "presencial" ? d.direccion : null,
+          online_platform: d.ubicacion === "en_linea" ? d.plataforma : null,
+        }
+      : {}),
   };
 
   // Primero el slug "limpio"; si ya existe (23505), con sufijo aleatorio.

@@ -24,6 +24,13 @@ export type OfertaPublica = {
   min_units: number | null;
   // Máximo de unidades por persona (0019_cantidad.sql); null = sin límite.
   max_per_person: number | null;
+  // Solo eventos (0021_fecha_lugar.sql); null en productos, preventas y ofertas anteriores.
+  event_starts_at: string | null;
+  event_ends_at: string | null;
+  location_type: "presencial" | "en_linea" | null;
+  venue_name: string | null;
+  venue_address: string | null;
+  online_platform: string | null;
   payment_window_minutes: number;
   // Todo o nada: tiempo para pagar al juntarse el mínimo y cuándo se juntó (null = todavía no).
   quorum_payment_minutes: number;
@@ -31,6 +38,16 @@ export type OfertaPublica = {
   disponibles: number | null;
   juntados: number | null;
 };
+
+const COLUMNAS_EVENTO = "event_starts_at, event_ends_at, location_type, venue_name, venue_address, online_platform";
+type ColumnaNueva =
+  | "max_per_person"
+  | "event_starts_at"
+  | "event_ends_at"
+  | "location_type"
+  | "venue_name"
+  | "venue_address"
+  | "online_platform";
 
 // cache(): generateMetadata y la página comparten una sola consulta por petición.
 export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<OfertaPublica | null> => {
@@ -44,10 +61,12 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
       .select(`id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes, quorum_payment_minutes, quorum_reached_at${columnas}`)
       .eq("slug", slug.data)
       .eq("published", true)
-      .maybeSingle<Omit<OfertaPublica, "disponibles" | "juntados" | "max_per_person"> & { max_per_person?: number | null }>();
+      .maybeSingle<Omit<OfertaPublica, "disponibles" | "juntados" | ColumnaNueva> & Partial<Pick<OfertaPublica, ColumnaNueva>>>();
 
-  let { data: o, error } = await leer(", max_per_person");
-  // 42703: la base todavía no tiene 0019_cantidad.sql; sin máximo por persona.
+  // 42703: a la base todavía le falta 0021_fecha_lugar.sql o 0019_cantidad.sql;
+  // se lee sin esas columnas (sin fecha ni lugar, sin máximo por persona).
+  let { data: o, error } = await leer(`, max_per_person, ${COLUMNAS_EVENTO}`);
+  if (error?.code === "42703") ({ data: o, error } = await leer(", max_per_person"));
   if (error?.code === "42703") ({ data: o, error } = await leer(""));
 
   if (error) registrar("No se pudo leer la oferta", error.message);
@@ -64,6 +83,12 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
     ...o,
     type: o.type as TipoOferta,
     max_per_person: o.max_per_person ?? null,
+    event_starts_at: o.event_starts_at ?? null,
+    event_ends_at: o.event_ends_at ?? null,
+    location_type: o.location_type ?? null,
+    venue_name: o.venue_name ?? null,
+    venue_address: o.venue_address ?? null,
+    online_platform: o.online_platform ?? null,
     disponibles: typeof disponibles.data === "number" ? disponibles.data : null,
     juntados: typeof juntados?.data === "number" ? juntados.data : null,
   };

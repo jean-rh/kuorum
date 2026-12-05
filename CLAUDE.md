@@ -40,6 +40,7 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 - **Mínimo de Todo o nada** (`min_units`): opcional, entero, nunca mayor que las unidades y solo con 1 persona por equipo (CHECK en `0014_todo_o_nada.sql`). Con mínimo, la fecha límite es obligatoria y se pide el "tiempo para pagar al llegar al mínimo" (`quorum_payment_minutes`, 6 a 1,440, por defecto 60).
 - Los campos numéricos son `type="number"` con `step` 1 e `inputMode="numeric"`, pero el servidor vuelve a validar todo con zod (`src/lib/ofertas/esquema.ts`). La base lo refuerza con restricciones CHECK (`supabase/migrations/0003_limites.sql`).
 - La página pública muestra la disponibilidad así: "5 de 8 equipos disponibles".
+- **Fecha y ubicación del evento** (`0021_fecha_lugar.sql`, solo eventos): "Fecha y hora del evento" (`event_starts_at`, obligatoria en eventos nuevos; la fecha límite para apartar no puede ser después) y "Termina" opcional (`event_ends_at`, después del inicio). "¿Dónde es?": Presencial (`venue_name` obligatorio, `venue_address` opcional con link a Google Maps), En línea (`online_platform` opcional; el link para entrar nunca se guarda ni se publica) o No aplica (`location_type` null). Textos en `src/lib/ofertas/evento.ts`. El código funciona con la base anterior a 0021 (sin fecha ni lugar), pero crear un evento necesita la migración.
 - **Máximo por persona** (`max_per_person`, `0019_cantidad.sql`): opcional, entero de 1 a las unidades y solo con 1 persona por equipo. Vacío = sin límite. Cuenta lo que ese celular ya pagó más lo que aparta.
 
 ## Cantidad por compra
@@ -125,7 +126,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 ## SEO y vista previa de links
 
 - Cada oferta tiene su imagen Open Graph (`src/app/o/[slug]/opengraph-image.tsx`): logo, nombre, precio y "5 de 8 equipos disponibles" (o "9 de 15 · faltan 6" en Todo o nada), con la paleta de Kuorum. Se arma en cada petición.
-- JSON-LD (`src/lib/seo/json-ld.tsx`): `Event` en eventos (como no guardamos la fecha del evento, `startDate` es la fecha límite), `Product` con `Offer` en productos y preventas (MXN, disponibilidad), y `WebSite` + `FAQPage` en la portada, con las mismas preguntas que se muestran (`PREGUNTAS_FRECUENTES`).
+- JSON-LD (`src/lib/seo/json-ld.tsx`): `Event` en eventos (`startDate`/`endDate` del evento, o la fecha límite en ofertas anteriores a 0021; `Place` con dirección si es presencial, `VirtualLocation` si es en línea), `Product` con `Offer` en productos y preventas (MXN, disponibilidad), y `WebSite` + `FAQPage` en la portada, con las mismas preguntas que se muestran (`PREGUNTAS_FRECUENTES`).
 - `src/app/sitemap.ts` (portada y ofertas publicadas, con la llave pública y `use cache` por hora) y `src/app/robots.ts` (bloquea `/panel`, `/entrar`, `/api/` y `/auth/`).
 - noindex en `/panel`, `/entrar`, `/e/`, `/c/`, apartados, equipos y recuperar: con `robots` en la metadata de cada página y `X-Robots-Tag` en `next.config.ts`. No se bloquean en robots.txt para que el buscador vea el noindex.
 

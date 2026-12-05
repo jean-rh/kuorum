@@ -46,6 +46,13 @@ type Demo = {
   quorum_payment_minutes?: number;
   payment_window_minutes: number;
   deadline: string;
+  // Solo eventos (0021_fecha_lugar.sql).
+  event_starts_at?: string | null;
+  event_ends_at?: string | null;
+  location_type?: "presencial" | "en_linea" | null;
+  venue_name?: string | null;
+  venue_address?: string | null;
+  online_platform?: string | null;
 };
 
 const DEMOS: Demo[] = [
@@ -60,6 +67,13 @@ const DEMOS: Demo[] = [
     min_units: null,
     payment_window_minutes: 15,
     deadline: CIERRE_DEMOS,
+    // En línea: sin link para entrar, solo la plataforma.
+    event_starts_at: "2027-07-03T10:00:00-06:00",
+    event_ends_at: "2027-07-03T12:00:00-06:00",
+    location_type: "en_linea",
+    venue_name: null,
+    venue_address: null,
+    online_platform: "Zoom",
   },
   {
     slug: "demo-equipos",
@@ -72,6 +86,12 @@ const DEMOS: Demo[] = [
     min_units: null,
     payment_window_minutes: 30,
     deadline: CIERRE_DEMOS,
+    event_starts_at: "2027-07-04T09:00:00-06:00",
+    event_ends_at: null,
+    location_type: "presencial",
+    venue_name: "Cancha de demostración",
+    venue_address: "Coyoacán, Ciudad de México",
+    online_platform: null,
   },
   {
     slug: "demo-preventa",

@@ -11,6 +11,7 @@ import { Barra, Pagina } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { ApartadosGuardados } from "@/components/apartados/guardados";
 import { esDemo } from "@/lib/ofertas/demo";
+import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
@@ -26,7 +27,9 @@ export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Prom
 
   const u = textosUnidad(o.type, o.group_size);
   const titulo = `${o.name} · Kuorum`;
+  const cuandoDonde = [textoFechaEvento(o), textoUbicacion(o)].filter(Boolean).join(" · ");
   const resumen =
+    (cuandoDonde ? `${capitalizar(cuandoDonde)}. ` : "") +
     `${pesos(o.unit_price_cents)} por ${u.precioPor}` +
     (o.group_size >= 2 ? `, equipos de ${o.group_size}` : "") +
     `. Aparta y paga con CoDi antes del ${fechaCorta(o.deadline)}.`;
@@ -119,9 +122,11 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           {o.name}
         </h1>
 
+        <CuandoYDonde o={o} />
+
         <p className="mt-3 flex items-center gap-2 text-sm text-hueso/70">
           <span className={`size-2 shrink-0 rounded-full ${cerrada ? "bg-coral" : "bg-verde"}`} aria-hidden />
-          {cerrada ? "Cerró el " : "Cierra el "}
+          {cerrada ? "Cerró el " : o.event_starts_at ? "Aparta antes del " : "Cierra el "}
           {fechaLarga(o.deadline)}
         </p>
 
@@ -198,6 +203,75 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
     </>
   );
 }
+
+// Fecha y ubicación del evento (0021_fecha_lugar.sql). Sin datos no muestra nada.
+function CuandoYDonde({ o }: { o: OfertaPublica }) {
+  const fecha = textoFechaEvento(o);
+  const lugar = textoUbicacion(o);
+  const mapa = linkMapa(o);
+  if (!fecha && !lugar) return null;
+
+  return (
+    <ul className="mt-4 flex flex-col gap-2.5 text-[0.95rem] text-hueso">
+      {fecha ? (
+        <li className="flex items-start gap-2.5">
+          <Icono d="M8 2v3M16 2v3M3.5 9h17M5 4.5h14A1.5 1.5 0 0 1 20.5 6v13a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5Z" />
+          <span>
+            <span className="sr-only">Fecha del evento: </span>
+            {capitalizar(fecha)}
+          </span>
+        </li>
+      ) : null}
+      {lugar ? (
+        <li className="flex items-start gap-2.5">
+          <Icono
+            d={
+              o.location_type === "en_linea"
+                ? "M3.5 5h17v11h-17zM8 20h8M12 16v4"
+                : "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
+            }
+          />
+          <span className="min-w-0">
+            <span className="sr-only">Ubicación: </span>
+            <span className="block">{lugar}</span>
+            {o.location_type === "presencial" && o.venue_address ? (
+              <span className="block text-sm text-hueso/70">{o.venue_address}</span>
+            ) : null}
+            {mapa ? (
+              <a
+                href={mapa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 inline-block text-sm font-medium text-hueso underline underline-offset-4"
+              >
+                Ver en el mapa
+              </a>
+            ) : null}
+          </span>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+function Icono({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-0.5 size-5 shrink-0 text-hueso/70"
+      aria-hidden
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: string; agotada: boolean }) {
   const disponibles = o.disponibles ?? 0;

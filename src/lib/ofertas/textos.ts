@@ -27,6 +27,10 @@ export const TEXTOS_TIPO: Record<
   },
 };
 
+// Dónde es un evento. "no_aplica" se guarda como null (0021_fecha_lugar.sql).
+export const UBICACIONES = ["presencial", "en_linea", "no_aplica"] as const;
+export type Ubicacion = (typeof UBICACIONES)[number];
+
 export const PERSONAS_POR_EQUIPO = { min: 1, max: 100 } as const;
 export const UNIDADES = { min: 1, max: 10_000 } as const;
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PERSONAS_POR_EQUIPO, TIPOS_OFERTA, UNIDADES, textosUnidad } from "./textos";
+import { PERSONAS_POR_EQUIPO, TIPOS_OFERTA, UBICACIONES, UNIDADES, textosUnidad } from "./textos";
 
 // Validación de una oferta nueva. Se usa SOLO en el servidor (server action);
 // vive aparte para poder probarla sin Next.
@@ -16,12 +16,36 @@ export const CAMPOS_OFERTA = [
   "maximoPorPersona",
   "minutosPago",
   "minutosQuorum",
+  // Solo eventos (0021_fecha_lugar.sql).
+  "fechaEvento",
+  "finEvento",
+  "ubicacion",
+  "lugar",
+  "direccion",
+  "plataforma",
 ] as const;
 export type CampoOferta = (typeof CAMPOS_OFERTA)[number];
 
 // México centro no tiene horario de verano desde 2022: siempre UTC-6.
 const ZONA_MX = "-06:00";
 const PRECIO_MAXIMO_CENTAVOS = 100_000_000; // $1,000,000.00
+
+// "2026-12-12T10:00" (datetime-local) en hora del centro de México.
+function fechaMx(mensaje: string) {
+  return z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, mensaje)
+    .transform((v) => new Date(`${v}:00${ZONA_MX}`))
+    .refine((f) => !Number.isNaN(f.getTime()), "Elige una fecha y hora válidas.");
+}
+
+// Texto opcional: vacío = null.
+function textoOpcional(max: number, mensaje: string) {
+  return z
+    .string()
+    .max(max, mensaje)
+    .transform((v) => v.replace(/\s+/g, " ").trim() || null);
+}
 
 function entero(mensaje: string, min: number, max: number) {
   return z
@@ -39,11 +63,7 @@ const esquema = z
       .min(3, "El nombre debe tener al menos 3 caracteres.")
       .max(120, "El nombre no puede pasar de 120 caracteres."),
     descripcion: z.string().max(2000, "La descripción no puede pasar de 2,000 caracteres."),
-    fechaLimite: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Elige una fecha y hora límite.")
-      .transform((v) => new Date(`${v}:00${ZONA_MX}`))
-      .refine((f) => !Number.isNaN(f.getTime()), "Elige una fecha y hora válidas.")
+    fechaLimite: fechaMx("Elige una fecha y hora límite.")
       .refine((f) => f.getTime() > Date.now() + 60 * 60 * 1000, "La fecha límite debe ser al menos dentro de una hora."),
     // "$1,250.50" -> 125050 centavos, sin pasar por flotantes.
     precio: z
@@ -73,8 +93,42 @@ const esquema = z
     minutosPago: entero("Los minutos para pagar van de 6 a 1,440 (24 horas).", 6, 1440),
     // Todo o nada: tiempo para pagar cuando se junta el mínimo.
     minutosQuorum: entero("El tiempo para pagar va de 6 a 1,440 minutos (24 horas).", 6, 1440),
+    // Eventos: cuándo es y dónde. Se revisan en superRefine solo si es evento.
+    fechaEvento: fechaMx("Elige la fecha y hora del evento.").optional(),
+    finEvento: fechaMx("Elige una fecha y hora de término válidas.").optional(),
+    ubicacion: z.enum(UBICACIONES, "Elige si es presencial, en línea o si no aplica."),
+    lugar: textoOpcional(120, "El nombre del lugar no puede pasar de 120 caracteres."),
+    direccion: textoOpcional(300, "La dirección no puede pasar de 300 caracteres."),
+    plataforma: textoOpcional(80, "La plataforma no puede pasar de 80 caracteres."),
   })
   .superRefine((d, ctx) => {
+    if (d.tipo === "evento") {
+      if (!d.fechaEvento) {
+        ctx.addIssue({ code: "custom", path: ["fechaEvento"], message: "Elige la fecha y hora del evento." });
+      } else {
+        if (d.fechaLimite.getTime() > d.fechaEvento.getTime()) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["fechaLimite"],
+            message: "La fecha límite para apartar no puede ser después de que empiece el evento.",
+          });
+        }
+        if (d.finEvento && d.finEvento.getTime() <= d.fechaEvento.getTime()) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["finEvento"],
+            message: "El evento debe terminar después de que empieza.",
+          });
+        }
+      }
+      if (d.ubicacion === "presencial" && !d.lugar) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lugar"],
+          message: "Escribe el nombre del lugar, por ejemplo Deportivo Coyoacán.",
+        });
+      }
+    }
     if (d.maximoPorPersona !== undefined) {
       if (d.personasPorEquipo !== 1) {
         ctx.addIssue({
@@ -131,6 +185,13 @@ export function validarOferta(
     maximoPorPersona: valores.maximoPorPersona || undefined,
     minutosPago: valores.minutosPago || "15",
     minutosQuorum: valores.minutosQuorum || "60",
+    // Productos y preventas no llevan fecha ni ubicación: se ignora lo que llegue.
+    fechaEvento: (valores.tipo === "evento" && valores.fechaEvento) || undefined,
+    finEvento: (valores.tipo === "evento" && valores.finEvento) || undefined,
+    ubicacion: valores.tipo === "evento" ? valores.ubicacion || "no_aplica" : "no_aplica",
+    lugar: valores.tipo === "evento" && valores.ubicacion === "presencial" ? (valores.lugar ?? "") : "",
+    direccion: valores.tipo === "evento" && valores.ubicacion === "presencial" ? (valores.direccion ?? "") : "",
+    plataforma: valores.tipo === "evento" && valores.ubicacion === "en_linea" ? (valores.plataforma ?? "") : "",
   });
 
   if (resultado.success) return { ok: true, datos: resultado.data };

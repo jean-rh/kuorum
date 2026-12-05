@@ -57,8 +57,11 @@ export function datosOferta(o: OfertaPublica, slug: string, estado: Estado): Rec
       description: descripcion,
       url,
       image: [imagen],
-      // La oferta no guarda la fecha del evento: se usa la fecha límite para apartar.
-      startDate: o.deadline,
+      // Ofertas anteriores a 0021_fecha_lugar.sql no tienen fecha del evento:
+      // ahí se usa la fecha límite para apartar.
+      startDate: o.event_starts_at ?? o.deadline,
+      ...(o.event_ends_at ? { endDate: o.event_ends_at } : {}),
+      ...lugarDelEvento(o, url),
       eventStatus: estado.cancelada ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
       maximumAttendeeCapacity: o.units * o.group_size,
       ...(o.disponibles !== null ? { remainingAttendeeCapacity: o.disponibles * o.group_size } : {}),
@@ -76,6 +79,30 @@ export function datosOferta(o: OfertaPublica, slug: string, estado: Estado): Rec
     image: [imagen],
     offers: oferta,
   };
+}
+
+// Presencial: Place con dirección; en línea: VirtualLocation con la página de
+// la oferta (el link para entrar no se publica); no aplica: sin ubicación.
+function lugarDelEvento(o: OfertaPublica, url: string): Record<string, unknown> {
+  if (o.location_type === "presencial" && o.venue_name) {
+    return {
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      location: {
+        "@type": "Place",
+        name: o.venue_name,
+        address: o.venue_address
+          ? { "@type": "PostalAddress", streetAddress: o.venue_address, addressCountry: "MX" }
+          : { "@type": "PostalAddress", addressCountry: "MX" },
+      },
+    };
+  }
+  if (o.location_type === "en_linea") {
+    return {
+      eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+      location: { "@type": "VirtualLocation", url, ...(o.online_platform ? { name: o.online_platform } : {}) },
+    };
+  }
+  return {};
 }
 
 // Preguntas frecuentes de la página de inicio: se muestran en la página y se
