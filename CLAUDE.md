@@ -136,6 +136,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - "Exportar CSV": `/panel/[oferta]/exportar` (`exportar_apartados`), una fila por persona con el celular completo. Solo el dueño.
 - Pruebas contra la base real: `npm run probar:permisos` (llave pública sin sesión) y `npm run probar:organizadores` (dos organizadores con sesión; crea usuarios y datos de prueba y los borra al terminar).
 
+## Pantalla grande
+
+- "Pantalla grande" en `/panel/[oferta]` abre `/o/[slug]/en-vivo` en otra pestaña (`PantallaGrande` en `src/app/o/[slug]/en-vivo/pantalla.tsx`), con "Pantalla completa" (`requestFullscreen` necesita un clic) y Wake Lock. **Solo el dueño** (sesión y `cargarOfertaPropiaPorSlug`, service_role filtrado por dueño): muestra alias, así que no es pública como `/o/[slug]`. Sin sesión, a `/entrar?siguiente=`; con otra cuenta, 404. noindex (metadata y `X-Robots-Tag`).
+- Siempre oscura (fondo Tinta): nombre, "7 de 10" enorme con barra (confirmados de las unidades; en Todo o nada, mientras se junta, apuntados del mínimo con "Faltan 3 para que se arme"), los alias que confirman (en equipos, los equipos completos; en Todo o nada, también los apuntados) con `motion-safe:animate-entra`, y el QR del link de la oferta (`qrSvg` con `absoluta`) abajo a la derecha.
+- Se actualiza cada 3 s con `/api/panel/[oferta]/en-vivo` (`cargarEnVivo` en `src/lib/panel/datos.ts`, sobre `mis_apartados`): solo alias, nombre del equipo, cantidad y conteos; el celular enmascarado se descarta en el servidor. Al llegar al mínimo o al confirmarse todas las unidades con la pantalla abierta, confeti (`Confeti`, canvas; con "reducir movimiento" no se dibuja) y el aviso "¡Se juntó el mínimo!" / "¡Se agotaron los lugares!" en una región `role="status"`.
+
 ## Entrada (check-in)
 
 - `/panel/[oferta]/entrada` (solo el dueño, `Escaner` en `src/app/panel/[oferta]/entrada/escaner.tsx`): abre la cámara trasera y lee el QR del comprobante con `BarcodeDetector` si el navegador lo soporta y con `jsqr` (importado solo si hace falta) si no. `codigoDelQr` saca el código de la URL `/c/[codigo]`. Abajo, "¿No lee el QR?" registra por folio (`K-0001234`, `0001234` o `1234`).

@@ -130,3 +130,19 @@ export function formatearHora(iso: string): string {
     timeZone: "America/Mexico_City",
   }).format(new Date(iso));
 }
+
+// Pantalla grande (/o/[slug]/en-vivo): solo nombres para mostrar (alias o
+// nombre del equipo) y conteos. Nunca celulares, montos ni folios.
+export type PersonaEnVivo = { id: string; nombre: string; cantidad: number };
+
+export type EnVivo = {
+  // Unidades confirmadas (pagadas): suma de cantidades; cada equipo cuenta 1.
+  confirmados: number;
+  // Apuntados en Todo o nada (committed_units). null si no se pudo leer.
+  juntados: number | null;
+  // Unidades disponibles (available_units). null si no se pudo leer.
+  disponibles: number | null;
+  quorumAlcanzado: boolean;
+  // Confirmados (y, mientras se junta el mínimo, apuntados), lo más nuevo primero.
+  personas: PersonaEnVivo[];
+};

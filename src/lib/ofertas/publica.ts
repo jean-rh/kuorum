@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { TipoOferta } from "./textos";
 
-const esquemaSlug = z
+export const esquemaSlug = z
   .string()
   .min(3)
   .max(80)

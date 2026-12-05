@@ -74,6 +74,7 @@ const nextConfig: NextConfig = {
       "/o/:slug/equipo/:ruta*",
       "/o/:slug/espera/:ruta*",
       "/o/:slug/recuperar",
+      "/o/:slug/en-vivo",
       "/api/:ruta*",
     ]
       .map((source) => ({ source, headers: noIndexar }))

@@ -104,13 +104,28 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
         >
           <span className="truncate">/o/{oferta.slug}</span>
         </Link>
-        <a
-          href={`/panel/${oferta.id}/exportar`}
-          download
-          className={claseBoton({ variante: "secundario", tamano: "chico" })}
-        >
-          Exportar CSV
-        </a>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {/* Pantalla grande para proyectar el quórum, en otra pestaña. */}
+          <a
+            href={`/o/${oferta.slug}/en-vivo`}
+            target="_blank"
+            rel="noopener"
+            className={claseBoton({ variante: "secundario", tamano: "chico" })}
+          >
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+              <rect x="3" y="4" width="18" height="12" rx="1.5" />
+              <path d="M8 20h8M12 16v4" strokeLinecap="round" />
+            </svg>
+            Pantalla grande
+          </a>
+          <a
+            href={`/panel/${oferta.id}/exportar`}
+            download
+            className={claseBoton({ variante: "secundario", tamano: "chico" })}
+          >
+            Exportar CSV
+          </a>
+        </div>
       </div>
 
       {resultado.ok ? (

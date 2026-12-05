@@ -3,7 +3,15 @@ import "server-only";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
-import type { AlertasOferta, ApartadoPanel, DetalleOferta, MetricasOferta, PagoPorAtender } from "./tipos";
+import type {
+  AlertasOferta,
+  ApartadoPanel,
+  DetalleOferta,
+  EnVivo,
+  MetricasOferta,
+  PagoPorAtender,
+  PersonaEnVivo,
+} from "./tipos";
 
 // Lecturas del panel. Con el cliente de la sesión (llave anon + cookies): las
 // funciones de 0016_panel.sql filtran por auth.uid(), así que un organizador
@@ -222,5 +230,60 @@ export async function cargarOfertaParaDuplicar(
     whatsapp: texto(data.contacto_whatsapp),
     // Como borrador: nadie puede abrir el link hasta que lo publique.
     publicar: "",
+  };
+}
+
+// Pantalla grande: la oferta por slug, solo si es del usuario (mismo filtro por
+// dueño que cargarOfertaPropia).
+export async function cargarOfertaPropiaPorSlug(slug: string, duenoId: string) {
+  const { data, error } = await createAdminClient()
+    .from("offers")
+    .select("id, slug, type, name, units, group_size, min_units, quorum_reached_at")
+    .eq("slug", slug)
+    .eq("owner_id", duenoId)
+    .maybeSingle();
+  if (error) console.error("[en-vivo] No se pudo leer la oferta", error.code, error.message);
+  return data;
+}
+
+const MAXIMO_PERSONAS_EN_VIVO = 60;
+
+// Lo que muestra la pantalla grande, con mis_apartados (filtrada por
+// auth.uid()). Solo alias o nombre de equipo: el celular enmascarado que trae
+// la función se descarta aquí y nunca sale del servidor.
+export async function cargarEnVivo(
+  supabase: ClienteSupabase,
+  oferta: { id: string; min_units: number | null; quorum_reached_at: string | null },
+): Promise<EnVivo | null> {
+  const [apartados, avance] = await Promise.all([
+    supabase.rpc("mis_apartados", { p_offer_id: oferta.id }),
+    cargarAvance(supabase, oferta.id),
+  ]);
+  if (apartados.error) {
+    console.error("[en-vivo] No se pudieron leer los apartados", apartados.error.code, apartados.error.message);
+    return null;
+  }
+  const filas = (apartados.data as Pick<ApartadoPanel, "id" | "equipo" | "alias" | "estado" | "integrantes" | "cantidad">[] | null) ?? [];
+  const juntados = avance?.juntados ?? null;
+  const quorumAlcanzado =
+    Boolean(oferta.quorum_reached_at) || (oferta.min_units !== null && (juntados ?? 0) >= oferta.min_units);
+  // Mientras se junta el mínimo, los apuntados también salen (todavía nadie paga).
+  const visibles = new Set(oferta.min_units !== null && !quorumAlcanzado ? ["confirmado", "comprometido"] : ["confirmado"]);
+
+  let confirmados = 0;
+  const personas: PersonaEnVivo[] = [];
+  for (const f of filas) {
+    const cantidad = f.integrantes !== null ? 1 : Number(f.cantidad ?? 1);
+    if (f.estado === "confirmado") confirmados += cantidad;
+    if (visibles.has(f.estado) && personas.length < MAXIMO_PERSONAS_EN_VIVO) {
+      personas.push({ id: f.id, nombre: (f.integrantes !== null && f.equipo) || f.alias, cantidad });
+    }
+  }
+  return {
+    confirmados,
+    juntados,
+    disponibles: avance?.disponibles ?? null,
+    quorumAlcanzado,
+    personas,
   };
 }
