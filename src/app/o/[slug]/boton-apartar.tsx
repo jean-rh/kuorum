@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useState } from "react";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
 import { Campo, Entrada, MensajeError } from "@/components/ui/campo";
+import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { Barra } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import type { ModoPago } from "@/lib/apartados/esquema";
@@ -165,6 +166,7 @@ function HojaApartar({
   onCerrar: () => void;
 }) {
   const [estado, accion, enviando] = useActionState(apartarLugar.bind(null, slug), inicial);
+  const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
   // Controlados: React reinicia los formularios tras una action y no queremos
   // que la persona tenga que reescribir todo si hubo un error.
   const [alias, setAlias] = useState(estado.alias ?? "");
@@ -177,7 +179,7 @@ function HojaApartar({
       enviando={enviando}
       onCerrar={onCerrar}
     >
-      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+      <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
           <Entrada
             id="alias"
@@ -238,6 +240,7 @@ function HojaApuntarse({
   onCerrar: () => void;
 }) {
   const [estado, accion, enviando] = useActionState(apuntarse.bind(null, slug), inicialApuntarse);
+  const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
 
@@ -247,7 +250,7 @@ function HojaApuntarse({
 
   return (
     <Hoja titulo="Apúntate" texto={explicacion} enviando={enviando} onCerrar={onCerrar}>
-      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+      <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
           <Entrada
             id="alias"
@@ -423,6 +426,7 @@ function HojaEquipo({
   onCerrar: () => void;
 }) {
   const [estado, accion, enviando] = useActionState(apartarEquipo.bind(null, slug), inicialEquipo);
+  const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
   // Controlados, igual que en HojaApartar: un error no borra lo escrito.
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
@@ -450,7 +454,7 @@ function HojaEquipo({
       enviando={enviando}
       onCerrar={onCerrar}
     >
-      <form action={accion} noValidate className="mt-5 flex flex-col gap-4">
+      <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
         <Campo id="equipo" etiqueta="Nombre del equipo" error={e?.equipo}>
           <Entrada
             id="equipo"

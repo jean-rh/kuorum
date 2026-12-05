@@ -15,6 +15,7 @@ import {
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
 import { AreaTexto, Campo, Entrada, MensajeError } from "@/components/ui/campo";
+import { useEnfocarError } from "@/components/ui/enfocar-error";
 import type { CampoOferta } from "@/lib/ofertas/esquema";
 import { crearOferta, type EstadoNuevaOferta } from "./acciones";
 
@@ -22,6 +23,7 @@ const inicial: EstadoNuevaOferta = {};
 
 export function FormularioNuevaOferta() {
   const [estado, accion, enviando] = useActionState(crearOferta, inicial);
+  const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
   const v = estado.valores ?? {};
   const [tipo, setTipo] = useState<TipoOferta>(
     (TIPOS_OFERTA as readonly string[]).includes(v.tipo ?? "") ? (v.tipo as TipoOferta) : "evento",
@@ -40,7 +42,7 @@ export function FormularioNuevaOferta() {
 
   return (
     // key: al volver con errores, React remonta los campos con los valores enviados.
-    <form key={JSON.stringify(v)} action={accion} noValidate className="flex flex-col gap-6">
+    <form ref={formulario} key={JSON.stringify(v)} action={accion} noValidate className="flex flex-col gap-6">
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-texto">¿Qué vas a ofrecer?</legend>
         <div className="grid grid-cols-3 gap-2">

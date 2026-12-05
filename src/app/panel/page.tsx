@@ -151,7 +151,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                           {o.group_size >= 2 ? ` · equipos de ${o.group_size}` : ""}
                           {o.min_units ? " · Todo o nada" : ""}
                         </p>
-                        <p className="mt-0.5 truncate font-titulo text-lg font-semibold">{o.nombre}</p>
+                        <p className="mt-0.5 line-clamp-2 font-titulo text-lg leading-snug font-semibold">{o.nombre}</p>
                       </div>
                       <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
                     </div>

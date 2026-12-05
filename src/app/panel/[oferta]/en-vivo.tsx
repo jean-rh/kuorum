@@ -192,7 +192,7 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
     <Tarjeta as="li" relleno="ninguno" className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-titulo text-base font-semibold">
+          <p className="line-clamp-2 font-titulo text-base leading-snug font-semibold">
             {esEquipo && a.equipo ? a.equipo : a.alias}
           </p>
           <p className="truncate text-xs text-texto/60">

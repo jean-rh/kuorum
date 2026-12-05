@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada } from "@/components/ui/campo";
+import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { unirseEquipo, type EstadoUnirse } from "./acciones";
 
@@ -16,10 +17,11 @@ export function FormularioUnirse({ token, parte }: { token: string; parte: strin
   const [alias, setAlias] = useState(estado.alias ?? "");
   const [celular, setCelular] = useState("");
   const e = estado.errores;
+  const formulario = useEnfocarError<HTMLFormElement>(e);
 
   return (
     <Tarjeta className="mt-3">
-      <form action={accion} noValidate className="flex flex-col gap-4">
+      <form ref={formulario} action={accion} noValidate className="flex flex-col gap-4">
         <h2 className="font-titulo text-lg font-semibold">Únete y paga tu parte</h2>
 
         <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={e?.alias}>
