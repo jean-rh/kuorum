@@ -11,6 +11,10 @@ const inicial: EstadoEnlace = { estado: "inicial" };
 
 const MENSAJE_LIMITE_CORREOS = "Enviamos muchos correos seguidos. Espera unos minutos o usa el código del último correo.";
 
+// Segundos antes de poder pedir otro código. Solo es interfaz: el servidor
+// limita los correos con dentroDelLimite("entrar") y Supabase.
+const ESPERA_REENVIO = 60;
+
 export function FormularioEntrar({ siguiente }: { siguiente?: string }) {
   // Cambiar de correo vuelve a montar el formulario desde cero.
   const [intento, setIntento] = useState(0);
@@ -91,6 +95,28 @@ function PantallaCodigo({
   const formulario = useRef<HTMLFormElement>(null);
   const [codigo, setCodigo] = useState("");
 
+  // "Reenviar código": deshabilitado ESPERA_REENVIO segundos desde el último envío.
+  const [restantes, setRestantes] = useState(ESPERA_REENVIO);
+  useEffect(() => {
+    if (restantes <= 0) return;
+    const t = setTimeout(() => setRestantes((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [restantes]);
+  const [reenvio, reenviar, reenviando] = useActionState(async (anterior: EstadoEnlace, datos: FormData) => {
+    const r = await enviarEnlace(anterior, datos);
+    // Con correo nuevo (o con el límite de correos) se vuelve a esperar.
+    if (r.estado === "enviado" || r.estado === "limite") setRestantes(ESPERA_REENVIO);
+    return r;
+  }, inicial);
+  const avisoReenvio =
+    reenvio.estado === "enviado"
+      ? "Listo, te enviamos un código nuevo. Usa el del correo más reciente."
+      : reenvio.estado === "limite"
+        ? MENSAJE_LIMITE_CORREOS
+        : reenvio.estado === "error"
+          ? reenvio.mensaje
+          : "";
+
   // Solo números y máximo 6. Si llegan los 6 de golpe (pegado o el teclado
   // del celular que lo lee del correo), se manda solo.
   function cambiarCodigo(texto: string) {
@@ -129,8 +155,11 @@ function PantallaCodigo({
           </Aviso>
         ) : (
           <Aviso tipo="exito" titulo="Revisa tu correo" grande role="status">
-            Te mandamos un enlace y un código a <strong className="break-all text-texto">{correo}</strong>. Abre el
-            enlace en este mismo celular o computadora, o escribe aquí el código.
+            Te enviamos un código a <strong className="break-all text-texto">{correo}</strong>. Si no lo ves en 1
+            minuto, revisa tu carpeta de spam o promociones.
+            <span className="mt-2 block text-sm text-texto/70">
+              El mismo correo trae un enlace: también puedes abrirlo en este mismo celular o computadora.
+            </span>
           </Aviso>
         )}
       </div>
@@ -164,8 +193,25 @@ function PantallaCodigo({
         </Boton>
       </form>
 
+      <form action={reenviar} className="flex flex-col gap-2">
+        <CampoTrampa />
+        <input type="hidden" name="correo" value={correo} />
+        {siguiente ? <input type="hidden" name="siguiente" value={siguiente} /> : null}
+        <Boton type="submit" variante="secundario" disabled={restantes > 0 || reenviando} ancho>
+          {reenviando
+            ? "Reenviando…"
+            : restantes > 0
+              ? `Reenviar código (0:${String(restantes).padStart(2, "0")})`
+              : "Reenviar código"}
+        </Boton>
+        {/* Región que ya existe antes del cambio: anuncia el resultado, no cada segundo. */}
+        <p role="status" className={`text-center text-sm ${reenvio.estado === "enviado" ? "text-verde-texto" : "text-texto/70"}`}>
+          {avisoReenvio}
+        </p>
+      </form>
+
       <Boton type="button" variante="texto" onClick={onOtroCorreo} ancho>
-        Usar otro correo o pedir un código nuevo
+        Usar otro correo
       </Boton>
     </div>
   );
