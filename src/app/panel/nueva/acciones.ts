@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { TERMINOS_VERSION } from "@/lib/legal";
 import { CAMPOS_OFERTA, validarOferta, type CampoOferta } from "@/lib/ofertas/esquema";
 import { conSufijo, slugBase } from "@/lib/ofertas/slug";
 import { createClient } from "@/lib/supabase/server";
@@ -48,6 +49,9 @@ export async function crearOferta(
     payment_window_minutes: d.minutosPago,
     quorum_payment_minutes: d.minutosQuorum,
     published: valores.publicar === "on",
+    // Ya validado (casilla obligatoria). La hora la pone la base con now()
+    // (0022_terminos.sql); esta oferta necesita esa migración.
+    terminos_version: TERMINOS_VERSION,
     // Fecha y ubicación solo en eventos (0021_fecha_lugar.sql). Productos y
     // preventas no mandan estas columnas, así se pueden crear sin esa migración.
     ...(d.tipo === "evento"

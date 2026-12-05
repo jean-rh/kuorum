@@ -133,9 +133,10 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 
 ## Términos y privacidad
 
-- `/terminos` y `/privacidad` (`DocumentoLegal` y `Seccion` en `src/components/legal.tsx`): aviso de privacidad según la LFPDPPP (responsable, datos, finalidades, transferencias a pey y al organizador, conservación hasta 12 meses después del cierre y derechos ARCO por correo) y términos (no es producto oficial de pey ni de Banco de México, el dinero va directo al organizador, los reembolsos son suyos, actividades prohibidas). La fecha de versión es `ACTUALIZADO` en `src/lib/legal.ts`.
+- `/terminos` y `/privacidad` (`DocumentoLegal` y `Seccion` en `src/components/legal.tsx`): aviso de privacidad según la LFPDPPP (responsable, datos, finalidades, transferencias a pey y al organizador, conservación hasta 12 meses después de la fecha límite y derechos ARCO por correo) y términos (no es producto oficial de pey ni de Banco de México, el dinero va directo al organizador, los reembolsos son suyos, actividades prohibidas). La fecha de versión es `ACTUALIZADO` en `src/lib/legal.ts`.
 - Bajo los botones de enviar de "Apartar", "Me apunto", "Apartar para mi equipo" y "Unirme" va `AceptarAlContinuar` ("Al continuar aceptas los términos y el aviso de privacidad", enlaces en otra pestaña).
-- Nueva oferta pide la casilla "Acepto los términos de uso" (`terminos`, `z.literal("on")` en `src/lib/ofertas/esquema.ts`). No se guarda en la base.
+- Nueva oferta pide la casilla "Acepto los términos de uso" (`terminos`, `z.literal("on")` en `src/lib/ofertas/esquema.ts`) y guarda `offers.terminos_version` (`TERMINOS_VERSION` en `src/lib/legal.ts`, la fecha de los textos; cámbiala junto con `ACTUALIZADO`). `terminos_aceptados_en` lo pone la base con `now()` al insertar y un trigger impide que el dueño cambie cualquiera de las dos (`supabase/migrations/0022_terminos.sql`). Crear ofertas necesita esa migración.
+- Conservación (`supabase/migrations/0023_conservacion.sql`): `borrar_datos_vencidos`, diaria con pg_cron (09:00 UTC, `kuorum-borrar-datos-vencidos`), deja el alias como "Datos borrados" y el celular en null (`members` y `reservations.holder_alias`, con `datos_borrados_en`) en apartados de ofertas con fecha límite de hace más de 12 meses. Conserva montos, estados, folios y comprobantes, y no toca apartados con pagos por atender sin resolver. Si se cambia este comportamiento, hay que cambiar el texto de `/privacidad`.
 
 ## Identidad visual
 

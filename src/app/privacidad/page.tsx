@@ -77,9 +77,13 @@ export default function Privacidad() {
 
       <Seccion titulo="Cuánto tiempo los guardamos">
         <p>
-          Mientras la oferta esté activa y hasta 12 meses después de que cierre, para aclaraciones y reembolsos.
-          Después los borramos. Si lo pides antes, los borramos en cuanto ya no haga falta un cobro o reembolso
-          pendiente.
+          Mientras la oferta esté activa y hasta 12 meses después de su fecha límite, para aclaraciones y reembolsos.
+          Pasado ese plazo, una tarea diaria borra tu alias y tu celular. El organizador conserva solo montos y folios,
+          sin datos tuyos.
+        </p>
+        <p>
+          Si hay un reembolso pendiente, los guardamos hasta que se resuelva. Si nos pides borrarlos antes, lo hacemos
+          en cuanto no haga falta para un cobro o reembolso pendiente.
         </p>
       </Seccion>
 
