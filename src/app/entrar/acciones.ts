@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
+import { origenDelSitio } from "@/lib/origen";
 import { rutaInternaSegura } from "@/lib/redireccion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,16 +62,4 @@ export async function enviarEnlace(
 // Para diagnóstico: nunca imprime el valor, solo si existe y cuánto mide.
 function describirVariable(valor: string | undefined) {
   return valor ? { existe: true, longitud: valor.length } : { existe: false };
-}
-
-// Supabase solo acepta redirecciones a URLs de su lista permitida, así que
-// un encabezado manipulado no puede mandar el enlace a otro dominio.
-async function origenDelSitio(): Promise<string> {
-  const h = await headers();
-  const origen = z.url().safeParse(h.get("origin"));
-  if (origen.success) return new URL(origen.data).origin;
-
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const protocolo = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${protocolo}://${host}`;
 }

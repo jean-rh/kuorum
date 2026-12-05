@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ultimos4, type Quien } from "@/lib/apartados/esquema";
 import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
+import { qrComprobante } from "@/lib/comprobante";
 import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
 import { Estado, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
@@ -57,7 +58,7 @@ export function Esqueleto() {
   );
 }
 
-export function PantallaEquipo({
+export async function PantallaEquipo({
   slug,
   oferta,
   reservacion: r,
@@ -176,10 +177,12 @@ export function PantallaEquipo({
       yo.charges
         .filter((c) => c.status === "pagado")
         .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
+    const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
       <EquipoEnVivo inicial={publico}>
         <Confirmado
           id={llave}
+          qr={qr}
           titulo="¡Tu equipo ya entró!"
           folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${llave.slice(0, 8).toUpperCase()}`}
           oferta={oferta}

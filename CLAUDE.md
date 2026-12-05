@@ -96,6 +96,11 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - "Exportar CSV": `/panel/[oferta]/exportar` (`exportar_apartados`), una fila por persona con el celular completo. Solo el dueño.
 - Pruebas contra la base real: `npm run probar:permisos` (llave pública sin sesión) y `npm run probar:organizadores` (dos organizadores con sesión; crea usuarios y datos de prueba y los borra al terminar).
 
+## Comprobante verificable
+
+- El comprobante de "¡Ya quedaste!" (folio `K-` + numRef) es un boleto con un QR que abre `/c/[codigo]`. `codigo` es `charges.comprobante_code` (`supabase/migrations/0017_comprobante.sql`): 64 hex aleatorios por cobro, nunca el folio. El QR se dibuja en el servidor (`qrComprobante` en `src/lib/comprobante/index.ts`); si el código no se puede leer, el comprobante sale sin QR.
+- `/c/[codigo]` es pública, con noindex (metadata y `X-Robots-Tag` en `next.config.ts`). Solo dice "Comprobante válido" (verde) si el cobro está `pagado`, el integrante sigue `pagado` y la reservación está `confirmado`; muestra oferta, alias, equipo, fecha de pago y estado actual. Si no existe, se devolvió o quedó por devolver: "Este comprobante no es válido" (coral). Nunca celulares ni montos.
+
 ## Identidad visual
 
 | Nombre | Hex | Uso sugerido |

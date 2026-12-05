@@ -1,0 +1,158 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import { Suspense, type ReactNode } from "react";
+import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
+
+// Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
+// Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
+// ni montos. No se indexa en buscadores.
+export const metadata: Metadata = {
+  title: "Comprobante · Kuorum",
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  referrer: "no-referrer",
+};
+
+const ZONA = "America/Mexico_City";
+
+export default function ComprobantePage({ params }: PageProps<"/c/[codigo]">) {
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-8">
+      <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-3xl bg-tinta/10" aria-hidden />}>
+        <Verificacion params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">) {
+  const { codigo: crudo } = await params;
+  const codigo = esquemaCodigoComprobante.safeParse(crudo);
+
+  await io();
+  const comprobante = codigo.success ? await leerComprobante(codigo.data) : { valido: false as const };
+  const consulta = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: ZONA }).format(
+    new Date(),
+  );
+
+  if (!comprobante.valido) {
+    return (
+      <Boleto
+        encabezado="bg-tinta"
+        banda="bg-coral"
+        icono={<path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" />}
+        estado="Este comprobante no es válido"
+        pie={`Consultado el ${consulta}`}
+      >
+        <p className="text-sm leading-relaxed text-tinta/70">
+          No existe, el pago fue devuelto o el lugar ya no está confirmado. No lo aceptes como pase de entrada.
+        </p>
+      </Boleto>
+    );
+  }
+
+  const pagado = new Date(comprobante.pagadoEl);
+  const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: ZONA }).format(pagado);
+  const hora = new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(pagado);
+
+  return (
+    <Boleto
+      encabezado="bg-violeta"
+      banda="bg-verde"
+      oferta={comprobante.oferta}
+      icono={<path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />}
+      estado="Comprobante válido"
+      pie={`Verificado en vivo el ${consulta}`}
+    >
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <Dato etiqueta="A nombre de" className="col-span-2">
+          <span className="font-titulo text-2xl font-bold tracking-tight">{comprobante.alias}</span>
+        </Dato>
+        {comprobante.equipo ? (
+          <Dato etiqueta="Equipo" className="col-span-2">
+            {comprobante.equipo}
+          </Dato>
+        ) : null}
+        <Dato etiqueta="Fecha de pago">{fecha}</Dato>
+        <Dato etiqueta="Hora">{hora}</Dato>
+        <Dato etiqueta="Estado actual" className="col-span-2">
+          <span className="inline-flex items-center gap-2">
+            <span className="size-2.5 rounded-full bg-verde" aria-hidden />
+            {comprobante.estado}
+          </span>
+        </Dato>
+      </dl>
+    </Boleto>
+  );
+}
+
+// Pase tipo boleto: encabezado con la marca, banda de estado, cuerpo y, tras la
+// perforación, el talón con la hora de la consulta.
+function Boleto({
+  encabezado,
+  banda,
+  oferta,
+  icono,
+  estado,
+  pie,
+  children,
+}: {
+  encabezado: string;
+  banda: string;
+  oferta?: string;
+  icono: ReactNode;
+  estado: string;
+  pie: string;
+  children: ReactNode;
+}) {
+  return (
+    <article className="overflow-hidden rounded-3xl bg-white shadow-2xl shadow-tinta/15 motion-safe:animate-entra">
+      <header className={`${encabezado} px-5 pt-5 pb-6 text-white`}>
+        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em]">
+          <span className="font-titulo text-base normal-case tracking-tight">Kuorum</span>
+          <span className="opacity-70">Comprobante</span>
+        </div>
+        {oferta ? (
+          <>
+            <p className="mt-5 text-xs uppercase tracking-wide opacity-70">Oferta</p>
+            <p className="mt-1 font-titulo text-[1.75rem] font-bold leading-[1.1] tracking-tight break-words">
+              {oferta}
+            </p>
+          </>
+        ) : null}
+      </header>
+
+      <div className={`${banda} flex items-center gap-3 px-5 py-4 text-white`}>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20">
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+            {icono}
+          </svg>
+        </span>
+        <h1 className="font-titulo text-xl font-bold leading-tight" role="status">
+          {estado}
+        </h1>
+      </div>
+
+      <div className="p-5 text-tinta">{children}</div>
+
+      <div className="relative" aria-hidden>
+        <div className="mx-5 border-t-2 border-dashed border-tinta/15" />
+        <div className="absolute -top-3 -left-3 size-6 rounded-full bg-hueso" />
+        <div className="absolute -top-3 -right-3 size-6 rounded-full bg-hueso" />
+      </div>
+
+      <footer className="flex items-center justify-between gap-3 px-5 pt-4 pb-5 text-xs text-tinta/50">
+        <span>{pie}</span>
+        <span className="font-titulo font-semibold text-violeta">kuorum</span>
+      </footer>
+    </article>
+  );
+}
+
+function Dato({ etiqueta, className = "", children }: { etiqueta: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      <dt className="text-xs uppercase tracking-wide text-tinta/50">{etiqueta}</dt>
+      <dd className="mt-1 font-medium break-words">{children}</dd>
+    </div>
+  );
+}

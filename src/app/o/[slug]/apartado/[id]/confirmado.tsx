@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import { llaveCelebrar } from "@/lib/apartados/estado";
+import type { QrComprobante } from "@/lib/comprobante";
 import { lanzarConfeti, prefiereMenosMovimiento } from "./confeti";
 
-// "¡Ya quedaste!" con comprobante. Los datos vienen del servidor; si esta
+// "¡Ya quedaste!" con comprobante tipo boleto: arriba los datos y, tras la
+// perforación, el QR que abre /c/[codigo] para verificarlo en la entrada. Los datos vienen del servidor; si esta
 // pantalla vio llegar el pago (Esperando dejó la marca), celebra una sola vez:
 // confeti breve y vibración en Android. Con "reducir movimiento" no hay
 // confeti, ni vibración, ni animaciones.
@@ -17,6 +19,7 @@ export function Confirmado({
   monto,
   mensaje = "Tu pago llegó y tu lugar está confirmado. Nos vemos ahí.",
   titulo = "¡Ya quedaste!",
+  qr = null,
 }: {
   id: string;
   folio: string;
@@ -26,6 +29,7 @@ export function Confirmado({
   monto: string;
   mensaje?: string;
   titulo?: string;
+  qr?: QrComprobante | null;
 }) {
   useEffect(() => {
     let celebrar = false;
@@ -90,9 +94,35 @@ export function Confirmado({
           <dd className="text-right font-titulo text-lg font-bold text-tinta">{monto}</dd>
         </dl>
 
-        <p className="mt-4 text-xs leading-relaxed text-tinta/50">
-          Guarda este folio o toma captura de pantalla: con él el organizador encuentra tu pago.
-        </p>
+        <div className="relative -mx-5 mt-5" aria-hidden>
+          <div className="border-t-2 border-dashed border-tinta/15" />
+          <div className="absolute -top-3 -left-3 size-6 rounded-full bg-hueso" />
+          <div className="absolute -top-3 -right-3 size-6 rounded-full bg-hueso" />
+        </div>
+
+        {qr ? (
+          <div className="flex flex-col items-center pt-5">
+            <a href={qr.url} className="rounded-2xl bg-white p-1 ring-1 ring-tinta/10" aria-label="Verificar este comprobante">
+              <svg
+                viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
+                className="size-44"
+                shapeRendering="crispEdges"
+                role="img"
+                aria-label="Código QR para verificar el comprobante"
+              >
+                <rect width={qr.tamano} height={qr.tamano} fill="#ffffff" />
+                <path d={qr.trazo} fill="#0e0e1a" />
+              </svg>
+            </a>
+            <p className="mt-3 text-center text-xs leading-relaxed text-tinta/60">
+              Muéstralo en la entrada: al escanearlo se comprueba que tu pago es válido. También puedes tomarle captura.
+            </p>
+          </div>
+        ) : (
+          <p className="pt-5 text-xs leading-relaxed text-tinta/50">
+            Guarda este folio o toma captura de pantalla: con él el organizador encuentra tu pago.
+          </p>
+        )}
       </section>
     </>
   );

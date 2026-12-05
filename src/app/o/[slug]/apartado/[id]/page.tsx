@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { Suspense } from "react";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
+import { qrComprobante } from "@/lib/comprobante";
 import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
@@ -161,10 +162,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       integrante.charges
         .filter((c) => c.status === "pagado")
         .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
+    const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
       <>
         <Confirmado
           id={data.id}
+          qr={qr}
           folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${data.id.slice(0, 8).toUpperCase()}`}
           oferta={vista.oferta}
           alias={vista.alias}
