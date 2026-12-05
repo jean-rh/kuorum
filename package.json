@@ -11,7 +11,8 @@
     "webhook:simular": "tsx scripts/simular-webhook.ts",
     "probar:permisos": "tsx scripts/probar-permisos.ts",
     "probar:organizadores": "tsx scripts/probar-organizadores.ts",
-    "demos": "tsx scripts/crear-demos.ts"
+    "demos": "tsx scripts/crear-demos.ts",
+    "respaldo": "tsx scripts/respaldo.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

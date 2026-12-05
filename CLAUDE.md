@@ -64,6 +64,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | `SITIO_URL` | Solo servidor. URL pública (https://dominio) para sitemap, robots, canonical, imágenes OG, JSON-LD y el QR del comprobante (que nunca usa los encabezados de la petición). Si falta, se usa `VERCEL_PROJECT_PRODUCTION_URL` y luego `http://localhost:3000` (`src/lib/sitio.ts`). |
 | `CONTACTO_CORREO` | Solo servidor. Correo de contacto que muestran `/privacidad` y `/terminos` (`correoContacto` en `src/lib/legal.ts`). Si falta, dicen que pronto se publica. |
 | `PEY_SIMULAR_COBROS` | Solo servidor y solo desarrollo. Con `true`, Kuorum no llama a pey y crea cobros falsos (ver `src/lib/cobros.ts`). Se ignora siempre que `NODE_ENV` sea `production`. |
+| `CRON_SECRET` | Solo servidor. Secreto que Vercel manda como `Authorization: Bearer` al cron `/api/cron/mantener-activo`; sin él, la ruta responde 401. Va en las variables del proyecto en Vercel (16+ caracteres aleatorios). |
 
 ## Cobros CoDi
 
@@ -72,7 +73,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Si pey falla al apartar, el lugar se libera de inmediato. El error completo solo se registra en el servidor.
 - Para simular un pago: `npm run webhook:simular -- --numRef <numRef> --monto <pesos>` (agrega `--push` si el cobro fue por push).
 - El webhook confirma pagos con `confirmar_pago` (`supabase/migrations/0007_confirmar.sql`, versión actual en `0013_cubrir.sql`), en una sola transacción: un webhook-id se procesa una vez, el cobro se busca por `numRef` y, si el monto no coincide, queda en `revisar`. Un pago tardío se confirma solo si todavía hay lugar; si no, queda en `reembolso_pendiente`. Los dos casos aparecen en "Pagos por atender" del panel.
-- Un lugar se libera solo en cuanto vence: los conteos (`available_units`, `committed_units`, `apartar_lugar`, `confirmar_pago`) solo cuentan apartados con `expires_at > now()`. Marcarlos `vencido` en la base es solo para tenerla al día: lo hace `vencer_apartados` (`supabase/migrations/0008_vencer.sql`, versión actual en `0012_confirmar_equipos.sql`) al consultar el estado del apartado y, si hay pg_cron, una tarea cada minuto (`0009_limpieza.sql`). No se usan crons de Vercel.
+- Un lugar se libera solo en cuanto vence: los conteos (`available_units`, `committed_units`, `apartar_lugar`, `confirmar_pago`) solo cuentan apartados con `expires_at > now()`. Marcarlos `vencido` en la base es solo para tenerla al día: lo hace `vencer_apartados` (`supabase/migrations/0008_vencer.sql`, versión actual en `0012_confirmar_equipos.sql`) al consultar el estado del apartado y, si hay pg_cron, una tarea cada minuto (`0009_limpieza.sql`). No se usan crons de Vercel para vencer apartados (el único cron de Vercel es el de mantener activa la base; ver "Operación").
 - Los logs del webhook no llevan datos personales: solo webhook-id, numRef, tipo y montos.
 
 ## Equipos
@@ -141,6 +142,11 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Límites contra abuso, todo en Supabase (en Vercel cada petición puede correr en otro servidor): `dentroDelLimite(accion, clave?)` en `src/lib/limites.ts` llama a `limitar_accion` (`supabase/migrations/0028_limites_abuso.sql`), que cuenta y registra por IP y por clave (celular o correo) en una sola llamada sobre `action_attempts` (solo hashes sha-256). Los máximos están en la constante `LIMITES`: `apartar` (Apartar y Apartar para mi equipo), `unirse`, `apuntarse` (30 por IP y 5 por celular cada 10 minutos; la IP es generosa por el CGNAT), `cobro` (cambiar de método y "Yo te cubro"), `entrar` (por correo), `recuperar` (por celular, además del límite propio de 0020) y `comprobante` (abrir `/c/[codigo]`). Al pasarse: `MENSAJE_LIMITE` ("Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo."). Si la base falla, deja pasar y lo registra; sin 0028 usa `limitar_intento` (0025, solo IP). `borrar_intentos_viejos` borra intentos de más de 24 horas (pg_cron cada hora, `kuorum-borrar-intentos`). Toda acción pública nueva que cree apartados o cobros debe pasar por aquí.
 - Un celular, un apartado esperando pago por oferta (individual, compromiso, capitán o integrante): trigger `members_un_apartado_por_celular` (0028) lanza `celular_con_apartado`. Las acciones entonces buscan ese apartado con `apartado_pendiente` (`rutaApartadoPendiente` en `src/lib/apartados/pendiente.ts`) y mandan ahí a la persona, solo si el alias también coincide (con solo un celular no se abre el apartado de otro).
 - Campo trampa (honeypot): `<CampoTrampa />` (`src/components/ui/campo-trampa.tsx`) va en cada formulario público (Apartar, Me apunto, equipo, Unirme, recuperar y entrar) y `cayoEnLaTrampa` (`src/lib/trampa.ts`) rechaza en silencio si viene lleno (en entrar, responde "enviado" sin mandar nada).
+
+## Operación
+
+- `npm run respaldo` (`scripts/respaldo.ts`): exporta todas las tablas que expone la API de Supabase (las descubre solo) y los usuarios de Auth (id, correo y fechas) a `respaldos/respaldo-<fecha>.json`. `respaldos/` está en `.gitignore` porque lleva celulares y correos. Las tablas que service_role no puede leer (`action_attempts` y `recovery_attempts`, hashes de 24 h) salen como omitidas. Solo lee. Córrelo antes de cualquier borrado o migración: la base es la misma en local y en producción.
+- Cron de Vercel (`vercel.json`, una vez al día, permitido en Hobby): `/api/cron/mantener-activo` hace una consulta ligera a `offers` para que Supabase gratis no pause el proyecto tras 7 días sin actividad. Revisa `CRON_SECRET` con comparación de tiempo constante y queda fuera del proxy. Se puede quitar cuando el proyecto pase a un plan de pago o ya no se use.
 
 ## Términos y privacidad
 

@@ -61,7 +61,7 @@ function redirigirConCookies(destino: URL, base: NextResponse) {
 
 export const config = {
   matcher: [
-    // Todo menos estáticos, imágenes y el webhook de pey (no usa sesión).
-    "/((?!_next/static|_next/image|favicon.ico|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Todo menos estáticos, imágenes, el webhook de pey y el cron (no usan sesión).
+    "/((?!_next/static|_next/image|favicon.ico|api/webhooks|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

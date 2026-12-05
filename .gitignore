@@ -43,3 +43,6 @@ next-env.d.ts
 
 # QR generado por npm run cobro:prueba
 cobro-prueba.png
+
+# Respaldos de la base (npm run respaldo): tienen datos personales
+/respaldos/
