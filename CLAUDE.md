@@ -117,3 +117,5 @@ Tipografías:
 
 - **Space Grotesk** para títulos
 - **Inter** para texto
+
+Logo: "kuorum" en Space Grotesk Bold convertido a trazos, con la "o" como anillo de progreso (¾ violeta desde arriba en sentido horario, ¼ verde, extremos redondeados). Archivos en `public/marca/` (`kuorum-claro.svg`, `kuorum-oscuro.svg`, `kuorum-blanco.svg`, `anillo.svg`, `icono-192.png`, `icono-512.png`). En páginas se usa `<Logo />` de `src/components/logo.tsx` (tonos `claro`, `oscuro`, `blanco`). Favicon y apple-icon en `src/app/`, manifest en `src/app/manifest.ts`, imagen OG en `src/app/opengraph-image.tsx` (usa `src/assets/fuentes/SpaceGrotesk-Bold.ttf`, licencia OFL).

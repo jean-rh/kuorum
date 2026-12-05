@@ -9,6 +9,7 @@ import {
   type IntegranteEquipo,
   type ReservacionEquipo,
 } from "@/app/o/[slug]/equipo/[id]/pantalla";
+import { Logo } from "@/components/logo";
 import { esquemaIdIntegrante, esquemaToken } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 export default function PagoIntegrantePage({ params }: PageProps<"/e/[token]/pago/[integrante]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
-      <p className="px-1 font-titulo text-lg font-bold tracking-tight text-violeta">Kuorum</p>
+      <Logo className="mx-1 h-5 w-auto self-start" />
       <Suspense fallback={<Esqueleto />}>
         <PagoIntegrante params={params} />
       </Suspense>

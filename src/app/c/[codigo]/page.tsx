@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
+import { Logo } from "@/components/logo";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
 // Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
@@ -108,7 +109,7 @@ function Boleto({
     <article className="overflow-hidden rounded-3xl bg-white shadow-2xl shadow-tinta/15 motion-safe:animate-entra">
       <header className={`${encabezado} px-5 pt-5 pb-6 text-white`}>
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em]">
-          <span className="font-titulo text-base normal-case tracking-tight">Kuorum</span>
+          <Logo tono="blanco" className="h-4 w-auto" />
           <span className="opacity-70">Comprobante</span>
         </div>
         {oferta ? (

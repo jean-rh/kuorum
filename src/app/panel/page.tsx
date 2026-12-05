@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "./acciones";
 import { CopiarLink } from "./copiar-link";
 import { PagosPorAtender } from "./pagos-por-atender";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Panel · Kuorum",
@@ -17,7 +18,7 @@ export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
       <header className="flex items-center justify-between">
-        <p className="font-titulo text-xl font-bold text-violeta">Kuorum</p>
+        <Logo className="h-6 w-auto" />
         <form action={cerrarSesion}>
           <button
             type="submit"

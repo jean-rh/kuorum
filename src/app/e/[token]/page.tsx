@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { pesos } from "@/app/o/[slug]/apartado/[id]/pago";
 import { FormularioUnirse } from "./formulario";
 import { TiempoRestante } from "./tiempo-restante";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Únete a tu equipo · Kuorum",
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export default function InvitacionPage({ params }: PageProps<"/e/[token]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
-      <p className="px-1 font-titulo text-lg font-bold tracking-tight text-violeta">Kuorum</p>
+      <Logo className="mx-1 h-5 w-auto self-start" />
       <Suspense fallback={<Esqueleto />}>
         <Invitacion params={params} />
       </Suspense>

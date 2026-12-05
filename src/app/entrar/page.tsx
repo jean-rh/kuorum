@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormularioEntrar } from "./formulario";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Entrar · Kuorum",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
-      <p className="font-titulo text-2xl font-bold text-violeta">Kuorum</p>
+      <Logo className="h-7 w-auto self-start" />
       <h1 className="mt-6 font-titulo text-3xl font-bold leading-tight text-tinta">
         Entra a tu panel
       </h1>
