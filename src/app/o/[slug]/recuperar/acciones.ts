@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CAMPOS_RECUPERAR, esquemaSlug, validarRecuperar, type CampoRecuperar } from "@/lib/apartados/esquema";
 import { rutaApartado, rutaIntegrante } from "@/lib/cobros";
 import { MENSAJE_LIMITE, dentroDelLimite, ipDelCliente } from "@/lib/limites";
+import { registrar } from "@/lib/registro";
 import { cayoEnLaTrampa } from "@/lib/trampa";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -74,6 +75,7 @@ export async function recuperarApartado(
 
   if (error) {
     if (error.message === "demasiados_intentos") {
+      registrar("limite_alcanzado", "warn", { accion: "recuperar", mensaje: "Límite propio de recuperar_apartado (0020)" });
       return { errorGeneral: MENSAJE_LIMITE, folio: valores.folio };
     }
     console.error("[recuperar] recuperar_apartado falló", error.code, error.message);

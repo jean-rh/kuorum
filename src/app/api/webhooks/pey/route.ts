@@ -1,6 +1,7 @@
 import { Webhook, WebhookVerificationError } from "standardwebhooks";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mensajeDeError, registrar } from "@/lib/registro";
 
 // Webhooks de pey: firmados con Standard Webhooks (https://docs.pey.mx/docs/webhooks/introduction/).
 // standardwebhooks rechaza timestamps con más de 5 minutos de diferencia.
@@ -31,6 +32,14 @@ const RESULTADOS_AVISO = new Set([
   "equipo_vencido",
 ]);
 
+// Pagos que llegaron después de vencer el apartado.
+const MENSAJE_TARDIO: Record<string, string> = {
+  confirmado_tardio: "Pagó después de vencer y todavía había lugar: quedó confirmado.",
+  reembolso_pendiente: "Pagó después de vencer y ya no había lugar: queda por devolver.",
+  equipo_vencido: "Pagó después de vencer y el equipo no se completó: queda por devolver.",
+};
+const RESULTADOS_TARDIOS = new Set(Object.keys(MENSAJE_TARDIO));
+
 export async function POST(request: Request) {
   const secreto = process.env.PEY_WEBHOOK_SECRET;
   if (!secreto) {
@@ -52,32 +61,45 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof WebhookVerificationError) {
       // Falta la firma, no coincide o el timestamp está fuera de tolerancia.
-      console.warn(`[webhook pey] Firma rechazada: ${error.message}`);
+      registrar("webhook_firma_invalida", "warn", {
+        webhookId: encabezados["webhook-id"] || null,
+        mensaje: error.message,
+      });
       return new Response(null, { status: 401 });
     }
-    console.error("[webhook pey] Error al verificar la firma", error);
+    registrar("webhook_firma_invalida", "error", {
+      webhookId: encabezados["webhook-id"] || null,
+      mensaje: `Error al verificar la firma: ${mensajeDeError(error)}`,
+    });
     return new Response(null, { status: 500 });
   }
 
   const webhookId = encabezadoId.safeParse(encabezados["webhook-id"]);
   const tipo = z.object({ type: z.string() }).safeParse(payload);
   if (!webhookId.success || !tipo.success) {
-    console.warn("[webhook pey] Firma válida pero sin webhook-id o sin type");
+    registrar("webhook_recibido", "warn", {
+      webhookId: webhookId.success ? webhookId.data : null,
+      resultado: "sin_id_o_tipo",
+      mensaje: "Firma válida pero sin webhook-id o sin type",
+    });
     return new Response(null, { status: 200 });
   }
 
   // Otros eventos (p. ej. de cuentas bancarias) no confirman pagos.
   if (!(TIPOS_PAGO as readonly string[]).includes(tipo.data.type)) {
-    console.info(`[webhook pey] Evento ignorado: tipo=${tipo.data.type} webhookId=${webhookId.data}`);
+    registrar("webhook_recibido", "info", { webhookId: webhookId.data, tipo: tipo.data.type, resultado: "ignorado" });
     return new Response(null, { status: 200 });
   }
 
   const evento = eventoPago.safeParse(payload);
   if (!evento.success) {
     // 200: reintentar no lo va a arreglar. Solo nombres de campo, sin valores.
-    console.warn(
-      `[webhook pey] Pago con forma inesperada: webhookId=${webhookId.data} campos=${evento.error.issues.map((i) => i.path.join(".")).join(",")}`,
-    );
+    registrar("webhook_recibido", "warn", {
+      webhookId: webhookId.data,
+      tipo: tipo.data.type,
+      resultado: "forma_inesperada",
+      mensaje: `Campos con problema: ${evento.error.issues.map((i) => i.path.join(".")).join(",")}`,
+    });
     return new Response(null, { status: 200 });
   }
 
@@ -92,22 +114,55 @@ export async function POST(request: Request) {
 
   if (error) {
     // 500: la transacción se deshizo (incluido el webhook-id) y pey reintenta.
-    console.error(
-      `[webhook pey] confirmar_pago falló: webhookId=${webhookId.data} numRef=${e.numRef} codigo=${error.code} mensaje=${error.message}`,
-    );
+    registrar("webhook_recibido", "error", {
+      webhookId: webhookId.data,
+      numRef: e.numRef,
+      tipo: e.type,
+      resultado: "error_base",
+      montoCentavos: Math.round(e.amount * 100),
+      mensaje: `confirmar_pago falló: ${mensajeDeError(error)}`,
+    });
     return new Response(null, { status: 500 });
   }
 
-  // Sin datos personales: solo ids técnicos, numRef y montos. Todo en el texto
-  // del mensaje para que se lea igual en la terminal, en el archivo de log y en Vercel.
-  const registro = `resultado=${String(resultado)} tipo=${e.type} numRef=${e.numRef} montoCentavos=${Math.round(e.amount * 100)} webhookId=${webhookId.data}`;
-  if (resultado === "duplicado") {
-    console.info(`[webhook pey] Evento repetido, ignorado: ${registro}`);
-  } else if (typeof resultado === "string" && RESULTADOS_AVISO.has(resultado)) {
-    console.warn(`[webhook pey] Pago que requiere atención: ${registro}`);
-  } else {
-    console.info(`[webhook pey] Pago procesado: ${registro}`);
+  // Sin datos personales: ids técnicos, numRef y montos (ver src/lib/registro.ts).
+  const r = String(resultado);
+  const montoCentavos = Math.round(e.amount * 100);
+  const ids = await idsDelCobro(e.numRef);
+  registrar("webhook_recibido", RESULTADOS_AVISO.has(r) ? "warn" : "info", {
+    ...ids,
+    webhookId: webhookId.data,
+    numRef: e.numRef,
+    tipo: e.type,
+    resultado: r,
+    montoCentavos,
+  });
+  if (RESULTADOS_TARDIOS.has(r)) {
+    registrar("pago_tardio", r === "confirmado_tardio" ? "info" : "warn", {
+      ...ids,
+      webhookId: webhookId.data,
+      numRef: e.numRef,
+      resultado: r,
+      montoCentavos,
+      mensaje: MENSAJE_TARDIO[r],
+    });
   }
 
   return new Response(null, { status: 200 });
+}
+
+// Oferta y apartado de un cobro, solo para el registro. Si falla, el registro
+// sale sin ellos: nunca cambia la respuesta a pey.
+async function idsDelCobro(numRef: string): Promise<{ ofertaId?: string; apartadoId?: string; cobroId?: string }> {
+  try {
+    const { data } = await createAdminClient()
+      .from("charges")
+      .select("id, member:members(reservation:reservations(id, offer_id))")
+      .eq("num_ref", numRef)
+      .maybeSingle<{ id: string; member: { reservation: { id: string; offer_id: string } | null } | null }>();
+    const reservacion = data?.member?.reservation;
+    return { cobroId: data?.id, apartadoId: reservacion?.id, ofertaId: reservacion?.offer_id };
+  } catch {
+    return {};
+  }
 }

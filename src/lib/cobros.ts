@@ -3,6 +3,7 @@ import "server-only";
 import { randomInt, randomUUID } from "node:crypto";
 import { ErrorPey, VIGENCIA_MINIMA_SEGUNDOS, crearCobroPush, crearCobroQR } from "@/lib/pey";
 import { folio } from "@/lib/panel/tipos";
+import { mensajeDeError, registrar } from "@/lib/registro";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type MetodoCobro = "qr" | "push";
@@ -16,6 +17,7 @@ export function simulandoCobros(): boolean {
 
 type Reservacion = {
   id: string;
+  offer_id: string;
   kind: "individual" | "grupo";
   status: string;
   expires_at: string | null;
@@ -78,12 +80,16 @@ export async function generarCobro(
 
   const { data: r, error } = await admin
     .from("reservations")
-    .select("id, kind, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents, payment_status, is_captain, payer_member_id)")
+    .select("id, offer_id, kind, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents, payment_status, is_captain, payer_member_id)")
     .eq("id", reservacionId)
     .maybeSingle<Reservacion>();
 
   if (error) {
-    console.error("[cobro] No se pudo leer la reservación", { reservacionId, error });
+    registrar("cobro_fallido", "error", {
+      apartadoId: reservacionId,
+      metodo,
+      mensaje: `No se pudo leer la reservación: ${mensajeDeError(error)}`,
+    });
     return { ok: false, motivo: "fallo_cobro" };
   }
   const integrante =
@@ -117,7 +123,12 @@ export async function generarCobro(
       .eq("id", r.id)
       .eq("status", "apartado");
     if (e) {
-      console.error("[cobro] No se pudo extender el apartado", { reservacionId, error: e });
+      registrar("cobro_fallido", "error", {
+        ofertaId: r.offer_id,
+        apartadoId: reservacionId,
+        metodo,
+        mensaje: `No se pudo extender el apartado: ${mensajeDeError(e)}`,
+      });
       return { ok: false, motivo: "fallo_cobro" };
     }
   }
@@ -143,12 +154,22 @@ export async function generarCobro(
       .single();
     if (!e) cobro = data;
     else if (e.code !== "23505") {
-      console.error("[cobro] No se pudo registrar el cobro", { reservacionId, error: e });
+      registrar("cobro_fallido", "error", {
+        ofertaId: r.offer_id,
+        apartadoId: reservacionId,
+        metodo,
+        mensaje: `No se pudo registrar el cobro: ${mensajeDeError(e)}`,
+      });
       return { ok: false, motivo: "fallo_cobro" };
     }
   }
   if (!cobro) {
-    console.error("[cobro] No se encontró un numRef libre", { reservacionId });
+    registrar("cobro_fallido", "error", {
+      ofertaId: r.offer_id,
+      apartadoId: reservacionId,
+      metodo,
+      mensaje: "No se encontró un numRef libre",
+    });
     return { ok: false, motivo: "fallo_cobro" };
   }
 
@@ -179,12 +200,19 @@ export async function generarCobro(
     if (e) throw e;
   } catch (e) {
     // Error completo solo en el servidor (pey no regresa la llave en sus errores).
-    console.error("[cobro] Falló la creación del cobro", {
-      reservacionId,
+    // Sin el cuerpo de la respuesta de pey: podría traer el celular.
+    registrar("cobro_fallido", "error", {
+      ofertaId: r.offer_id,
+      apartadoId: reservacionId,
       cobroId: cobro.id,
       numRef: cobro.num_ref,
       metodo,
-      error: e instanceof ErrorPey ? { mensaje: e.message, ...e.detalle } : e,
+      montoCentavos: integrante.share_cents,
+      status: e instanceof ErrorPey ? (e.detalle.status ?? null) : null,
+      mensaje:
+        e instanceof ErrorPey
+          ? `pey: ${e.message}${e.detalle.tipo ? ` (${e.detalle.tipo})` : ""}${e.detalle.requestId ? ` requestId=${e.detalle.requestId}` : ""}`
+          : mensajeDeError(e),
     });
     await admin.from("charges").update({ status: "cancelado" }).eq("id", cobro.id);
     return { ok: false, motivo: "fallo_cobro" };
@@ -200,6 +228,16 @@ export async function generarCobro(
     .eq("status", "pendiente")
     .neq("id", cobro.id);
   await (pagadorId ? anteriores.eq("payer_member_id", pagadorId) : anteriores.is("payer_member_id", null));
+
+  registrar("cobro_creado", "info", {
+    ofertaId: r.offer_id,
+    apartadoId: r.id,
+    cobroId: cobro.id,
+    numRef: cobro.num_ref,
+    metodo,
+    tipo: simulado ? "simulado" : r.kind,
+    montoCentavos: integrante.share_cents,
+  });
 
   return { ok: true, tipo: r.kind };
 }

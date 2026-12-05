@@ -16,7 +16,7 @@ export function PagosPorAtender({
   onResuelto?: () => void;
 }) {
   return (
-    <section className="mt-10">
+    <section id="pagos-por-atender" className="mt-10 scroll-mt-6">
       <h2 className="font-titulo text-xl font-bold text-texto">Pagos por atender</h2>
       <p className="mt-1 text-sm text-texto/60">Pagos que llegaron, pero no se pudieron confirmar solos.</p>
       {pagos.length === 0 ? (

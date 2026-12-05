@@ -10,10 +10,12 @@ import { Cargando, Esqueleto, EstadoVacio } from "@/components/ui/estados";
 import { Barra, Pagina, Titulo } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { TEXTOS_TIPO, concordar, formatearPesos, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
-import { ESTADO_OFERTA, type EstadoOferta, type PagoPorAtender } from "@/lib/panel/tipos";
+import { cargarAlertas } from "@/lib/panel/datos";
+import { ESTADO_OFERTA, type AlertasOferta, type EstadoOferta, type PagoPorAtender } from "@/lib/panel/tipos";
 import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "./acciones";
 import { CopiarLink } from "./copiar-link";
+import { AvisoAtencion, resumenAtencion } from "./aviso-atencion";
 import { PagosPorAtender } from "./pagos-por-atender";
 
 export const metadata: Metadata = {
@@ -99,10 +101,21 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
   const correo = typeof data.claims.email === "string" ? data.claims.email : "";
   const { creada } = await searchParams;
 
-  const [{ ofertas, error }, pagos] = await Promise.all([
+  const [{ ofertas, error }, pagos, alertas] = await Promise.all([
     cargarOfertas(supabase),
     cargarPagosPorAtender(supabase),
+    cargarAlertas(supabase),
   ]);
+  const alertasPorOferta = new Map((alertas ?? []).map((a) => [a.oferta, a]));
+  // Sin mis_alertas (base anterior a 0029) el aviso sale igual con los pagos
+  // por atender, solo sin cobros fallidos.
+  const total = alertas
+    ? sumarAlertas(alertas)
+    : {
+        cobrosFallidos: 0,
+        enRevision: pagos.filter((p) => p.estado === "revisar").length,
+        porDevolver: pagos.filter((p) => p.estado === "reembolso_pendiente").length,
+      };
 
   return (
     <section className="mt-8 lg:mt-10">
@@ -124,6 +137,8 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
           ¡Listo! Tu oferta ya está creada. Copia su link para compartirla.
         </Aviso>
       ) : null}
+
+      <AvisoAtencion titulo="Algunas ofertas necesitan tu atención" conteo={total} className="mt-6" />
 
       {error ? (
         <Aviso tipo="error" titulo="No pudimos cargar tus ofertas" className="mt-6">
@@ -152,6 +167,14 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
               const u = textosUnidad(o.tipo, o.group_size);
               const estado = ESTADO_OFERTA[o.estado] ?? ESTADO_OFERTA.activa;
               const porcentaje = (o.ocupadas / o.units) * 100;
+              const alerta = alertasPorOferta.get(o.id);
+              const atencion = alerta
+                ? resumenAtencion({
+                    cobrosFallidos: alerta.cobros_fallidos,
+                    enRevision: alerta.en_revision,
+                    porDevolver: alerta.por_devolver,
+                  })
+                : null;
 
               return (
                 <Tarjeta as="li" key={o.id} relleno="ninguno" className="flex flex-col">
@@ -188,6 +211,16 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                     </div>
                     <Barra porcentaje={porcentaje} className="mt-2 h-1.5" />
 
+                    {atencion ? (
+                      <p className="mt-3 flex items-start gap-1.5 rounded-campo bg-coral/10 px-2.5 py-1.5 text-xs font-semibold text-coral-texto">
+                        <span aria-hidden>!</span>
+                        <span>
+                          <span className="sr-only">Necesita atención: </span>
+                          {atencion}
+                        </span>
+                      </p>
+                    ) : null}
+
                     <p className="mt-2 text-xs text-texto/60">
                       {formatearPesos(o.unit_price_cents)} por {u.precioPor} · Cierra el{" "}
                       {new Intl.DateTimeFormat("es-MX", {
@@ -211,5 +244,16 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
 
       {pagos.length ? <PagosPorAtender pagos={pagos} /> : null}
     </section>
+  );
+}
+
+function sumarAlertas(alertas: AlertasOferta[]) {
+  return alertas.reduce(
+    (t, a) => ({
+      cobrosFallidos: t.cobrosFallidos + a.cobros_fallidos,
+      enRevision: t.enRevision + a.en_revision,
+      porDevolver: t.porDevolver + a.por_devolver,
+    }),
+    { cobrosFallidos: 0, enRevision: 0, porDevolver: 0 },
   );
 }

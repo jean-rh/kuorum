@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
-import type { ApartadoPanel, DetalleOferta, MetricasOferta, PagoPorAtender } from "./tipos";
+import type { AlertasOferta, ApartadoPanel, DetalleOferta, MetricasOferta, PagoPorAtender } from "./tipos";
 
 // Lecturas del panel. Con el cliente de la sesión (llave anon + cookies): las
 // funciones de 0016_panel.sql filtran por auth.uid(), así que un organizador
@@ -42,11 +42,12 @@ export async function cargarDetalle(
   supabase: ClienteSupabase,
   ofertaId: string,
 ): Promise<{ ok: true; detalle: DetalleOferta } | { ok: false }> {
-  const [metricas, apartados, pagos, comprobantes] = await Promise.all([
+  const [metricas, apartados, pagos, comprobantes, alertas] = await Promise.all([
     supabase.rpc("mis_metricas_oferta", { p_offer_id: ofertaId }).maybeSingle<MetricasOferta>(),
     supabase.rpc("mis_apartados", { p_offer_id: ofertaId }),
     supabase.rpc("mis_pagos_por_atender", { p_offer_id: ofertaId }),
     supabase.rpc("mis_comprobantes", { p_offer_id: ofertaId }),
+    cargarAlertas(supabase, ofertaId),
   ]);
   // Sin mis_comprobantes (0018 sin correr) el panel sigue: solo sin enlaces y
   // con el buscador limitado al folio que ya trae cada fila.
@@ -92,6 +93,24 @@ export async function cargarDetalle(
         };
       }),
       pagos: (pagos.data as PagoPorAtender[] | null) ?? [],
+      cobrosFallidos: alertas?.[0]?.cobros_fallidos ?? 0,
     },
   };
+}
+
+// Alertas por oferta (cobros fallidos y pagos en revisión o por devolver) de
+// mis_alertas, que filtra por auth.uid(). null si no se pudieron leer: el panel
+// sigue sin el aviso de cobros fallidos (o con la base anterior a 0029).
+export async function cargarAlertas(supabase: ClienteSupabase, ofertaId?: string): Promise<AlertasOferta[] | null> {
+  const { data, error } = await supabase.rpc("mis_alertas", ofertaId ? { p_offer_id: ofertaId } : {});
+  if (error) {
+    if (error.code !== "PGRST202") console.error("[panel] No se pudieron leer las alertas", error.code, error.message);
+    return null;
+  }
+  return ((data as AlertasOferta[] | null) ?? []).map((a) => ({
+    oferta: a.oferta,
+    cobros_fallidos: Number(a.cobros_fallidos),
+    en_revision: Number(a.en_revision),
+    por_devolver: Number(a.por_devolver),
+  }));
 }

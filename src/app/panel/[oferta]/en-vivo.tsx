@@ -16,6 +16,7 @@ import {
   folio,
   formatearHora,
 } from "@/lib/panel/tipos";
+import { AvisoAtencion } from "../aviso-atencion";
 import { PagosPorAtender } from "../pagos-por-atender";
 
 const CADA_MS = 5000;
@@ -59,12 +60,21 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
     };
   }, [consultar]);
 
-  const { metricas, apartados, pagos } = detalle;
+  const { metricas, apartados, pagos, cobrosFallidos = 0 } = detalle;
   const buscando = busqueda.trim().length > 0;
   const visibles = buscando ? apartados.filter((a) => a.folios.some((f) => coincideFolio(f, busqueda))) : apartados;
 
   return (
     <>
+      <AvisoAtencion
+        titulo="Esta oferta necesita tu atención"
+        className="mt-6"
+        conteo={{
+          cobrosFallidos,
+          enRevision: pagos.filter((p) => p.estado === "revisar").length,
+          porDevolver: pagos.filter((p) => p.estado === "reembolso_pendiente").length,
+        }}
+      />
       {/* A 375 px dos montos no caben lado a lado: el dinero y el tiempo van a lo
           ancho. Desde 1024 px, los cuatro en una fila. */}
       <dl className="mt-6 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-4">

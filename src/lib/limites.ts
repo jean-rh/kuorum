@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
+import { registrar } from "@/lib/registro";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // IP de quien hace la petición, para los límites de intentos (este archivo y
@@ -89,6 +90,12 @@ export async function dentroDelLimite(accion: AccionLimitada, clave?: string): P
     console.error("[límite] No se pudo revisar el límite de intentos", accion, error.code, error.message);
     return true;
   }
-  if (data === false) console.warn(`[límite] Intentos de más: accion=${accion}`);
+  // Sin IP ni celular: solo la acción y si llevaba clave.
+  if (data === false) {
+    registrar("limite_alcanzado", "warn", {
+      accion,
+      mensaje: claveHash ? "Límite por IP o por celular/correo" : "Límite por IP",
+    });
+  }
   return data !== false;
 }

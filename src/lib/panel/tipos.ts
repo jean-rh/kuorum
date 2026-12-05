@@ -86,6 +86,16 @@ export type DetalleOferta = {
   metricas: MetricasOferta;
   apartados: ApartadoPanel[];
   pagos: PagoPorAtender[];
+  // Cobros que pey no pudo crear en las últimas 24 h (0029_alertas_panel.sql).
+  cobrosFallidos: number;
+};
+
+// Una fila de mis_alertas (0029_alertas_panel.sql): solo ofertas con algo.
+export type AlertasOferta = {
+  oferta: string;
+  cobros_fallidos: number;
+  en_revision: number;
+  por_devolver: number;
 };
 
 export function folio(numRef: string): string {
