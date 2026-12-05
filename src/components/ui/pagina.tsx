@@ -2,20 +2,32 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 
 // Contenedor único de pantalla: columna de celular (máx. 28 rem), márgenes de
-// 16 px a los lados y el logo arriba.
+// 16 px a los lados y el logo arriba. En celular todas se ven igual; `ancho`
+// solo abre la columna en pantallas medianas y grandes:
+// - angosto: siempre columna de celular (formularios, avisos, comprobantes).
+// - medio: hasta 64 rem desde 1024 px (oferta pública, pantalla de pago).
+// - amplio: 48 rem desde 768 px y 75 rem (unos 1200 px) desde 1024 px (portada, panel).
+const ANCHOS = {
+  angosto: "",
+  medio: "lg:max-w-5xl lg:px-8 lg:pt-8",
+  amplio: "md:max-w-3xl md:px-6 lg:max-w-[75rem] lg:px-8 lg:pt-8",
+} as const;
+
 export function Pagina({
   children,
   className = "",
   encabezado,
+  ancho = "angosto",
 }: {
   children: ReactNode;
   className?: string;
   // Reemplaza el logo solo (p. ej. logo + "Cerrar sesión" en el panel).
   encabezado?: ReactNode;
+  ancho?: keyof typeof ANCHOS;
 }) {
   return (
-    <main className={`mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10 ${className}`}>
-      {encabezado ?? <Logo className="mx-1 h-5 w-auto self-start" />}
+    <main className={`mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10 ${ANCHOS[ancho]} ${className}`}>
+      {encabezado ?? <Logo className="mx-1 h-5 w-auto self-start lg:h-6" />}
       {children}
     </main>
   );

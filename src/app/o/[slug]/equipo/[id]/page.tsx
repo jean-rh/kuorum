@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 // misma que usan los integrantes.
 export default function EquipoPage({ params }: PageProps<"/o/[slug]/equipo/[id]">) {
   return (
-    <Pagina>
+    <Pagina ancho="medio">
       <Suspense fallback={<Esqueleto />}>
         <Equipo params={params} />
       </Suspense>

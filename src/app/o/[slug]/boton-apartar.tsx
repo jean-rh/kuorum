@@ -10,7 +10,7 @@ import { useEnfocarError } from "@/components/ui/enfocar-error";
 import { Barra } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import type { ModoPago } from "@/lib/apartados/esquema";
-import { formatearPesos } from "@/lib/ofertas/textos";
+import { concordar, formatearPesos } from "@/lib/ofertas/textos";
 import {
   apartarEquipo,
   apartarLugar,
@@ -28,6 +28,13 @@ const BLOQUEADO: Record<Exclude<Estado, "abierta">, string> = {
   agotada: "Agotado",
 };
 
+// En celular, barra fija abajo; desde 1024 px va dentro de la tarjeta fija de
+// la columna derecha de la oferta.
+const BARRA =
+  "fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-fondo/90 backdrop-blur-md lg:static lg:z-auto lg:mt-6 lg:border-0 lg:bg-transparent lg:backdrop-blur-none";
+const BARRA_INTERIOR =
+  "mx-auto w-full max-w-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:max-w-none lg:p-0";
+
 const inicial: EstadoApartar = {};
 const inicialEquipo: EstadoApartarEquipo = {};
 const inicialApuntarse: EstadoApuntarse = {};
@@ -41,7 +48,7 @@ export type DatosTodoONada = { nombre: string; minimo: string; fecha: string; pl
 // Cantidad por compra (no en equipos). `maximo` sale del servidor: lo que queda,
 // el máximo por persona y el tope de $1,000,000 por cobro. Solo es para la
 // interfaz: apartar_lugar y comprometerse lo vuelven a revisar.
-export type DatosCantidad = { maximo: number; precioCentavos: number; singular: string; plural: string };
+export type DatosCantidad = { maximo: number; precioCentavos: number; singular: string; plural: string; femenino: boolean };
 
 type Apuntado = NonNullable<EstadoApuntarse["apuntado"]>;
 
@@ -91,8 +98,8 @@ export function BotonApartar({
     const explicacion = `No pagas nada hasta que se junten ${todoONada.minimo}. Si no se juntan antes del ${todoONada.fecha}, no se cobra a nadie.`;
     return (
       <>
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-fondo/90 backdrop-blur-md">
-          <div className="mx-auto w-full max-w-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className={BARRA}>
+          <div className={BARRA_INTERIOR}>
             <Boton
               disabled={bloqueado && !apuntado}
               variante={bloqueado && !apuntado ? "secundario" : "principal"}
@@ -127,8 +134,8 @@ export function BotonApartar({
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-fondo/90 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className={BARRA}>
+        <div className={BARRA_INTERIOR}>
           <Boton
             disabled={bloqueado}
             variante={bloqueado ? "secundario" : "principal"}
@@ -138,7 +145,7 @@ export function BotonApartar({
           >
             {bloqueado ? BLOQUEADO[estado] : pronto ? "Muy pronto" : equipo ? "Apartar para mi equipo" : "Apartar"}
           </Boton>
-          <p className="mt-2 min-h-4 text-center text-xs text-texto/60" aria-live="polite">
+          <p className="mt-2 min-h-4 text-center text-xs text-texto/60 lg:min-h-0" aria-live="polite">
             {pronto && !bloqueado ? "Muy pronto vas a poder apartar y pagar con CoDi desde aquí." : null}
           </p>
         </div>
@@ -186,7 +193,7 @@ function SelectorCantidad({
   return (
     <Campo
       id="cantidad"
-      etiqueta="¿Cuántos?"
+      etiqueta={concordar(datos, "¿Cuántos?")}
       ayuda={
         total
           ? `${n} ${n === 1 ? datos.singular : datos.plural} · Total ${total}. Máximo ${datos.maximo.toLocaleString("es-MX")}.`
@@ -195,7 +202,7 @@ function SelectorCantidad({
       error={error}
     >
       <div className="flex items-center gap-2">
-        <button type="button" className={boton} onClick={() => cambiar(-1)} disabled={!n || n <= 1} aria-label="Uno menos">
+        <button type="button" className={boton} onClick={() => cambiar(-1)} disabled={!n || n <= 1} aria-label={`${concordar(datos, "Uno")} menos`}>
           −
         </button>
         <Entrada
@@ -223,7 +230,7 @@ function SelectorCantidad({
           className={boton}
           onClick={() => cambiar(1)}
           disabled={n !== null && n >= datos.maximo}
-          aria-label="Uno más"
+          aria-label={`${concordar(datos, "Uno")} más`}
         >
           +
         </button>
@@ -268,11 +275,11 @@ function HojaApartar({
 
   return (
     <Hoja
-      titulo={varios ? `Aparta tus ${cantidad.plural}` : "Aparta tu lugar"}
+      titulo={varios ? `Aparta tus ${cantidad.plural}` : `Aparta tu ${cantidad?.singular ?? "lugar"}`}
       texto={
         varios
-          ? `Te los guardamos ${minutosPago} minutos para que pagues con CoDi. Un solo cobro por todo.`
-          : `Lo guardamos ${minutosPago} minutos para que pagues ${precio} con CoDi.`
+          ? `Te ${concordar(cantidad, "los")} guardamos ${minutosPago} minutos para que pagues con CoDi. Un solo cobro por todo.`
+          : `${cantidad ? concordar(cantidad, "Lo") : "Lo"} guardamos ${minutosPago} minutos para que pagues ${precio} con CoDi.`
       }
       enviando={enviando}
       onCerrar={onCerrar}
@@ -690,16 +697,16 @@ function Hoja({
   }, [enviando, onCerrar]);
 
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
+    <div className="fixed inset-0 z-20 flex items-end justify-center lg:items-center lg:p-8" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
       <button
         type="button"
         aria-label="Cerrar"
         onClick={() => !enviando && onCerrar()}
         className="absolute inset-0 bg-tinta/60 backdrop-blur-[2px]"
       />
-      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-tarjeta bg-fondo px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-hoja dark:border-t dark:border-borde">
-        <div className="mx-auto h-1.5 w-10 rounded-full bg-texto/15" aria-hidden />
-        <h2 id={idTitulo} className="mt-4 font-titulo text-2xl font-bold tracking-tight text-texto">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-tarjeta bg-fondo px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-hoja dark:border-t dark:border-borde lg:max-h-[88dvh] lg:rounded-tarjeta lg:px-7 lg:pt-7 lg:pb-7 lg:dark:border">
+        <div className="mx-auto h-1.5 w-10 rounded-full bg-texto/15 lg:hidden" aria-hidden />
+        <h2 id={idTitulo} className="mt-4 font-titulo text-2xl font-bold tracking-tight text-texto lg:mt-0">
           {titulo}
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-texto/70">{texto}</p>

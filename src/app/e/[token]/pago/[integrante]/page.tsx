@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 // que usa el capitán.
 export default function PagoIntegrantePage({ params }: PageProps<"/e/[token]/pago/[integrante]">) {
   return (
-    <Pagina>
+    <Pagina ancho="medio">
       <Suspense fallback={<Esqueleto />}>
         <PagoIntegrante params={params} />
       </Suspense>

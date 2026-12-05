@@ -36,14 +36,40 @@ export const UNIDADES = { min: 1, max: 10_000 } as const;
 
 // Qué se vende en cada oferta. En eventos con 2 o más personas por equipo,
 // cada unidad es un equipo; el precio siempre es por persona o por unidad.
-export function textosUnidad(tipo: TipoOferta, personasPorEquipo: number) {
+// `femenino`: "pieza" es la única unidad femenina; los adjetivos y artículos
+// que la acompañan se ajustan con `concordar`.
+export type TextosUnidad = { singular: string; plural: string; precioPor: string; femenino: boolean };
+
+export function textosUnidad(tipo: TipoOferta, personasPorEquipo: number): TextosUnidad {
   if (tipo === "evento") {
     return personasPorEquipo >= 2
-      ? { singular: "equipo", plural: "equipos", precioPor: "persona" }
-      : { singular: "lugar", plural: "lugares", precioPor: "persona" };
+      ? { singular: "equipo", plural: "equipos", precioPor: "persona", femenino: false }
+      : { singular: "lugar", plural: "lugares", precioPor: "persona", femenino: false };
   }
   const { unidad, unidades } = TEXTOS_TIPO[tipo];
-  return { singular: unidad, plural: unidades, precioPor: unidad };
+  return { singular: unidad, plural: unidades, precioPor: unidad, femenino: tipo === "producto" };
+}
+
+// Palabras que no siguen la regla -o/-a.
+const FEMENINOS: Record<string, string> = {
+  el: "la",
+  los: "las",
+  un: "una",
+  uno: "una",
+  ningún: "ninguna",
+  algún: "alguna",
+  cuántos: "cuántas",
+  "¿cuántos?": "¿cuántas?",
+};
+
+// Pone en femenino una palabra escrita en masculino si la unidad es femenina:
+// concordar(u, "ocupados") -> "ocupadas" con piezas; "ocupados" con lugares,
+// equipos o pedidos. Respeta la mayúscula inicial.
+export function concordar(u: Pick<TextosUnidad, "femenino">, masculino: string): string {
+  if (!u.femenino) return masculino;
+  const minuscula = masculino.toLowerCase();
+  const cambio = FEMENINOS[minuscula] ?? minuscula.replace(/o(s?)$/, "a$1");
+  return masculino !== minuscula ? cambio.replace(/\p{L}/u, (letra) => letra.toUpperCase()) : cambio;
 }
 
 export function ayudaPersonasPorEquipo(personasPorEquipo: number): string {

@@ -10,6 +10,7 @@ import {
   UNIDADES,
   ayudaPersonasPorEquipo,
   formatearPesos,
+  concordar,
   textosUnidad,
   type TipoOferta,
   type Ubicacion,
@@ -298,7 +299,7 @@ export function FormularioNuevaOferta() {
       {individual ? (
         <Campo
           etiqueta="Máximo por persona (opcional)"
-          ayuda={`Cuántos ${u.plural} puede llevarse cada persona en total. Déjalo vacío para no poner límite.`}
+          ayuda={`${concordar(u, "Cuántos")} ${u.plural} puede llevarse cada persona en total. Déjalo vacío para no poner límite.`}
           error={err("maximoPorPersona")}
           id="maximoPorPersona"
         >
@@ -320,7 +321,7 @@ export function FormularioNuevaOferta() {
       {individual ? (
         <Campo
           etiqueta="Mínimo para Todo o nada (opcional)"
-          ayuda={`Si no se juntan al menos estos ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde el primero.`}
+          ayuda={`Si no se juntan al menos ${concordar(u, "estos")} ${u.plural}, no se cobra a nadie. Déjalo vacío para cobrar desde ${concordar(u, "el")} ${concordar(u, "primero")}.`}
           error={err("minimo")}
           id="minimo"
         >
@@ -370,7 +371,7 @@ export function FormularioNuevaOferta() {
         ayuda={
           personasN >= 2
             ? "Para equipos, te recomendamos 30 minutos o más."
-            : `Tiempo que se aparta ${u.singular === "pieza" ? "una" : "un"} ${u.singular} mientras la persona paga con CoDi.`
+            : `Tiempo que se aparta ${concordar(u, "un")} ${u.singular} mientras la persona paga con CoDi.`
         }
         error={err("minutosPago")}
         id="minutosPago"

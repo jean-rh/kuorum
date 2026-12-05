@@ -16,11 +16,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
 import { RecordarApartado } from "@/components/apartados/guardados";
 import { folio } from "@/lib/panel/tipos";
-import { textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
+import { concordar, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { Esperando } from "./esperando";
 import { EsperandoMinimo } from "./esperando-minimo";
 import { PagoTardio } from "./pago-tardio";
-import { Detalles, Estado, Pago, VolverALaOferta, pesos, type Cobro } from "./pago";
+import { Detalles, DisposicionPago, Estado, InstruccionesQr, Pago, VolverALaOferta, pesos, type Cobro } from "./pago";
 
 export const metadata: Metadata = {
   title: "Tu lugar · Kuorum",
@@ -33,7 +33,7 @@ const ZONA = "America/Mexico_City";
 // lo que lee (la reservación y la hora) se calcula en cada petición.
 export default function ApartadoPage({ params }: PageProps<"/o/[slug]/apartado/[id]">) {
   return (
-    <Pagina>
+    <Pagina ancho="medio">
       <Suspense fallback={<EsqueletoApartado />}>
         <Apartado params={params} />
       </Suspense>
@@ -43,7 +43,7 @@ export default function ApartadoPage({ params }: PageProps<"/o/[slug]/apartado/[
 
 function EsqueletoApartado() {
   return (
-    <Cargando className="mt-4">
+    <Cargando className="mt-4 lg:mx-auto lg:w-full lg:max-w-md">
       <Esqueleto className="h-72" />
       <Esqueleto className="h-36" />
       <Esqueleto className="h-48" />
@@ -110,6 +110,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       (a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at),
     )[0] ?? null;
   const recordar = <RecordarApartado slug={slug.data} folio={ultimoCobro ? folio(ultimoCobro.num_ref) : null} />;
+  const u = textosUnidad(data.offer.type, data.offer.group_size);
+  const varias = data.units > 1;
+  // "Tu lugar", "Tu pieza", "Tus 3 pedidos"… con el adjetivo que concuerda.
+  const tuUnidad = varias ? `tus ${data.units.toLocaleString("es-MX")} ${u.plural}` : `tu ${u.singular}`;
+  const estaAdj = (adjetivo: string) =>
+    varias ? `están ${concordar(u, `${adjetivo}s`)}` : `está ${concordar(u, adjetivo)}`;
   const vista = {
     alias: integrante.alias,
     celular4: ultimos4(integrante.phone),
@@ -139,7 +145,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     const minimo = (data.offer.min_units ?? 0).toLocaleString("es-MX");
     if (data.status === "comprometido") after(() => cerrarSinMinimo(ofertaId));
     return (
-      <>
+      <Angosto>
         {recordar}
         <Estado
           tono="coral"
@@ -147,13 +153,13 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           texto={`No se juntaron ${minimo} antes de la fecha límite, así que ${data.offer.name} no va. No se te cobró nada.`}
         />
         <VolverALaOferta slug={slug.data} />
-      </>
+      </Angosto>
     );
   }
 
   if (data.status === "comprometido") {
     return (
-      <>
+      <Angosto>
         {recordar}
         <Estado
           tono="destacada"
@@ -162,7 +168,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         />
         <EsperandoMinimo id={data.id} />
         <VolverALaOferta slug={slug.data} />
-      </>
+      </Angosto>
     );
   }
 
@@ -187,7 +193,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         .sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
     const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
-      <>
+      <Angosto>
         {recordar}
         <Confirmado
           id={data.id}
@@ -197,71 +203,99 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           alias={vista.alias}
           monto={vista.monto}
           cantidad={vista.cantidad}
+          mensaje={`Tu pago llegó y ${tuUnidad} ${estaAdj("confirmado")}.${data.offer.type === "evento" ? " Nos vemos ahí." : ""}`}
           fecha={new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(
             new Date(cobroPagado?.paid_at ?? data.created_at),
           )}
         />
         <VolverALaOferta slug={slug.data} />
-      </>
+      </Angosto>
     );
   }
 
   if (vencido && !porDevolver && !enRevision) {
     return (
-      <>
+      <Angosto>
         {recordar}
-        <TarjetaEstado tono="coral" animar titulo="Se acabó el tiempo y liberamos tu lugar">
-          No nos llegó tu pago a tiempo y el lugar quedó libre. Si todavía hay lugares, puedes apartar otra vez. Si
-          ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
+        <TarjetaEstado tono="coral" animar titulo={`Se acabó el tiempo y liberamos ${tuUnidad}`}>
+          No nos llegó tu pago a tiempo. Si todavía hay {u.plural}, puedes apartar otra vez. Si ya habías pagado, no
+          te preocupes: el organizador ve tu pago y lo resuelve.
         </TarjetaEstado>
         {data.expires_at ? <PagoTardio id={data.id} venceEn={data.expires_at} /> : null}
         <Link href={`/o/${slug.data}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4" })}>
           Intentar de nuevo
         </Link>
-      </>
+      </Angosto>
     );
   }
 
+  const conPago = !porDevolver && !enRevision;
+  const estado = porDevolver ? (
+    <Estado
+      tono="ambar"
+      titulo={`Recibimos tu pago, pero ya no quedaban ${u.plural}`}
+      texto={`Tu pago llegó cuando ya había vencido tu apartado y no quedaban ${u.plural}. El organizador te devuelve tu dinero.`}
+    />
+  ) : enRevision ? (
+    <Estado
+      tono="ambar"
+      titulo="Estamos revisando tu pago"
+      texto="Recibimos un pago por un monto distinto al de tu apartado. El organizador lo revisa y te contacta."
+    />
+  ) : data.expires_at ? (
+    <Esperando
+      id={data.id}
+      alias={vista.alias}
+      inicio={inicio}
+      venceEn={data.expires_at}
+      horaVence={hora(data.expires_at)}
+      titulo={`¡Listo, ${vista.alias}! ${capitalizar(tuUnidad)} ${estaAdj("apartado")}`}
+      queSeLibera={tuUnidad}
+    />
+  ) : null;
+  const detalles = (
+    <Detalles
+      filas={[
+        ["Oferta", vista.oferta],
+        ["A nombre de", vista.alias],
+        ["Celular", `•• •••• ${vista.celular4}`],
+        ...(vista.cantidad ? ([["Cantidad", vista.cantidad]] as [string, string][]) : []),
+        ["Total", vista.monto],
+      ]}
+    />
+  );
+
+  if (!conPago) {
+    return (
+      <Angosto>
+        {recordar}
+        {estado}
+        {detalles}
+        <VolverALaOferta slug={slug.data} />
+      </Angosto>
+    );
+  }
+
+  // Esperando el pago: en computadora el QR va grande a la izquierda y la cuenta
+  // regresiva, las instrucciones y los detalles a la derecha.
   return (
     <>
       {recordar}
-      {porDevolver ? (
-        <Estado
-          tono="ambar"
-          titulo="Recibimos tu pago, pero ya no había lugar"
-          texto="Tu pago llegó cuando ya había vencido tu apartado y no quedaban lugares. El organizador te devuelve tu dinero."
-        />
-      ) : enRevision ? (
-        <Estado
-          tono="ambar"
-          titulo="Estamos revisando tu pago"
-          texto="Recibimos un pago por un monto distinto al de tu lugar. El organizador lo revisa y te contacta."
-        />
-      ) : data.expires_at ? (
-        <Esperando
-          id={data.id}
-          alias={vista.alias}
-          inicio={inicio}
-          venceEn={data.expires_at}
-          horaVence={hora(data.expires_at)}
-        />
-      ) : null}
-
-      <Detalles
-        filas={[
-          ["Oferta", vista.oferta],
-          ["A nombre de", vista.alias],
-          ["Celular", `•• •••• ${vista.celular4}`],
-          ...(vista.cantidad ? ([["Cantidad", vista.cantidad]] as [string, string][]) : []),
-          ["Total", vista.monto],
-        ]}
+      <DisposicionPago
+        arriba={estado}
+        antes={detalles}
+        principal={<Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />}
+        instrucciones={cobro?.method === "qr" ? <InstruccionesQr monto={vista.monto} /> : undefined}
+        despues={<VolverALaOferta slug={slug.data} className="lg:mt-3" />}
       />
-
-      {!porDevolver && !enRevision ? (
-        <Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />
-      ) : null}
-
-      <VolverALaOferta slug={slug.data} />
     </>
   );
 }
+
+// Los estados que no son "esperando el pago" se quedan en columna de celular,
+// también en computadora.
+function Angosto({ children }: { children: React.ReactNode }) {
+  return <div className="flex w-full flex-col lg:mx-auto lg:max-w-md">{children}</div>;
+}
+
+const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);

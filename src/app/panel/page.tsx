@@ -9,7 +9,7 @@ import { Etiqueta } from "@/components/ui/etiqueta";
 import { Cargando, Esqueleto, EstadoVacio } from "@/components/ui/estados";
 import { Barra, Pagina, Titulo } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
-import { TEXTOS_TIPO, formatearPesos, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
+import { TEXTOS_TIPO, concordar, formatearPesos, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { ESTADO_OFERTA, type EstadoOferta, type PagoPorAtender } from "@/lib/panel/tipos";
 import { createClient } from "@/lib/supabase/server";
 import { cerrarSesion } from "./acciones";
@@ -24,9 +24,10 @@ export const metadata: Metadata = {
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
     <Pagina
+      ancho="amplio"
       encabezado={
         <header className="flex items-center justify-between gap-3">
-          <Logo className="mx-1 h-5 w-auto" />
+          <Logo className="mx-1 h-5 w-auto lg:h-6" />
           <form action={cerrarSesion}>
             <Boton type="submit" variante="texto">
               Cerrar sesión
@@ -44,11 +45,13 @@ export default function PanelPage({ searchParams }: PageProps<"/panel">) {
 
 function EsqueletoPanel() {
   return (
-    <Cargando className="mt-8">
-      <Esqueleto className="h-9 w-2/3 rounded-campo" />
-      <Esqueleto className="h-12 rounded-boton" />
-      <Esqueleto className="h-40" />
-      <Esqueleto className="h-40" />
+    <Cargando className="mt-8 lg:mt-10">
+      <Esqueleto className="h-9 w-2/3 rounded-campo lg:w-1/3" />
+      <Esqueleto className="h-12 rounded-boton lg:w-48" />
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+        <Esqueleto className="h-40" />
+        <Esqueleto className="h-40" />
+      </div>
     </Cargando>
   );
 }
@@ -102,9 +105,19 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
   ]);
 
   return (
-    <section className="mt-8">
-      <Titulo>Mis ofertas</Titulo>
-      {correo ? <p className="mt-1 text-sm break-all text-texto/60">{correo}</p> : null}
+    <section className="mt-8 lg:mt-10">
+      <div className="lg:flex lg:items-end lg:justify-between lg:gap-6">
+        <div className="min-w-0">
+          <Titulo className="lg:text-[2.25rem]">Mis ofertas</Titulo>
+          {correo ? <p className="mt-1 text-sm break-all text-texto/60">{correo}</p> : null}
+        </div>
+        {!error && ofertas.length ? (
+          // En celular va abajo, a lo ancho. (El div: `hidden` no le gana al inline-flex del botón.)
+          <div className="hidden shrink-0 lg:block">
+            <BotonLink href="/panel/nueva">+ Nueva oferta</BotonLink>
+          </div>
+        ) : null}
+      </div>
 
       {typeof creada === "string" ? (
         <Aviso tipo="exito" className="mt-6" role="status">
@@ -118,7 +131,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
         </Aviso>
       ) : !ofertas.length ? (
         <EstadoVacio
-          className="mt-6"
+          className="mt-6 lg:mx-auto lg:w-full lg:max-w-md"
           titulo="Todavía no tienes ofertas"
           texto="Crea un evento, producto o preventa y comparte el link para que te paguen con CoDi."
           accion={
@@ -129,10 +142,11 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
         />
       ) : (
         <>
-          <BotonLink href="/panel/nueva" ancho className="mt-6">
+          <BotonLink href="/panel/nueva" ancho className="mt-6 lg:hidden">
             + Nueva oferta
           </BotonLink>
-          <ul className="mt-6 flex flex-col gap-3">
+          {/* 2 columnas desde 768 px y 3 en pantallas muy anchas. */}
+          <ul className="mt-6 flex flex-col gap-3 md:grid md:grid-cols-2 lg:mt-8 lg:gap-4 xl:grid-cols-3">
             {ofertas.map((o) => {
               const textos = TEXTOS_TIPO[o.tipo] ?? TEXTOS_TIPO.evento;
               const u = textosUnidad(o.tipo, o.group_size);
@@ -140,10 +154,10 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
               const porcentaje = (o.ocupadas / o.units) * 100;
 
               return (
-                <Tarjeta as="li" key={o.id} relleno="ninguno">
+                <Tarjeta as="li" key={o.id} relleno="ninguno" className="flex flex-col">
                   <Link
                     href={`/panel/${o.id}`}
-                    className="block rounded-t-tarjeta p-4 transition active:scale-[0.99] motion-reduce:transition-none"
+                    className="block flex-1 rounded-t-tarjeta p-4 transition hover:bg-hundido active:scale-[0.99] motion-reduce:transition-none lg:p-5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -162,7 +176,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                         <span className="font-titulo text-base font-semibold text-texto">
                           {o.ocupadas.toLocaleString("es-MX")} de {o.units.toLocaleString("es-MX")}
                         </span>{" "}
-                        {u.plural} ocupados
+                        {u.plural} {concordar(u, "ocupados")}
                         {o.min_units ? ` · mín. ${o.min_units.toLocaleString("es-MX")}` : ""}
                       </p>
                       <p className="shrink-0 text-right">
@@ -184,7 +198,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                     </p>
                   </Link>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-borde px-4 py-3">
+                  <div className="flex items-center justify-between gap-3 border-t border-borde px-4 py-3 lg:px-5">
                     <code className="min-w-0 truncate text-xs text-texto/60">/o/{o.slug}</code>
                     <CopiarLink slug={o.slug} />
                   </div>

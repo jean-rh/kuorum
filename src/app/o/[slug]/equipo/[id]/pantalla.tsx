@@ -8,7 +8,7 @@ import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { qrComprobante } from "@/lib/comprobante";
 import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
-import { Detalles, Estado, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
+import { Detalles, DisposicionPago, Estado, InstruccionesQr, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
 import { PagoTardio } from "../../apartado/[id]/pago-tardio";
 import { BarraQuorum, EquipoEnVivo, InvitarEquipo } from "./en-vivo";
 
@@ -54,7 +54,7 @@ export const COLUMNAS_EQUIPO =
 
 export function Esqueleto() {
   return (
-    <Cargando className="mt-4">
+    <Cargando className="mt-4 lg:mx-auto lg:w-full lg:max-w-md">
       <Bloque className="h-72" />
       <Bloque className="h-48" />
       <Bloque className="h-40" />
@@ -172,6 +172,7 @@ export async function PantallaEquipo({
     const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
       <EquipoEnVivo inicial={publico}>
+        <Angosto>
         <Confirmado
           id={llave}
           qr={qr}
@@ -187,6 +188,7 @@ export async function PantallaEquipo({
         />
         {tarjetaQuorum(false)}
         <VolverALaOferta slug={slug} />
+        </Angosto>
       </EquipoEnVivo>
     );
   }
@@ -196,6 +198,7 @@ export async function PantallaEquipo({
     const pagueYo = yaPague || porDevolver;
     return (
       <EquipoEnVivo inicial={publico}>
+        <Angosto>
         <TarjetaEstado tono="coral" animar titulo="Se acabó el tiempo y tu equipo no se completó">
           No pagaron los {integrantes} a tiempo, así que el lugar de {equipo} quedó libre para otro equipo.
         </TarjetaEstado>
@@ -217,6 +220,7 @@ export async function PantallaEquipo({
         <Link href={`/o/${slug}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4" })}>
           {soyCapitan ? "Intentar de nuevo" : "Ver la oferta"}
         </Link>
+        </Angosto>
       </EquipoEnVivo>
     );
   }
@@ -224,88 +228,107 @@ export async function PantallaEquipo({
   // 3. Apartado vigente: arriba, tu estado (cuenta regresiva y tu cobro).
   return (
     <EquipoEnVivo inicial={publico}>
-      {enRevision ? (
-        <Estado
-          tono="ambar"
-          titulo="Estamos revisando tu pago"
-          texto="Recibimos un pago por un monto distinto al de tu cobro. El organizador lo revisa y te contacta."
-        />
-      ) : r.expires_at ? (
-        <Esperando
-          id={llave}
-          alias={yo.alias}
-          inicio={r.created_at}
-          venceEn={r.expires_at}
-          horaVence={hora(r.expires_at)}
-          titulo={
-            soyCapitan ? `¡Listo, ${yo.alias}! ${equipo} tiene su lugar apartado` : `¡Listo, ${yo.alias}! Ya eres parte de ${equipo}`
-          }
-          etiqueta={yaPague ? "Esperando a tu equipo" : "Esperando tu pago"}
-          pagadosIniciales={pagados}
-          urlEstado={urlEstado}
-          tituloConfirmado="¡Tu equipo ya entró!"
-          textoConfirmado="Pagaron todos. Preparando tu comprobante…"
-        />
-      ) : null}
-
-      {enRevision ? null : yaPague ? (
-        <Aviso
-          tipo="exito"
-          grande
-          titulo={meCubrio ? `¡${aliasDe(meCubrio.payer_member_id)} cubrió tu parte!` : "Ya pagaste tu parte"}
-          className="mt-3"
-        >
-          {meCubrio
-            ? `Pagó tus ${miParte}, así que ya no tienes que pagar. En cuanto paguen todos, ${equipo} entra.`
-            : `Recibimos tus ${miParte}. En cuanto paguen todos, ${equipo} entra.`}
-        </Aviso>
-      ) : (
-        <>
-          {yo.payer_member_id ? (
-            <Aviso
-              tipo="info"
-              grande
-              titulo={`${aliasDe(yo.payer_member_id)} va a cubrir tu parte`}
-              className="mt-3"
-              role="status"
-            >
-              En cuanto pague, tu lugar queda pagado y cancelamos tu cobro. Si pagas tú primero, cancelamos el suyo:
-              nadie paga dos veces.
-            </Aviso>
-          ) : null}
-          <Pago slug={slug} id={pagoId} cobro={cobro} celular4={celular4} monto={miParte} integrante={integrante} />
-        </>
-      )}
-
-      {misCoberturas.map(({ m, plaza }) => {
-        const cobroCobertura =
-          m.charges
-            .filter((c) => c.status === "pendiente" && c.payer_member_id === yo.id)
-            .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
-        return (
-          <div key={m.id} className="mt-3 rounded-tarjeta border border-violeta/25 bg-violeta/10 p-2 pt-4">
-            <h2 className="px-3 font-titulo text-base font-semibold text-texto">
-              {m.phone ? `Vas a cubrir a ${m.alias}` : "Vas a cubrir un lugar sin unirse"}
-            </h2>
-            <p className="px-3 text-sm text-texto/70">
-              Es un cobro aparte por {pesos(m.share_cents)}, a tu celular.
-              {m.phone ? ` Si ${m.alias} paga antes, cancelamos este cobro.` : ""}
-            </p>
-            <Pago
-              slug={slug}
-              id={pagoId}
-              cobro={cobroCobertura}
-              celular4={celular4}
-              monto={pesos(m.share_cents)}
-              cobertura={{ quien, plaza }}
-            />
-          </div>
-        );
-      })}
-
-      {tarjetaQuorum(true)}
-      {detalles}
-      <VolverALaOferta slug={slug} />
+      {/* En computadora: tu cobro (QR grande) a la izquierda; la cuenta
+          regresiva, el quórum y los detalles a la derecha. */}
+      <DisposicionPago
+        arriba={
+          <>
+            {enRevision ? (
+              <Estado
+                tono="ambar"
+                titulo="Estamos revisando tu pago"
+                texto="Recibimos un pago por un monto distinto al de tu cobro. El organizador lo revisa y te contacta."
+              />
+            ) : r.expires_at ? (
+              <Esperando
+                id={llave}
+                alias={yo.alias}
+                inicio={r.created_at}
+                venceEn={r.expires_at}
+                horaVence={hora(r.expires_at)}
+                titulo={
+                  soyCapitan ? `¡Listo, ${yo.alias}! ${equipo} tiene su lugar apartado` : `¡Listo, ${yo.alias}! Ya eres parte de ${equipo}`
+                }
+                etiqueta={yaPague ? "Esperando a tu equipo" : "Esperando tu pago"}
+                pagadosIniciales={pagados}
+                urlEstado={urlEstado}
+                tituloConfirmado="¡Tu equipo ya entró!"
+                textoConfirmado="Pagaron todos. Preparando tu comprobante…"
+              />
+            ) : null}
+          </>
+        }
+        principal={
+          <>
+            {enRevision ? null : yaPague ? (
+              <Aviso
+                tipo="exito"
+                grande
+                titulo={meCubrio ? `¡${aliasDe(meCubrio.payer_member_id)} cubrió tu parte!` : "Ya pagaste tu parte"}
+                className="mt-3"
+              >
+                {meCubrio
+                  ? `Pagó tus ${miParte}, así que ya no tienes que pagar. En cuanto paguen todos, ${equipo} entra.`
+                  : `Recibimos tus ${miParte}. En cuanto paguen todos, ${equipo} entra.`}
+              </Aviso>
+            ) : (
+              <>
+                {yo.payer_member_id ? (
+                  <Aviso
+                    tipo="info"
+                    grande
+                    titulo={`${aliasDe(yo.payer_member_id)} va a cubrir tu parte`}
+                    className="mt-3"
+                    role="status"
+                  >
+                    En cuanto pague, tu lugar queda pagado y cancelamos tu cobro. Si pagas tú primero, cancelamos el suyo:
+                    nadie paga dos veces.
+                  </Aviso>
+                ) : null}
+                <Pago slug={slug} id={pagoId} cobro={cobro} celular4={celular4} monto={miParte} integrante={integrante} />
+              </>
+            )}
+            {misCoberturas.map(({ m, plaza }) => {
+              const cobroCobertura =
+                m.charges
+                  .filter((c) => c.status === "pendiente" && c.payer_member_id === yo.id)
+                  .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+              return (
+                <div key={m.id} className="mt-3 rounded-tarjeta border border-violeta/25 bg-violeta/10 p-2 pt-4">
+                  <h2 className="px-3 font-titulo text-base font-semibold text-texto">
+                    {m.phone ? `Vas a cubrir a ${m.alias}` : "Vas a cubrir un lugar sin unirse"}
+                  </h2>
+                  <p className="px-3 text-sm text-texto/70">
+                    Es un cobro aparte por {pesos(m.share_cents)}, a tu celular.
+                    {m.phone ? ` Si ${m.alias} paga antes, cancelamos este cobro.` : ""}
+                  </p>
+                  <Pago
+                    slug={slug}
+                    id={pagoId}
+                    cobro={cobroCobertura}
+                    celular4={celular4}
+                    monto={pesos(m.share_cents)}
+                    cobertura={{ quien, plaza }}
+                  />
+                </div>
+              );
+            })}
+          </>
+        }
+        instrucciones={!enRevision && !yaPague && cobro?.method === "qr" ? <InstruccionesQr monto={miParte} /> : undefined}
+        despues={
+          <>
+            {tarjetaQuorum(true)}
+            {detalles}
+            <VolverALaOferta slug={slug} />
+          </>
+        }
+      />
     </EquipoEnVivo>
   );
+}
+
+// Los estados que no son "esperando el pago" se quedan en columna de celular.
+function Angosto({ children }: { children: React.ReactNode }) {
+  return <div className="flex w-full flex-col lg:mx-auto lg:max-w-md">{children}</div>;
 }

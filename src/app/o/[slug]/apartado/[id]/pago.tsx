@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Aviso } from "@/components/ui/aviso";
 import { claseBoton } from "@/components/ui/boton";
@@ -22,9 +23,12 @@ export type Cobro = {
   created_at: string;
 };
 
-export function VolverALaOferta({ slug }: { slug: string }) {
+export function VolverALaOferta({ slug, className = "" }: { slug: string; className?: string }) {
   return (
-    <Link href={`/o/${slug}`} className={claseBoton({ variante: "secundario", ancho: true, className: "mt-6" })}>
+    <Link
+      href={`/o/${slug}`}
+      className={claseBoton({ variante: "secundario", ancho: true, className: `mt-6 ${className}` })}
+    >
       Volver a la oferta
     </Link>
   );
@@ -61,7 +65,7 @@ export function Pago({
   }
 
   return (
-    <Tarjeta className="mt-3">
+    <Tarjeta className="mt-3 lg:p-10">
       {cobro.method === "push" ? (
         <>
           <h2 className="font-titulo text-lg leading-snug font-semibold">
@@ -74,18 +78,22 @@ export function Pago({
         </>
       ) : (
         <>
-          <h2 className="font-titulo text-lg font-semibold">Escanea con la app de tu banco</h2>
-          <p className="mt-1 text-sm leading-relaxed text-texto/70">
-            Abre CoDi en la app de tu banco y escanea este código para pagar {monto}.
+          <h2 className="font-titulo text-lg font-semibold lg:text-center lg:text-3xl lg:font-bold">
+            Escanea con la app de tu banco
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-texto/70 lg:text-center lg:text-base">
+            Abre CoDi en la app de tu banco y escanea este código para pagar{" "}
+            <span className="lg:font-semibold lg:text-texto">{monto}</span>.
           </p>
-          {/* Negro sobre blanco también en modo oscuro: así lo leen las cámaras. */}
-          <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3">
+          {/* Negro sobre blanco también en modo oscuro: así lo leen las cámaras.
+              En computadora el QR es el protagonista: hasta 22 rem. */}
+          <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3 lg:mt-8 lg:max-w-[22rem] lg:p-5">
             {cobro.qr_image ? (
               <Image
                 src={`data:image/png;base64,${cobro.qr_image}`}
                 alt={`Código QR CoDi para pagar ${monto}`}
-                width={232}
-                height={232}
+                width={320}
+                height={320}
                 unoptimized
                 className="size-full [image-rendering:pixelated]"
               />
@@ -98,7 +106,7 @@ export function Pago({
         </>
       )}
 
-      <p className="mt-3 text-center text-xs text-texto/60 tabular-nums">Folio {folio(cobro.num_ref)}</p>
+      <p className="mt-3 text-center text-xs text-texto/60 tabular-nums lg:mt-5 lg:text-sm">Folio {folio(cobro.num_ref)}</p>
 
       <div className="mt-2">
         <CambiarMetodo
@@ -150,9 +158,9 @@ export function Estado({
 
 // Datos del apartado (oferta, a nombre de, celular, total). El último renglón
 // se resalta: es el monto que paga quien ve la pantalla.
-export function Detalles({ filas }: { filas: [etiqueta: string, valor: string][] }) {
+export function Detalles({ filas, className = "" }: { filas: [etiqueta: string, valor: string][]; className?: string }) {
   return (
-    <Tarjeta className="mt-3">
+    <Tarjeta className={`mt-3 ${className}`}>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
         {filas.map(([etiqueta, valor], i) => {
           const ultimo = i === filas.length - 1;
@@ -174,3 +182,59 @@ export function Detalles({ filas }: { filas: [etiqueta: string, valor: string][]
 
 // Montos siempre como "$1,250.00".
 export const pesos = formatearPesos;
+
+// Pantalla de pago: en celular, una columna en el orden de siempre (arriba,
+// antes, principal, después). Desde 1024 px el cobro (`principal`, con el QR)
+// va grande a la izquierda y lo demás a la derecha: cuenta regresiva,
+// instrucciones (solo computadora) y detalles.
+export function DisposicionPago({
+  arriba,
+  antes,
+  principal,
+  despues,
+  instrucciones,
+}: {
+  arriba?: ReactNode;
+  antes?: ReactNode;
+  principal: ReactNode;
+  despues?: ReactNode;
+  instrucciones?: ReactNode;
+}) {
+  const primero = "lg:[&>*:first-child]:mt-0";
+  return (
+    <div className="flex flex-col lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
+      <div className={`max-lg:order-3 lg:col-start-1 lg:row-start-1 ${primero}`}>{principal}</div>
+      <div className={`max-lg:contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col ${primero}`}>
+        <div className={`max-lg:order-1 ${primero}`}>{arriba}</div>
+        {instrucciones ? <div className="hidden lg:block">{instrucciones}</div> : null}
+        <div className="max-lg:order-2">{antes}</div>
+        <div className="max-lg:order-4">{despues}</div>
+      </div>
+    </div>
+  );
+}
+
+// Pasos para pagar con QR, junto al código (solo en computadora).
+export function InstruccionesQr({ monto }: { monto: string }) {
+  const pasos = [
+    "Abre la app de tu banco en tu celular.",
+    "Entra a CoDi y elige pagar con código QR.",
+    `Escanea el código de esta pantalla y confirma el pago de ${monto}.`,
+    "Listo: esta pantalla se actualiza sola en cuanto llega tu pago.",
+  ];
+  return (
+    <Tarjeta as="div" className="mt-3">
+      <h2 className="font-titulo text-base font-semibold">Cómo pagar</h2>
+      <ol className="mt-3 flex flex-col gap-3 text-sm leading-relaxed text-texto/75">
+        {pasos.map((paso, i) => (
+          <li key={paso} className="flex items-start gap-3">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-violeta text-xs font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="pt-0.5">{paso}</span>
+          </li>
+        ))}
+      </ol>
+    </Tarjeta>
+  );
+}

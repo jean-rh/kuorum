@@ -65,21 +65,22 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
 
   return (
     <>
-      {/* A 375 px dos montos no caben lado a lado: el dinero y el tiempo van a lo ancho. */}
-      <dl className="mt-6 grid grid-cols-2 gap-3">
+      {/* A 375 px dos montos no caben lado a lado: el dinero y el tiempo van a lo
+          ancho. Desde 1024 px, los cuatro en una fila. */}
+      <dl className="mt-6 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-4">
         <Numero titulo="Confirmados" valor={metricas.confirmados.toLocaleString("es-MX")} clase="text-verde-texto" />
         <Numero titulo="Esperando pago" valor={metricas.esperando.toLocaleString("es-MX")} clase="text-ambar-texto" />
         <Numero
           titulo="Total cobrado"
           valor={formatearPesos(metricas.cobrado_cents)}
           clase="text-texto"
-          className="col-span-2"
+          className="col-span-2 lg:col-span-1"
         />
         <Numero
           titulo="Confirmación promedio"
           valor={formatearSegundos(metricas.promedio_segundos)}
           clase="text-violeta-texto"
-          className="col-span-2"
+          className="col-span-2 lg:col-span-1"
           nota={
             metricas.pagos_medidos
               ? `Del cobro al pago confirmado · ${metricas.pagos_medidos} ${metricas.pagos_medidos === 1 ? "pago" : "pagos"}`
@@ -88,7 +89,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
         />
       </dl>
 
-      <section className="mt-10">
+      <section className="mt-10 lg:mt-12">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-titulo text-xl font-bold text-texto">Apartados</h2>
           <p className="flex items-center gap-1.5 text-xs text-texto/60" aria-live="polite">
@@ -112,7 +113,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
           />
         ) : (
           <>
-            <div className="relative mt-4">
+            <div className="relative mt-4 lg:max-w-sm">
               <label htmlFor="buscar-folio" className="sr-only">
                 Buscar por folio
               </label>
@@ -146,11 +147,13 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
                   : `${visibles.length} ${visibles.length === 1 ? "apartado" : "apartados"} con ese folio`}
               </p>
             ) : null}
-            <ul className="mt-3 flex flex-col gap-2">
+            {/* En celular, tarjetas; desde 1024 px, tabla con columnas. */}
+            <ul className="mt-3 flex flex-col gap-2 lg:hidden">
               {visibles.map((a) => (
                 <Fila key={a.id} a={a} busqueda={buscando ? busqueda : null} />
               ))}
             </ul>
+            {visibles.length > 0 ? <Tabla apartados={visibles} busqueda={buscando ? busqueda : null} /> : null}
           </>
         )}
       </section>
@@ -174,9 +177,9 @@ function Numero({
   className?: string;
 }) {
   return (
-    <Tarjeta as="div" relleno="ninguno" className={`p-4 ${className}`}>
-      <dt className="text-xs font-medium text-texto/60">{titulo}</dt>
-      <dd className={`mt-1 font-titulo text-3xl leading-none font-bold tabular-nums ${clase}`}>{valor}</dd>
+    <Tarjeta as="div" relleno="ninguno" className={`p-4 lg:p-6 ${className}`}>
+      <dt className="text-xs font-medium text-texto/60 lg:text-sm">{titulo}</dt>
+      <dd className={`mt-1 font-titulo text-3xl leading-none font-bold tabular-nums lg:mt-2 lg:text-4xl ${clase}`}>{valor}</dd>
       {nota ? <dd className="mt-1.5 text-xs leading-tight text-texto/60">{nota}</dd> : null}
     </Tarjeta>
   );
@@ -222,6 +225,17 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
       {encontrado ? <p className="mt-1 text-right text-xs font-semibold text-violeta-texto">Folio {folio(encontrado)}</p> : null}
       {a.estado === "confirmado" && a.comprobantes.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-dashed border-borde pt-3">
+          <Comprobantes a={a} />
+        </div>
+      ) : null}
+    </Tarjeta>
+  );
+}
+
+// "Ver comprobante" (uno por integrante pagado en equipos), en otra pestaña.
+function Comprobantes({ a }: { a: ApartadoPanel }) {
+  return (
+    <>
           {a.comprobantes.map((c) => (
             <a
               key={c.codigo}
@@ -239,8 +253,92 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
               </svg>
             </a>
           ))}
-        </div>
-      ) : null}
+    </>
+  );
+}
+
+// Tabla de apartados (desde 1024 px): alias, celular enmascarado, estado,
+// monto, folio y hora, más los comprobantes.
+function Tabla({ apartados, busqueda }: { apartados: ApartadoPanel[]; busqueda: string | null }) {
+  const th = "px-4 py-3 text-left text-xs font-semibold tracking-wide text-texto/60 uppercase";
+  return (
+    <Tarjeta as="div" relleno="ninguno" className="mt-3 hidden overflow-x-auto lg:block">
+      <table className="w-full border-collapse text-sm">
+        <caption className="sr-only">Apartados de la oferta</caption>
+        <thead className="border-b border-borde bg-hundido/60">
+          <tr>
+            <th scope="col" className={th}>
+              Alias
+            </th>
+            <th scope="col" className={th}>
+              Celular
+            </th>
+            <th scope="col" className={th}>
+              Estado
+            </th>
+            <th scope="col" className={`${th} text-right`}>
+              Monto
+            </th>
+            <th scope="col" className={th}>
+              Folio
+            </th>
+            <th scope="col" className={th}>
+              Hora
+            </th>
+            <th scope="col" className={th}>
+              <span className="sr-only">Comprobante</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-borde">
+          {apartados.map((a) => {
+            const estado = estadoApartado(a.estado);
+            const esEquipo = a.integrantes !== null;
+            const encontrado = busqueda
+              ? a.folios.find((f) => f !== a.num_ref && coincideFolio(f, busqueda))
+              : undefined;
+            return (
+              <tr key={a.id} className="align-middle transition-colors hover:bg-hundido/50">
+                <th scope="row" className="max-w-64 px-4 py-3 text-left font-normal">
+                  <span className="block truncate font-titulo text-base font-semibold">
+                    {esEquipo && a.equipo ? a.equipo : a.alias}
+                  </span>
+                  {esEquipo ? (
+                    <span className="block truncate text-xs text-texto/60">
+                      Capitán: {a.alias} · {a.pagaron ?? 0} de {a.integrantes} pagaron
+                    </span>
+                  ) : a.cantidad > 1 ? (
+                    <span className="block text-xs text-texto/60">× {a.cantidad.toLocaleString("es-MX")}</span>
+                  ) : null}
+                </th>
+                <td className="px-4 py-3 whitespace-nowrap text-texto/70 tabular-nums">
+                  {a.celular4 ? `•• •••• ${a.celular4}` : "—"}
+                </td>
+                <td className="px-4 py-3">
+                  <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
+                </td>
+                <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                  {formatearPesos(a.monto_cents)}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap text-texto/70 tabular-nums">
+                  {a.num_ref ? folio(a.num_ref) : "—"}
+                  {encontrado ? (
+                    <span className="block text-xs font-semibold text-violeta-texto">{folio(encontrado)}</span>
+                  ) : null}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap text-texto/70 tabular-nums">{formatearHora(a.creado)}</td>
+                <td className="px-4 py-3 text-right">
+                  {a.estado === "confirmado" && a.comprobantes.length > 0 ? (
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Comprobantes a={a} />
+                    </div>
+                  ) : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </Tarjeta>
   );
 }

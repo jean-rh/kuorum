@@ -156,6 +156,16 @@ Sistema de diseño (no se usan colores, radios ni sombras sueltos):
 - Componentes en `src/components/ui/`: `Boton`/`BotonLink`/`claseBoton` (principal, secundario, peligro, texto), `Tarjeta`/`TarjetaEstado`, `Campo`/`Entrada`/`AreaTexto`, `Etiqueta` (apartado ámbar, confirmado verde, vencido coral, comprometido violeta, revisión gris; mapas en `src/lib/panel/tipos.ts`), `Aviso`, `Esqueleto`/`Cargando`/`EstadoVacio`, `Pagina`/`Titulo`/`Barra` y `PantallaAviso` (errores y 404).
 - Montos siempre con `formatearPesos` ("$1,250.00").
 
+Diseño responsivo (en celular todo se ve igual; lo demás solo con prefijos `md:`, `lg:` y `xl:`):
+
+- `Pagina` tiene `ancho`: `angosto` (columna de celular siempre), `medio` (hasta 64 rem desde 1024 px: oferta y pago) y `amplio` (48 rem desde 768 px y unos 1200 px desde 1024 px: portada y panel).
+- Portada: desde 1024 px, encabezado con "Ver demos" y "Entrar", hero en dos columnas con `QuorumAnimado` (`src/app/quorum-animado.tsx`, decorativa; con "reducir movimiento" se queda en 4 de 7), "Cómo funciona" (desde 768 px), demos 2×2 (4 desde 1280 px) y preguntas en dos columnas.
+- Oferta pública: desde 1024 px, la oferta a la izquierda y una tarjeta fija (sticky) con precio, disponibles, marcador y botón. En celular las dos columnas son `max-lg:contents` y `max-lg:order-*` conserva el orden de siempre; la barra fija de `BotonApartar` se vuelve estática y la hoja, ventana centrada.
+- Pago (individual y de equipo): `DisposicionPago` en `src/app/o/[slug]/apartado/[id]/pago.tsx` pone el cobro (QR hasta 22 rem) a la izquierda y la cuenta regresiva, `InstruccionesQr` y los detalles a la derecha. Los demás estados se quedan en columna de celular.
+- Panel: ofertas en 2 columnas desde 768 px (3 desde 1280 px); en el detalle, los cuatro números en una fila y los apartados en tabla desde 1024 px (tarjetas en celular).
+- Ojo: `hidden` no le gana al `inline-flex` de `claseBoton`; para ocultar un botón por tamaño, envuélvelo en un div.
+- Concordancia: `textosUnidad` trae `femenino` (solo "pieza") y `concordar(u, "ocupados")` ajusta adjetivos y artículos ("piezas ocupadas", "¿Cuántas?", "Te las guardamos").
+
 Tipografías:
 
 - **Space Grotesk** para títulos

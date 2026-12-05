@@ -27,6 +27,8 @@ export function Esperando({
   urlEstado,
   tituloConfirmado = "¡Ya quedaste!",
   textoConfirmado = "Recibimos tu pago. Preparando tu comprobante…",
+  queSeLibera = "el lugar",
+  className = "",
 }: {
   id: string;
   alias: string;
@@ -41,6 +43,9 @@ export function Esperando({
   urlEstado?: string;
   tituloConfirmado?: string;
   textoConfirmado?: string;
+  // "Si no pagas antes de las 18:30, liberamos tu pieza."
+  queSeLibera?: string;
+  className?: string;
 }) {
   const router = useRouter();
   const [vence, setVence] = useState(venceEn);
@@ -81,7 +86,7 @@ export function Esperando({
 
   if (confirmado) {
     return (
-      <Tarjeta tono="verde" relleno="grande" className="mt-4">
+      <Tarjeta tono="verde" relleno="grande" className={`mt-4 ${className}`}>
         <h1 className="font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight sm:text-[2rem]">
           {tituloConfirmado}
         </h1>
@@ -101,7 +106,7 @@ export function Esperando({
       : `${Math.floor(restante / 60_000)}:${String(Math.floor((restante % 60_000) / 1000)).padStart(2, "0")}`;
 
   return (
-    <Tarjeta tono="destacada" relleno="grande" className="mt-4">
+    <Tarjeta tono="destacada" relleno="grande" className={`mt-4 ${className}`}>
       <p className="inline-flex items-center gap-2 rounded-full bg-ambar/15 py-1 pr-3 pl-2.5 text-xs font-semibold text-ambar">
         <span className="relative flex size-2">
           <span className="absolute inline-flex size-full rounded-full bg-ambar opacity-75 motion-safe:animate-ping" />
@@ -138,7 +143,7 @@ export function Esperando({
         </div>
       </div>
 
-      <p className="mt-4 text-center text-sm text-hueso/70">Si no pagas antes de las {horaVence}, liberamos el lugar.</p>
+      <p className="mt-4 text-center text-sm text-hueso/70">Si no pagas antes de las {horaVence}, liberamos {queSeLibera}.</p>
     </Tarjeta>
   );
 }

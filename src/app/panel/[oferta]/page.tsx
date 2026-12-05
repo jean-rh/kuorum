@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function DetallePage({ params }: PageProps<"/panel/[oferta]">) {
   return (
-    <Pagina>
+    <Pagina ancho="amplio">
       <Link href="/panel" className="mt-6 self-start py-1 text-sm font-medium text-violeta-texto">
         ← Mis ofertas
       </Link>
@@ -33,11 +33,11 @@ function EsqueletoDetalle() {
   return (
     <Cargando className="mt-4">
       <Esqueleto className="h-9 w-2/3 rounded-campo" />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Esqueleto className="h-24" />
         <Esqueleto className="h-24" />
-        <Esqueleto className="col-span-2 h-20" />
-        <Esqueleto className="col-span-2 h-20" />
+        <Esqueleto className="col-span-2 h-20 lg:col-span-1 lg:h-24" />
+        <Esqueleto className="col-span-2 h-20 lg:col-span-1 lg:h-24" />
       </div>
       <Esqueleto className="h-24" />
       <Esqueleto className="h-24" />
@@ -70,7 +70,7 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
         {(TEXTOS_TIPO[tipo] ?? TEXTOS_TIPO.evento).nombre} · {oferta.units.toLocaleString("es-MX")} {u.plural}
         {oferta.min_units ? ` · mín. ${oferta.min_units}` : ""}
       </p>
-      <Titulo className="mt-1">{oferta.name}</Titulo>
+      <Titulo className="mt-1 lg:text-[2.25rem]">{oferta.name}</Titulo>
       <div className="mt-3 flex items-center justify-between gap-3">
         <Link
           href={`/o/${oferta.slug}`}

@@ -13,7 +13,7 @@ import { ApartadosGuardados } from "@/components/apartados/guardados";
 import { esDemo } from "@/lib/ofertas/demo";
 import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
-import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
+import { TEXTOS_TIPO, concordar, formatearPesos as pesos, textosUnidad, type TextosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
 import { JsonLd, datosOferta } from "@/lib/seo/json-ld";
 import { BotonApartar } from "./boton-apartar";
@@ -47,8 +47,8 @@ export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Prom
 
 export default function OfertaPublicaPage({ params }: PageProps<"/o/[slug]">) {
   return (
-    // pb-40: deja lugar al botón fijo de abajo.
-    <Pagina className="pb-40">
+    // pb-40: deja lugar al botón fijo de abajo (en computadora va en la columna derecha).
+    <Pagina ancho="medio" className="pb-40 lg:pb-16">
       <Suspense fallback={<EsqueletoOferta />}>
         <Oferta params={params} />
       </Suspense>
@@ -103,7 +103,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   return (
     <>
       <JsonLd datos={datosOferta(o, slug, { cerrada, agotada, cancelada: quorum === "cancelada" })} />
-      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4 overflow-hidden">
+      {/* En celular, una sola columna en este orden (max-lg:order-*); desde 1024 px,
+          la oferta a la izquierda y a la derecha una tarjeta fija con precio,
+          disponibles, marcador y el botón. Las dos columnas son `contents` en celular. */}
+      <div className="flex flex-col lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="max-lg:contents lg:flex lg:flex-col">
+      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4 overflow-hidden max-lg:order-1 lg:mt-0 lg:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">
             {TEXTOS_TIPO[o.type]?.nombre ?? "Oferta"}
@@ -118,7 +123,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           ) : null}
         </div>
 
-        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem]">
+        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem] lg:text-[2.5rem]">
           {o.name}
         </h1>
 
@@ -130,7 +135,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           {fechaLarga(o.deadline)}
         </p>
 
-        <div className="mt-6 border-t border-hueso/10 pt-5">
+        <div className="mt-6 border-t border-hueso/10 pt-5 lg:hidden">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(o.unit_price_cents)}</span>
             <span className="text-base text-hueso/70">por {u.precioPor}</span>
@@ -149,14 +154,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         </div>
       </Tarjeta>
 
-      <ApartadosGuardados slug={slug} />
-
-      {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
-
-      {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} /> : null}
+      <div className="max-lg:order-2">
+        <ApartadosGuardados slug={slug} />
+      </div>
 
       {enEquipo ? (
-        <Aviso tipo="info" grande titulo="Cuando todos pagan, tu equipo entra" className="mt-3">
+        <Aviso tipo="info" grande titulo="Cuando todos pagan, tu equipo entra" className="mt-3 max-lg:order-5">
           Quien aparta es el capitán y elige: pagar todo ({pesos(o.unit_price_cents * o.group_size)}) o que cada
           quien pague su parte ({pesos(o.unit_price_cents)}) desde su celular. El equipo entra cuando se paga
           completo.
@@ -164,13 +167,13 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       ) : null}
 
       {o.description ? (
-        <Tarjeta className="mt-3">
-          <h2 className="font-titulo text-base font-semibold">Detalles</h2>
+        <Tarjeta className="mt-3 max-lg:order-6 lg:p-8">
+          <h2 className="font-titulo text-base font-semibold lg:text-lg">Detalles</h2>
           <p className="mt-2 text-[0.95rem] leading-relaxed whitespace-pre-line text-texto/75">{o.description}</p>
         </Tarjeta>
       ) : null}
 
-      <p className="mt-5 text-center text-sm">
+      <p className="mt-5 text-center text-sm max-lg:order-7 lg:text-left">
         <Link
           href={`/o/${slug}/recuperar`}
           className="font-medium text-violeta-texto underline-offset-4 hover:underline"
@@ -178,6 +181,35 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           ¿Perdiste tu comprobante?
         </Link>
       </p>
+      </div>
+
+      <aside
+        aria-label="Apartar"
+        className="max-lg:contents lg:sticky lg:top-8 lg:rounded-tarjeta lg:border lg:border-borde lg:bg-superficie lg:p-6 lg:shadow-destacada"
+      >
+        <div className="hidden lg:block">
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(o.unit_price_cents)}</span>
+            <span className="text-base text-texto/60">por {u.precioPor}</span>
+          </p>
+          {enEquipo ? (
+            <p className="mt-1 text-sm text-texto/60">
+              Equipo de {o.group_size} personas · {pesos(o.unit_price_cents * o.group_size)} por equipo
+            </p>
+          ) : null}
+          {o.max_per_person && !enEquipo ? (
+            <p className="mt-1 text-sm text-texto/60">
+              Máximo {numero(o.max_per_person)} {o.max_per_person === 1 ? u.singular : u.plural} por persona
+            </p>
+          ) : null}
+          <p className="mt-2 text-xs font-medium text-texto/60">Pagas con CoDi desde la app de tu banco</p>
+        </div>
+
+        {o.disponibles !== null ? (
+          <Disponibilidad o={o} u={u} agotada={agotada} className="max-lg:order-3" />
+        ) : null}
+
+        {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} className="max-lg:order-4" /> : null}
 
       <BotonApartar
         estado={quorum === "cancelada" ? "cancelada" : cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
@@ -197,9 +229,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
                 precioCentavos: o.unit_price_cents,
                 singular: u.singular,
                 plural: u.plural,
+                femenino: u.femenino,
               }
         }
       />
+      </aside>
+      </div>
     </>
   );
 }
@@ -273,25 +308,38 @@ function Icono({ d }: { d: string }) {
 
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: string; agotada: boolean }) {
+function Disponibilidad({
+  o,
+  u,
+  agotada,
+  className = "",
+}: {
+  o: OfertaPublica;
+  u: TextosUnidad;
+  agotada: boolean;
+  className?: string;
+}) {
   const disponibles = o.disponibles ?? 0;
   const ocupados = Math.min(100, Math.round(((o.units - disponibles) / o.units) * 100));
   const pocos = !agotada && disponibles <= Math.max(1, Math.ceil(o.units * 0.2));
 
   return (
-    <Tarjeta className="mt-3">
+    // En la tarjeta fija de computadora va sin marco propio.
+    <Tarjeta
+      className={`mt-3 lg:mt-5 lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:px-0 lg:pt-5 lg:pb-0 lg:shadow-none ${className}`}
+    >
       <div className="flex items-end justify-between gap-3">
         <p className="min-w-0">
           <span className="font-titulo text-3xl font-bold tracking-tight tabular-nums">{numero(disponibles)}</span>
           <span className="text-base text-texto/60">
             {" "}
-            de {numero(o.units)} {plural} disponibles
+            de {numero(o.units)} {u.plural} disponibles
           </span>
         </p>
         {agotada ? (
           <Etiqueta tono="coral">Agotado</Etiqueta>
         ) : pocos ? (
-          <Etiqueta tono="ambar">¡Quedan pocos!</Etiqueta>
+          <Etiqueta tono="ambar">¡Quedan {concordar(u, "pocos")}!</Etiqueta>
         ) : null}
       </div>
       <Barra porcentaje={ocupados} color={agotada ? "bg-coral" : "bg-violeta"} etiqueta={`${ocupados}% apartado`} />
@@ -307,12 +355,22 @@ function estadoQuorum(o: OfertaPublica, cerrada: boolean): EstadoQuorum | null {
   return cerrada ? "cancelada" : "juntando";
 }
 
-function TodoONada({ o, plural, estado }: { o: OfertaPublica; plural: string; estado: EstadoQuorum }) {
+function TodoONada({
+  o,
+  plural,
+  estado,
+  className = "",
+}: {
+  o: OfertaPublica;
+  plural: string;
+  estado: EstadoQuorum;
+  className?: string;
+}) {
   const minimo = o.min_units ?? 0;
 
   if (estado === "alcanzado") {
     return (
-      <Aviso tipo="exito" grande antetitulo="Todo o nada" titulo="¡Se juntó el mínimo! Revisa la app de tu banco" className="mt-3" role="status">
+      <Aviso tipo="exito" grande antetitulo="Todo o nada" titulo="¡Se juntó el mínimo! Revisa la app de tu banco" className={`mt-3 lg:mt-5 ${className}`} role="status">
         Si te apuntaste, te llegó un cobro CoDi al celular que nos diste. Tienes{" "}
         {minutos(o.quorum_payment_minutes)} para pagarlo; si no, tu lugar se libera para alguien más.
       </Aviso>
@@ -321,7 +379,7 @@ function TodoONada({ o, plural, estado }: { o: OfertaPublica; plural: string; es
 
   if (estado === "cancelada") {
     return (
-      <Aviso tipo="error" grande antetitulo="Todo o nada" titulo="Cancelada: no se juntó el mínimo" className="mt-3" role="status">
+      <Aviso tipo="error" grande antetitulo="Todo o nada" titulo="Cancelada: no se juntó el mínimo" className={`mt-3 lg:mt-5 ${className}`} role="status">
         Hacían falta {numero(minimo)} {plural} antes de la fecha límite. No se le cobró a nadie.
       </Aviso>
     );
@@ -332,7 +390,7 @@ function TodoONada({ o, plural, estado }: { o: OfertaPublica; plural: string; es
   const porcentaje = juntados === null ? 0 : (juntados / minimo) * 100;
 
   return (
-    <Aviso tipo="advertencia" grande antetitulo="Todo o nada" className="mt-3">
+    <Aviso tipo="advertencia" grande antetitulo="Todo o nada" className={`mt-3 lg:mt-5 ${className}`}>
       {juntados !== null ? (
         <>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-texto">
