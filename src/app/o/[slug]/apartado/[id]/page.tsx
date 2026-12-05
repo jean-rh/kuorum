@@ -14,6 +14,8 @@ import { qrComprobante } from "@/lib/comprobante";
 import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
+import { RecordarApartado } from "@/components/apartados/guardados";
+import { folio } from "@/lib/panel/tipos";
 import { textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { Esperando } from "./esperando";
 import { EsperandoMinimo } from "./esperando-minimo";
@@ -102,6 +104,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   if (data.kind === "grupo") redirect(rutaApartado(slug.data, data.id, "grupo"));
 
   const integrante = data.members[0];
+  // Guarda este apartado en el dispositivo para encontrarlo desde la oferta.
+  const ultimoCobro =
+    [...integrante.charges].sort(
+      (a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at),
+    )[0] ?? null;
+  const recordar = <RecordarApartado slug={slug.data} folio={ultimoCobro ? folio(ultimoCobro.num_ref) : null} />;
   const vista = {
     alias: integrante.alias,
     celular4: ultimos4(integrante.phone),
@@ -132,6 +140,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     if (data.status === "comprometido") after(() => cerrarSinMinimo(ofertaId));
     return (
       <>
+        {recordar}
         <Estado
           tono="coral"
           titulo="Cancelada: no se juntó el mínimo"
@@ -145,6 +154,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   if (data.status === "comprometido") {
     return (
       <>
+        {recordar}
         <Estado
           tono="destacada"
           titulo={`¡Listo, ${vista.alias}! Estás apuntado`}
@@ -178,6 +188,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     const qr = await qrComprobante(cobroPagado?.num_ref);
     return (
       <>
+        {recordar}
         <Confirmado
           id={data.id}
           qr={qr}
@@ -198,6 +209,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   if (vencido && !porDevolver && !enRevision) {
     return (
       <>
+        {recordar}
         <TarjetaEstado tono="coral" animar titulo="Se acabó el tiempo y liberamos tu lugar">
           No nos llegó tu pago a tiempo y el lugar quedó libre. Si todavía hay lugares, puedes apartar otra vez. Si
           ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
@@ -212,6 +224,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
 
   return (
     <>
+      {recordar}
       {porDevolver ? (
         <Estado
           tono="ambar"

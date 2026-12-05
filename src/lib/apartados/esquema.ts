@@ -120,3 +120,34 @@ export const esquemaQuien = z.discriminatedUnion("tipo", [
 ]);
 
 export type Quien = z.input<typeof esquemaQuien>;
+
+// "¿Perdiste tu comprobante?": folio y celular. Acepta "K-0001234", "k 0001234",
+// "0001234" o "1234" y lo deja como numRef (sin ceros a la izquierda, como se
+// guarda en charges.num_ref).
+export const CAMPOS_RECUPERAR = ["folio", "celular"] as const;
+export type CampoRecuperar = (typeof CAMPOS_RECUPERAR)[number];
+
+const esquemaRecuperar = z.object({
+  folio: z
+    .string()
+    .transform((v) => v.trim().toUpperCase().replace(/^K[\s-]*/, "").replace(/\s/g, ""))
+    .pipe(z.string().regex(/^\d{1,7}$/, "Escribe tu folio: empieza con K- y tiene 7 números."))
+    .transform((v) => v.replace(/^0+/, ""))
+    .pipe(z.string().min(1, "Escribe tu folio: empieza con K- y tiene 7 números.")),
+  celular: esquema.shape.celular,
+});
+
+export function validarRecuperar(
+  valores: Record<string, string>,
+):
+  | { ok: true; datos: z.output<typeof esquemaRecuperar> }
+  | { ok: false; errores: Partial<Record<CampoRecuperar, string>> } {
+  const resultado = esquemaRecuperar.safeParse({ folio: valores.folio ?? "", celular: valores.celular ?? "" });
+  if (resultado.success) return { ok: true, datos: resultado.data };
+  const errores: Partial<Record<CampoRecuperar, string>> = {};
+  for (const issue of resultado.error.issues) {
+    const campo = issue.path[0] as CampoRecuperar | undefined;
+    if (campo && !errores[campo]) errores[campo] = issue.message;
+  }
+  return { ok: false, errores };
+}

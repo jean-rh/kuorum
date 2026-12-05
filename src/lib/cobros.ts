@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
 import { ErrorPey, VIGENCIA_MINIMA_SEGUNDOS, crearCobroPush, crearCobroQR } from "@/lib/pey";
+import { folio } from "@/lib/panel/tipos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type MetodoCobro = "qr" | "push";
@@ -154,7 +155,9 @@ export async function generarCobro(
   try {
     const entrada = {
       montoCentavos: integrante.share_cents,
-      concepto: `Kuorum ${r.offer.name}`,
+      // El folio va primero: limpiarConcepto recorta a 40 caracteres (límite
+      // de pey) y así siempre se ve en los movimientos del banco.
+      concepto: `Kuorum ${folio(cobro.num_ref)} ${r.offer.name}`,
       numRef: cobro.num_ref,
       vigenciaSegundos: vigencia,
     };

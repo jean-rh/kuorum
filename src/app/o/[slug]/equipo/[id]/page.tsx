@@ -6,6 +6,8 @@ import { esquemaIdReservacion, esquemaSlug } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COLUMNAS_EQUIPO, Esqueleto, PantallaEquipo, type IntegranteEquipo, type ReservacionEquipo } from "./pantalla";
+import { RecordarApartado } from "@/components/apartados/guardados";
+import { folio } from "@/lib/panel/tipos";
 import { Pagina } from "@/components/ui/pagina";
 
 export const metadata: Metadata = {
@@ -62,7 +64,15 @@ async function Equipo({ params }: Pick<PageProps<"/o/[slug]/equipo/[id]">, "para
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
   const ahora = Date.now();
 
+  // Guarda esta pantalla en el dispositivo para encontrarla desde la oferta.
+  const cobroPropio =
+    [...capitan.charges]
+      .filter((c) => !c.payer_member_id)
+      .sort((a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at))[0] ?? null;
+
   return (
+    <>
+    <RecordarApartado slug={slug.data} folio={cobroPropio ? folio(cobroPropio.num_ref) : null} />
     <PantallaEquipo
       slug={slug.data}
       oferta={data.offer.name}
@@ -72,5 +82,6 @@ async function Equipo({ params }: Pick<PageProps<"/o/[slug]/equipo/[id]">, "para
       pagoId={data.id}
       ahora={ahora}
     />
+    </>
   );
 }

@@ -9,6 +9,8 @@ import {
   type IntegranteEquipo,
   type ReservacionEquipo,
 } from "@/app/o/[slug]/equipo/[id]/pantalla";
+import { RecordarApartado } from "@/components/apartados/guardados";
+import { folio } from "@/lib/panel/tipos";
 import { Pagina } from "@/components/ui/pagina";
 import { esquemaIdIntegrante, esquemaToken } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
@@ -71,7 +73,15 @@ async function PagoIntegrante({ params }: Pick<PageProps<"/e/[token]/pago/[integ
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
   const ahora = Date.now();
 
+  // Guarda esta pantalla en el dispositivo para encontrarla desde la oferta.
+  const cobroPropio =
+    [...yo.charges]
+      .filter((c) => !c.payer_member_id)
+      .sort((a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at))[0] ?? null;
+
   return (
+    <>
+    <RecordarApartado slug={data.offer.slug} folio={cobroPropio ? folio(cobroPropio.num_ref) : null} />
     <PantallaEquipo
       slug={data.offer.slug}
       oferta={data.offer.name}
@@ -82,5 +92,6 @@ async function PagoIntegrante({ params }: Pick<PageProps<"/e/[token]/pago/[integ
       integrante={{ token: token.data, id: yo.id }}
       ahora={ahora}
     />
+    </>
   );
 }

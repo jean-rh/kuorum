@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
@@ -8,6 +9,7 @@ import { Etiqueta } from "@/components/ui/etiqueta";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Barra, Pagina } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
+import { ApartadosGuardados } from "@/components/apartados/guardados";
 import { esDemo } from "@/lib/ofertas/demo";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
@@ -137,6 +139,8 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         </div>
       </Tarjeta>
 
+      <ApartadosGuardados slug={slug} />
+
       {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
 
       {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} /> : null}
@@ -155,6 +159,15 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           <p className="mt-2 text-[0.95rem] leading-relaxed whitespace-pre-line text-texto/75">{o.description}</p>
         </Tarjeta>
       ) : null}
+
+      <p className="mt-5 text-center text-sm">
+        <Link
+          href={`/o/${slug}/recuperar`}
+          className="font-medium text-violeta-texto underline-offset-4 hover:underline"
+        >
+          ¿Perdiste tu comprobante?
+        </Link>
+      </p>
 
       <BotonApartar
         estado={quorum === "cancelada" ? "cancelada" : cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}

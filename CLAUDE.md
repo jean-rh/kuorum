@@ -110,6 +110,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - El comprobante de "¡Ya quedaste!" (folio `K-` + numRef) es un boleto con un QR que abre `/c/[codigo]`. `codigo` es `charges.comprobante_code` (`supabase/migrations/0017_comprobante.sql`): 64 hex aleatorios por cobro, nunca el folio. El QR se dibuja en el servidor (`qrComprobante` en `src/lib/comprobante/index.ts`); si el código no se puede leer, el comprobante sale sin QR.
 - `/c/[codigo]` es pública, con noindex (metadata y `X-Robots-Tag` en `next.config.ts`). Solo dice "Comprobante válido" (verde) si el cobro está `pagado`, el integrante sigue `pagado` y la reservación está `confirmado`; muestra oferta, alias, equipo, fecha de pago y estado actual. Si no existe, se devolvió o quedó por devolver: "Este comprobante no es válido" (coral). Nunca celulares ni montos.
 
+## Recuperar un apartado
+
+- Cada pantalla de apartado (individual, capitán e integrante) se guarda en `localStorage` del dispositivo con su ruta y folio (`RecordarApartado` en `src/components/apartados/guardados.tsx`, lectura y escritura en try/catch en `src/lib/apartados/guardados.ts`, máximo 10 por oferta). En `/o/[slug]`, `ApartadosGuardados` muestra "Ya tienes un apartado aquí · Ver mi comprobante" o la lista si hay varios. Solo sirve para encontrar la ruta: el servidor vuelve a leer todo.
+- El concepto de cada cobro CoDi empieza con el folio: "Kuorum K-1234567 <oferta>", recortado a 40 caracteres por `limpiarConcepto` (límite de pey), así el folio siempre se ve en los movimientos del banco.
+- "¿Perdiste tu comprobante?" (`/o/[slug]/recuperar`): folio (`K-0012345`, `0012345` o `12345`; `validarRecuperar` en `src/lib/apartados/esquema.ts`) y celular. `recuperar_apartado` (`supabase/migrations/0020_recuperar.sql`) solo responde si el folio es de esa oferta y el celular es el de quien paga ese cobro; si no, "No encontramos un apartado con esos datos", sin decir qué dato falló. Límite: 5 intentos cada 10 minutos por IP (`recovery_attempts`, guarda solo el hash sha-256 de la IP y borra lo de más de un día).
+
 ## Ofertas de demostración
 
 - `npm run demos -- <correo>` (`scripts/crear-demos.ts`) crea o actualiza, buscando por slug, `demo-evento`, `demo-equipos`, `demo-preventa` y `demo-producto`, publicadas a nombre del organizador con ese correo (debe haber entrado al panel una vez). No crea apartados ni pagos. Si un slug ya es de otra persona, no lo toca.
