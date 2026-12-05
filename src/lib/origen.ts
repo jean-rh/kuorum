@@ -3,10 +3,12 @@ import "server-only";
 import { headers } from "next/headers";
 import { z } from "zod";
 
-// Origen del sitio (https://dominio) a partir de la petición. Para los enlaces
-// de Supabase basta, porque solo acepta redirecciones a URLs de su lista
-// permitida; en el QR del comprobante un encabezado manipulado solo afectaría
-// a quien lo manda.
+// Origen del sitio (https://dominio) a partir de la petición. Solo para el
+// enlace mágico de /entrar: ahí basta, porque Supabase solo acepta
+// redirecciones a URLs de su lista permitida, y así el enlace regresa al mismo
+// dominio desde donde se pidió (producción, preview o localhost). Para todo lo
+// demás (QR del comprobante, SEO) usa absoluta() de src/lib/sitio.ts, que no
+// depende de encabezados que manda el cliente.
 export async function origenDelSitio(): Promise<string> {
   const h = await headers();
   const origen = z.url().safeParse(h.get("origin"));

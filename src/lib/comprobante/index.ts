@@ -2,7 +2,7 @@ import "server-only";
 
 import QRCode from "qrcode";
 import { z } from "zod";
-import { origenDelSitio } from "@/lib/origen";
+import { absoluta } from "@/lib/sitio";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Comprobante verificable: el QR del comprobante "¡Ya quedaste!" abre
@@ -37,7 +37,9 @@ export async function qrComprobante(numRef: string | null | undefined): Promise<
   const codigo = await codigoComprobante(numRef);
   if (!codigo) return null;
 
-  const url = `${await origenDelSitio()}/c/${codigo}`;
+  // URL fija del sitio (SITIO_URL o el dominio de producción de Vercel), nunca
+  // la de los encabezados de la petición: el QR siempre apunta a Kuorum.
+  const url = absoluta(`/c/${codigo}`);
   const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
   const margen = 4;
   let trazo = "";

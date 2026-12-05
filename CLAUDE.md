@@ -61,7 +61,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | `NEXT_PUBLIC_SUPABASE_URL` | Cliente y servidor |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente y servidor |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor |
-| `SITIO_URL` | Solo servidor. URL pública (https://dominio) para sitemap, robots, canonical, imágenes OG y JSON-LD. Si falta, se usa `VERCEL_PROJECT_PRODUCTION_URL` y luego `http://localhost:3000` (`src/lib/sitio.ts`). |
+| `SITIO_URL` | Solo servidor. URL pública (https://dominio) para sitemap, robots, canonical, imágenes OG, JSON-LD y el QR del comprobante (que nunca usa los encabezados de la petición). Si falta, se usa `VERCEL_PROJECT_PRODUCTION_URL` y luego `http://localhost:3000` (`src/lib/sitio.ts`). |
 | `CONTACTO_CORREO` | Solo servidor. Correo de contacto que muestran `/privacidad` y `/terminos` (`correoContacto` en `src/lib/legal.ts`). Si falta, dicen que pronto se publica. |
 | `PEY_SIMULAR_COBROS` | Solo servidor y solo desarrollo. Con `true`, Kuorum no llama a pey y crea cobros falsos (ver `src/lib/cobros.ts`). Se ignora siempre que `NODE_ENV` sea `production`. |
 
