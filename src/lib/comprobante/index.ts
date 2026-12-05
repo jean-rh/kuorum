@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { segundosConfirmacion } from "@/lib/confirmacion";
 import { qrSvg, type QrSvg } from "@/lib/qr";
 import { absoluta } from "@/lib/sitio";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -42,11 +43,13 @@ export async function qrComprobante(numRef: string | null | undefined): Promise<
 
 export type Comprobante =
   | { valido: false }
-  | { valido: true; oferta: string; slug: string; alias: string; equipo: string | null; pagadoEl: string; estado: string };
+  | { valido: true; oferta: string; slug: string; alias: string; equipo: string | null; pagadoEl: string; estado: string; confirmadoEnSegundos: number | null };
 
 type Fila = {
   status: string;
   paid_at: string | null;
+  created_at: string;
+  webhook_at: string | null;
   member: {
     alias: string;
     payment_status: string;
@@ -61,7 +64,7 @@ export async function leerComprobante(codigo: string): Promise<Comprobante> {
   const { data, error } = await createAdminClient()
     .from("charges")
     .select(
-      "status, paid_at, member:members!charges_member_id_fkey(alias, payment_status, reservation:reservations(status, kind, team_name, offer:offers(name, slug)))",
+      "status, paid_at, created_at, webhook_at, member:members!charges_member_id_fkey(alias, payment_status, reservation:reservations(status, kind, team_name, offer:offers(name, slug)))",
     )
     .eq("comprobante_code", codigo)
     .maybeSingle<Fila>();
@@ -91,5 +94,6 @@ export async function leerComprobante(codigo: string): Promise<Comprobante> {
     equipo: reservacion.kind === "grupo" ? reservacion.team_name : null,
     pagadoEl: data.paid_at,
     estado: reservacion.kind === "grupo" ? "Equipo confirmado" : "Lugar confirmado",
+    confirmadoEnSegundos: segundosConfirmacion(data.created_at, data.webhook_at),
   };
 }

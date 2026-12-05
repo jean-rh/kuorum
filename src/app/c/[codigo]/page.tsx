@@ -7,6 +7,7 @@ import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
 import { Logo } from "@/components/logo";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
+import { textoConfirmacion } from "@/lib/confirmacion";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
 // Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
@@ -109,6 +110,11 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
         ) : null}
         <Dato etiqueta="Fecha de pago">{fecha}</Dato>
         <Dato etiqueta="Hora">{hora}</Dato>
+        {comprobante.confirmadoEnSegundos !== null ? (
+          <Dato etiqueta="Confirmación" className="col-span-2">
+            <span className="tabular-nums">{textoConfirmacion(comprobante.confirmadoEnSegundos)}</span>
+          </Dato>
+        ) : null}
         <Dato etiqueta="Estado actual" className="col-span-2">
           <span className="inline-flex items-center gap-2">
             <span className="size-2.5 rounded-full bg-verde" aria-hidden />

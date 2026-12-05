@@ -139,6 +139,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Panel: "Entraron 12 de 20" (personas confirmadas, `mis_entradas`) con "Registrar entradas", y la columna Entrada en el CSV. Sin 0031 el panel sigue sin ese número.
 - La cámara solo se permite en `/panel` (`Permissions-Policy: camera=(self)` en `next.config.ts`; en el resto, `camera=()`). El enlace al check-in es un `<a>` (recarga) y, si aun así el documento trae la cámara bloqueada, la pantalla se recarga una vez.
 
+## Ventajas de CoDi
+
+- "Pago confirmado en 3.2 segundos" en "¡Ya quedaste!" (`Confirmado`, prop `confirmacion`) y en `/c/[codigo]`: de `charges.created_at` a `charges.webhook_at` (`segundosConfirmacion` y `textoConfirmacion` en `src/lib/confirmacion.ts`). Sin `webhook_at` no se muestra.
+- **Ningún texto fijo promete un tiempo exacto** ("en segundos", "al instante"): los tiempos solo se muestran medidos. La portada dice "Sin comisión. El pago se confirma solo."
+- Panel `/panel/[oferta]`: tarjeta "Sin comisiones" con el total cobrado y la comisión aprox. que habría costado con tarjeta, aclarada como estimación y sin nombrar empresas. El porcentaje vive solo en `COMISION_TARJETA_ESTIMADA` (`src/lib/comisiones.ts`).
+
 ## QR ampliables
 
 - Todo QR (pago, comprobante e invitación del equipo) va en `QrAmpliable` (`src/components/qr-ampliable.tsx`) con "Toca para ampliar" debajo: al tocarlo abre un `<dialog>` (`showModal`) a pantalla completa en blanco, con el QR lo más grande posible, el monto o folio debajo y "Cerrar" grande. Se cierra con Esc o tocando fuera del QR; el foco va a "Cerrar" y regresa al QR. Mientras está abierto pide Wake Lock (`screen`) si existe, lo vuelve a pedir al regresar a la pestaña y lo suelta al cerrar. Los QR SVG se dibujan con `SvgQr`.

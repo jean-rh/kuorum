@@ -6,6 +6,7 @@ import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import { ultimos4, type Quien } from "@/lib/apartados/esquema";
 import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { qrComprobante } from "@/lib/comprobante";
+import { segundosConfirmacion, textoConfirmacion } from "@/lib/confirmacion";
 import { qrSvg } from "@/lib/qr";
 import { absoluta } from "@/lib/sitio";
 import { Confirmado } from "../../apartado/[id]/confirmado";
@@ -52,7 +53,7 @@ export type ReservacionEquipo = {
 
 // Columnas que leen las dos páginas (con service_role, solo en el servidor).
 export const COLUMNAS_EQUIPO =
-  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, payer_member_id, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, payer_member_id))";
+  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, payer_member_id, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, webhook_at, payer_member_id))";
 
 export function Esqueleto() {
   return (
@@ -193,6 +194,7 @@ export async function PantallaEquipo({
         <Confirmado
           id={llave}
           qr={qr}
+          confirmacion={textoConfirmacion(segundosConfirmacion(cobroPagado?.created_at, cobroPagado?.webhook_at))}
           titulo="¡Tu equipo ya entró!"
           folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${llave.slice(0, 8).toUpperCase()}`}
           oferta={oferta}

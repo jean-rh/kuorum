@@ -11,6 +11,7 @@ import { TarjetaEstado } from "@/components/ui/tarjeta";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
 import { MENSAJE_PAGOS_NO_DISPONIBLES, PEY_SIN_COBROS, rutaApartado } from "@/lib/cobros";
 import { qrComprobante } from "@/lib/comprobante";
+import { segundosConfirmacion, textoConfirmacion } from "@/lib/confirmacion";
 import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
@@ -85,7 +86,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     createAdminClient()
       .from("reservations")
       .select(
-        "id, kind, status, expires_at, created_at, cobro_por_generar, units, offer:offers(id, slug, name, type, group_size, deadline, min_units, quorum_reached_at), members(id, alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+        "id, kind, status, expires_at, created_at, cobro_por_generar, units, offer:offers(id, slug, name, type, group_size, deadline, min_units, quorum_reached_at), members(id, alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, webhook_at))",
       )
       .eq("id", id.data)
       .maybeSingle<Fila>();
@@ -201,6 +202,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         <Confirmado
           id={data.id}
           qr={qr}
+          confirmacion={textoConfirmacion(segundosConfirmacion(cobroPagado?.created_at, cobroPagado?.webhook_at))}
           folio={cobroPagado ? `K-${cobroPagado.num_ref.padStart(7, "0")}` : `K-${data.id.slice(0, 8).toUpperCase()}`}
           oferta={vista.oferta}
           alias={vista.alias}

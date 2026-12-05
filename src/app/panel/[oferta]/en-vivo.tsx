@@ -19,6 +19,7 @@ import {
 } from "@/lib/panel/tipos";
 import { AvisoAtencion } from "../aviso-atencion";
 import { PagosPorAtender } from "../pagos-por-atender";
+import { PORCENTAJE_COMISION_TARJETA, comisionTarjetaEstimada } from "@/lib/comisiones";
 
 const CADA_MS = 5000;
 
@@ -100,6 +101,8 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
           }
         />
       </dl>
+
+      <SinComisiones cobradoCents={metricas.cobrado_cents} />
 
       <Entradas ofertaId={ofertaId} entradas={entradas} />
       {listaEspera && listaEspera.enEspera + listaEspera.conLugar > 0 ? <ListaEspera {...listaEspera} /> : null}
@@ -431,4 +434,32 @@ function formatearSegundos(segundos: number | null): string {
   const min = Math.floor(segundos / 60);
   const s = Math.round(segundos % 60);
   return s ? `${min} min ${s} s` : `${min} min`;
+}
+
+// "Sin comisiones": lo cobrado con CoDi y, como referencia, la comisión que
+// habría costado con tarjeta (COMISION_TARJETA_ESTIMADA en src/lib/comisiones.ts).
+// Siempre dice "aprox." y que es una estimación.
+function SinComisiones({ cobradoCents }: { cobradoCents: number }) {
+  const comision = comisionTarjetaEstimada(cobradoCents);
+  return (
+    <section aria-labelledby="titulo-sin-comisiones" className="mt-3 rounded-tarjeta border border-verde/40 bg-verde/10 p-5 lg:mt-4 lg:p-6">
+      <h2 id="titulo-sin-comisiones" className="font-titulo text-base font-semibold text-texto">
+        Sin comisiones
+      </h2>
+      <p className="mt-1 text-sm leading-relaxed text-texto/75">
+        Cobraste <span className="font-semibold text-texto tabular-nums">{formatearPesos(cobradoCents)}</span> con CoDi.
+        {cobradoCents > 0 ? (
+          <>
+            {" "}Con tarjeta habrías pagado aprox.{" "}
+            <span className="font-titulo text-lg font-bold text-verde-texto tabular-nums">{formatearPesos(comision)}</span>{" "}
+            de comisión.
+          </>
+        ) : null}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-texto/60">
+        Es una estimación con una comisión típica de tarjeta de {PORCENTAJE_COMISION_TARJETA} por cobro. La real
+        depende de cada procesador de pagos.
+      </p>
+    </section>
+  );
 }

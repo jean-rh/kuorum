@@ -104,6 +104,14 @@ export default function Inicio() {
           <p className="mt-3 text-base leading-relaxed text-hueso/75 lg:mt-5 lg:max-w-lg lg:text-lg">
             Aparta y cobra lugares, piezas o pedidos con CoDi. Sin efectivo y sin perseguir a nadie.
           </p>
+          {/* Diferenciador. Ningún texto fijo promete un tiempo exacto: los tiempos
+              solo se muestran medidos (src/lib/confirmacion.ts). */}
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-hueso/10 px-3.5 py-1.5 text-sm font-semibold text-hueso lg:mt-6 lg:text-base">
+            <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-verde" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+              <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Sin comisión. El pago se confirma solo.
+          </p>
           <div className="lg:mt-8 lg:flex lg:items-center lg:gap-3">
             <BotonLink href="/panel/nueva" tamano="grande" ancho className="mt-6 lg:mt-0 lg:w-auto">
               Crear mi oferta

@@ -24,6 +24,7 @@ export function Confirmado({
   mensaje = "Tu pago llegó y tu lugar está confirmado. Nos vemos ahí.",
   titulo = "¡Ya quedaste!",
   qr = null,
+  confirmacion = null,
 }: {
   id: string;
   folio: string;
@@ -36,6 +37,8 @@ export function Confirmado({
   mensaje?: string;
   titulo?: string;
   qr?: QrComprobante | null;
+  // "Pago confirmado en 3.2 segundos": solo si está medido (src/lib/confirmacion.ts).
+  confirmacion?: string | null;
 }) {
   useEffect(() => {
     let celebrar = false;
@@ -96,6 +99,14 @@ export function Confirmado({
           <p className="mt-0.5 font-titulo text-2xl font-bold tracking-wider tabular-nums select-all">
             {folio}
           </p>
+          {confirmacion ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-verde/15 px-2.5 py-1 text-xs font-semibold text-verde-texto tabular-nums">
+              <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor" aria-hidden>
+                <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+              </svg>
+              {confirmacion}
+            </p>
+          ) : null}
         </div>
 
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">

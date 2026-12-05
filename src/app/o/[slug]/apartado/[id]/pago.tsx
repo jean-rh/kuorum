@@ -26,6 +26,8 @@ export type Cobro = {
   amount_cents: number;
   paid_at: string | null;
   created_at: string;
+  // Llegada del webhook (para "Pago confirmado en 3.2 segundos").
+  webhook_at?: string | null;
 };
 
 export function VolverALaOferta({ slug, className = "" }: { slug: string; className?: string }) {
