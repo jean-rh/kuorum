@@ -131,6 +131,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - `src/app/sitemap.ts` (portada y ofertas publicadas, con la llave pública y `use cache` por hora) y `src/app/robots.ts` (bloquea `/panel`, `/entrar`, `/api/` y `/auth/`).
 - noindex en `/panel`, `/entrar`, `/e/`, `/c/`, apartados, equipos y recuperar: con `robots` en la metadata de cada página y `X-Robots-Tag` en `next.config.ts`. No se bloquean en robots.txt para que el buscador vea el noindex.
 
+## Seguridad
+
+- Encabezados en `next.config.ts` para todas las respuestas: CSP sin nonces (los nonces obligan a renderizar todo en cada petición y no van con Partial Prefetching; los scripts en línea de Next llevan `'unsafe-inline'`), `frame-ancestors 'none'` y `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (las rutas llevan tokens), `X-Content-Type-Options: nosniff` y `Permissions-Policy`. `connect-src` solo permite el propio sitio y el origen de `NEXT_PUBLIC_SUPABASE_URL`; las imágenes, el propio sitio, `data:` y `blob:` (los QR de pey llegan como data:). Si agregas un script, fuente o servicio externo, agrégalo a la CSP.
+- Texto del organizador dentro de un `<script>` (JSON-LD): siempre con `jsonSeguro` de `src/lib/seo/json-ld.tsx`.
+- Redirecciones con rutas que vienen del usuario: siempre con `rutaInternaSegura` (`src/lib/redireccion.ts`).
+
 ## Términos y privacidad
 
 - `/terminos` y `/privacidad` (`DocumentoLegal` y `Seccion` en `src/components/legal.tsx`): aviso de privacidad según la LFPDPPP (responsable, datos, finalidades, transferencias a pey y al organizador, conservación hasta 12 meses después de la fecha límite y derechos ARCO por correo) y términos (no es producto oficial de pey ni de Banco de México, el dinero va directo al organizador, los reembolsos son suyos, actividades prohibidas). La fecha de versión es `ACTUALIZADO` en `src/lib/legal.ts`.
