@@ -31,6 +31,7 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 5. **Toda entrada del usuario se valida con zod en el servidor**, incluyendo bodies, parámetros de ruta, query strings y payloads de webhooks.
 6. **En componentes de servidor no se usa la hora actual sin marcar la página como dinámica.** El proyecto usa Cache Components y Partial Prefetching, así que `Date.now()`, `new Date()` sin argumentos o `Math.random()` necesitan `await io()` (de `next/cache`) justo antes, dentro de un `<Suspense>`. Lo mismo aplica a librerías que leen la hora por dentro, como Supabase al revisar el token: por eso `createClient()` de `src/lib/supabase/server.ts` ya llama a `io()`. Si algo depende del tiempo y se puede calcular en la base con `now()`, mejor ahí.
 7. **Antes de escribir código para la API de pey, consulta la documentación oficial** (https://docs.pey.mx) en vez de suponer nombres de campos o endpoints.
+8. **Nunca se prueba sobre las demos públicas** (`demo-evento`, `demo-equipos`, `demo-preventa`, `demo-producto`): la base es la misma en local y en producción, y cada apartado de prueba le quita lugar a quien las está viendo. Para probar, crea una oferta marcada como prueba (slug que empiece con `prueba-` y nombre que empiece con "Prueba") y, al terminar, bórrala con sus apartados, integrantes y cobros (en ese orden: cobros, integrantes, reservaciones y oferta), después de `npm run respaldo`.
 
 ## Reglas de ofertas
 
@@ -143,6 +144,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 ## Ofertas de demostración
 
 - `npm run demos -- <correo>` (`scripts/crear-demos.ts`) crea o actualiza, buscando por slug, `demo-evento`, `demo-equipos`, `demo-preventa` y `demo-producto`, publicadas a nombre del organizador con ese correo (debe haber entrado al panel una vez). No crea apartados ni pagos. Si un slug ya es de otra persona, no lo toca.
+- Inventario pensado para que varias personas prueben a la vez: `demo-evento` 100 lugares, `demo-producto` 50 piezas, `demo-preventa` 100 pedidos (mínimo 10) y `demo-equipos` 30 equipos, con máximo 2 por persona en las individuales para que nadie las agote con "¿Cuántos?". Nunca se prueba sobre ellas (regla 8).
 - La portada lleva cada caso de uso a su demo y "Ver una oferta de ejemplo" a `demo-equipos`. Las ofertas con slug `demo-` muestran la etiqueta "Demostración" (`esDemo` en `src/lib/ofertas/demo.ts`).
 
 ## SEO y vista previa de links

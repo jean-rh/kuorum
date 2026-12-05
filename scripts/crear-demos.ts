@@ -3,6 +3,10 @@
 // slug y la actualiza en lugar de duplicarla. No crea apartados, compromisos
 // ni pagos.
 //
+// Las demos son públicas y varias personas las prueban a la vez: llevan
+// inventario de sobra y un máximo por persona (0019_cantidad.sql) para que
+// nadie las agote con "¿Cuántos?". Nunca se prueba sobre ellas (ver CLAUDE.md).
+//
 // Uso: npm run demos -- tucorreo@ejemplo.com
 //
 // El correo debe ser de alguien que ya entró al panel al menos una vez (así
@@ -43,6 +47,8 @@ type Demo = {
   units: number;
   group_size: number;
   min_units: number | null;
+  // Solo con 1 persona por equipo. null = sin límite.
+  max_per_person: number | null;
   quorum_payment_minutes?: number;
   payment_window_minutes: number;
   deadline: string;
@@ -62,9 +68,10 @@ const DEMOS: Demo[] = [
     name: "Clase abierta de demostración",
     description: `${INTRO} Aparta tu lugar y paga $1 con CoDi desde la app de tu banco.`,
     unit_price_cents: 100,
-    units: 20,
+    units: 100,
     group_size: 1,
     min_units: null,
+    max_per_person: 2,
     payment_window_minutes: 15,
     deadline: CIERRE_DEMOS,
     // En línea: sin link para entrar, solo la plataforma.
@@ -81,9 +88,10 @@ const DEMOS: Demo[] = [
     name: "Fútbol 7 · Liga de demostración",
     description: `${INTRO} El capitán aparta para su equipo de 7 y cada quien paga su parte desde su celular.`,
     unit_price_cents: 100,
-    units: 6,
+    units: 30,
     group_size: 7,
     min_units: null,
+    max_per_person: null,
     payment_window_minutes: 30,
     deadline: CIERRE_DEMOS,
     event_starts_at: "2027-07-04T09:00:00-06:00",
@@ -99,9 +107,10 @@ const DEMOS: Demo[] = [
     name: "Preventa de brownies · demo",
     description: `${INTRO} Todo o nada: solo se cobra si se juntan 10 pedidos antes del 20 de diciembre.`,
     unit_price_cents: 100,
-    units: 30,
+    units: 100,
     group_size: 1,
     min_units: 10,
+    max_per_person: 2,
     quorum_payment_minutes: 60,
     payment_window_minutes: 15,
     deadline: "2026-12-20T23:59:00-06:00",
@@ -110,11 +119,12 @@ const DEMOS: Demo[] = [
     slug: "demo-producto",
     type: "producto",
     name: "Pieza de Marketplace · demo",
-    description: `${INTRO} Una sola pieza: quien aparte primero y pague, se la lleva.`,
+    description: `${INTRO} Apártamela 15 minutos: te la guardamos mientras pagas $1 con CoDi desde la app de tu banco.`,
     unit_price_cents: 100,
-    units: 1,
+    units: 50,
     group_size: 1,
     min_units: null,
+    max_per_person: 2,
     payment_window_minutes: 15,
     deadline: CIERRE_DEMOS,
   },
