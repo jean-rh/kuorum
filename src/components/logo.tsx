@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // Generado a partir de Space Grotesk Bold con el texto convertido a trazos.
 // Los mismos trazos están en public/marca/kuorum-*.svg.
 
@@ -22,5 +24,31 @@ export function Logo({ tono = "auto", className = "h-6 w-auto" }: { tono?: keyof
       <path d={ARCO_VIOLETA} fill="none" stroke={c.anillo} strokeWidth={132} strokeLinecap="round" />
       <path d={ARCO_VERDE} fill="none" stroke={c.final} strokeWidth={132} strokeLinecap="round" />
     </svg>
+  );
+}
+
+// Logo que lleva al inicio: "/" en las pantallas públicas y "/panel" (Mis
+// ofertas) dentro del panel. Mide 44 px de alto para tocarlo fácil, con margen
+// negativo para no mover el resto de la pantalla.
+export function LogoEnlace({
+  href = "/",
+  className = "mx-1 h-5 w-auto lg:h-6",
+  tono,
+  alinear = "self-start",
+}: {
+  href?: "/" | "/panel";
+  className?: string;
+  // self-start en la columna de Pagina; "" dentro de un encabezado en fila.
+  alinear?: string;
+  tono?: keyof typeof TONOS;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={href === "/panel" ? "Kuorum: ir a Mis ofertas" : "Kuorum: ir al inicio"}
+      className={`-my-3 inline-flex min-h-11 items-center rounded-campo ${alinear}`}
+    >
+      <Logo tono={tono} className={className} />
+    </Link>
   );
 }

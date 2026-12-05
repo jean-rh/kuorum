@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function DetallePage({ params }: PageProps<"/panel/[oferta]">) {
   return (
-    <Pagina ancho="amplio">
+    <Pagina ancho="amplio" inicio="/panel">
       <Link href="/panel" className="mt-6 inline-flex min-h-11 items-center self-start text-sm font-medium text-violeta-texto">
         ← Mis ofertas
       </Link>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Logo } from "@/components/logo";
+import { LogoEnlace } from "@/components/logo";
 import { BotonLink, claseBoton } from "@/components/ui/boton";
 import { Pagina } from "@/components/ui/pagina";
 import Link from "next/link";
@@ -77,7 +77,7 @@ export default function Inicio() {
       ancho="amplio"
       encabezado={
         <header className="flex items-center justify-between gap-4">
-          <Logo className="mx-1 h-5 w-auto lg:h-7" />
+          <LogoEnlace className="mx-1 h-5 w-auto lg:h-7" alinear="" />
           <nav className="hidden items-center gap-2 lg:flex" aria-label="Principal">
             <a href="#demos" className={claseBoton({ variante: "texto", className: "text-base" })}>
               Ver demos

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Logo } from "@/components/logo";
+import { LogoEnlace } from "@/components/logo";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Etiqueta } from "@/components/ui/etiqueta";
@@ -29,7 +29,7 @@ export default function PanelPage({ searchParams }: PageProps<"/panel">) {
       ancho="amplio"
       encabezado={
         <header className="flex items-center justify-between gap-3">
-          <Logo className="mx-1 h-5 w-auto lg:h-6" />
+          <LogoEnlace href="/panel" alinear="" />
           <form action={cerrarSesion}>
             <Boton type="submit" variante="texto">
               Cerrar sesión

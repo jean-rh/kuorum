@@ -35,7 +35,10 @@ export function DocumentoLegal({
   actualizado,
   resumen,
   children,
+  otro,
 }: {
+  // El otro documento legal, enlazado al final.
+  otro: { href: "/terminos" | "/privacidad"; texto: string };
   titulo: string;
   actualizado: string;
   resumen: ReactNode;
@@ -49,9 +52,12 @@ export function DocumentoLegal({
         {resumen}
       </Tarjeta>
       <div className="mt-6 flex flex-col gap-3">{children}</div>
-      <nav className="mt-8 flex flex-col items-center gap-2 text-sm">
+      <nav className="mt-8 flex flex-col items-center gap-2 text-sm" aria-label="Más">
         <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-violeta-texto">
           Volver al inicio
+        </Link>
+        <Link href={otro.href} className="inline-flex min-h-11 items-center font-medium text-violeta-texto underline underline-offset-2">
+          {otro.texto}
         </Link>
       </nav>
     </Pagina>

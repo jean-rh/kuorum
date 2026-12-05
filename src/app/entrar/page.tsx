@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Aviso } from "@/components/ui/aviso";
 import { Pagina, Titulo } from "@/components/ui/pagina";
@@ -25,6 +26,12 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
           </Suspense>
         </div>
       </div>
+      <Link
+        href="/"
+        className="mt-6 inline-flex min-h-11 items-center self-center text-sm font-medium text-violeta-texto underline-offset-4 hover:underline"
+      >
+        Volver al inicio
+      </Link>
     </Pagina>
   );
 }

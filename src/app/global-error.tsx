@@ -24,7 +24,10 @@ export default function ErrorGlobal({ error, retry }: { error: unknown; retry: (
       <body className="flex min-h-full flex-col items-center justify-center bg-fondo px-4 py-10 text-center text-texto">
         <title>Algo salió mal · Kuorum</title>
         <main className="flex w-full max-w-md flex-col items-center">
-          <Logo className="h-6 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" aria-label="Kuorum: ir al inicio" className="inline-flex min-h-11 items-center rounded-campo">
+            <Logo className="h-6 w-auto" />
+          </a>
           <div className="mt-8 w-full rounded-tarjeta border border-borde bg-superficie p-6 shadow-tarjeta">
             <h1 className="font-titulo text-2xl font-bold text-balance">Algo salió mal</h1>
             <p className="mt-2 text-sm leading-relaxed text-texto/70">

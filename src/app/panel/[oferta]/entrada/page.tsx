@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 // solo en esta ruta (Permissions-Policy en next.config.ts).
 export default function EntradaPage({ params }: PageProps<"/panel/[oferta]/entrada">) {
   return (
-    <Pagina>
+    <Pagina inicio="/panel">
       <Suspense
         fallback={
           <Cargando className="mt-6">

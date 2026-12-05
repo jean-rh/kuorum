@@ -205,7 +205,11 @@ function LinkNoValido({
         <Link href={`/o/${slug}`} className={claseBoton({ variante: "secundario", ancho: true, className: "mt-4" })}>
           Ver la oferta
         </Link>
-      ) : null}
+      ) : (
+        <Link href="/" className={claseBoton({ variante: "secundario", ancho: true, className: "mt-4" })}>
+          Ir al inicio
+        </Link>
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ export default function Terminos() {
   const correo = correoContacto();
   return (
     <DocumentoLegal
+      otro={{ href: "/privacidad", texto: "Aviso de privacidad" }}
       titulo="Términos de uso"
       actualizado={ACTUALIZADO}
       resumen={

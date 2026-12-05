@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { claseBoton } from "@/components/ui/boton";
 import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
 import { Logo } from "@/components/logo";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
@@ -46,6 +48,7 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
   // la entrada no debe rechazar un comprobante bueno por esto.
   if (!(await dentroDelLimite("comprobante"))) {
     return (
+      <>
       <Boleto
         encabezado="bg-tinta dark:bg-hundido"
         banda="bg-ambar"
@@ -55,6 +58,8 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
       >
         <p className="text-sm leading-relaxed text-texto/70">{MENSAJE_LIMITE}</p>
       </Boleto>
+      <Salida href="/" texto="Ir al inicio" />
+      </>
     );
   }
 
@@ -62,6 +67,7 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
 
   if (!comprobante.valido) {
     return (
+      <>
       <Boleto
         encabezado="bg-tinta dark:bg-hundido"
         banda="bg-coral"
@@ -73,6 +79,8 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
           No existe, el pago se devolvió o el lugar ya no está confirmado. No lo aceptes como pase de entrada.
         </p>
       </Boleto>
+      <Salida href="/" texto="Ir al inicio" />
+      </>
     );
   }
 
@@ -81,6 +89,7 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
   const hora = new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(pagado);
 
   return (
+    <>
     <Boleto
       encabezado="bg-violeta"
       banda="bg-verde"
@@ -108,6 +117,8 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
         </Dato>
       </dl>
     </Boleto>
+    <Salida href={`/o/${comprobante.slug}`} texto="Ver la oferta" />
+    </>
   );
 }
 
@@ -134,7 +145,9 @@ function Boleto({
     <article className="overflow-hidden rounded-tarjeta border border-borde bg-superficie shadow-destacada motion-safe:animate-entra">
       <header className={`${encabezado} px-5 pt-5 pb-6 text-white md:px-7 md:pt-7 md:pb-8`}>
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em]">
-          <Logo tono="blanco" className="h-4 w-auto" />
+          <Link href="/" aria-label="Kuorum: ir al inicio" className="-my-3 inline-flex min-h-11 items-center rounded-campo">
+            <Logo tono="blanco" className="h-4 w-auto" />
+          </Link>
           <span className="opacity-70">Comprobante</span>
         </div>
         {oferta ? (
@@ -171,6 +184,15 @@ function Boleto({
         <span className="shrink-0 font-titulo font-semibold text-violeta-texto">kuorum</span>
       </footer>
     </article>
+  );
+}
+
+// Salida debajo del boleto: a la oferta si el comprobante es válido; si no, al inicio.
+function Salida({ href, texto }: { href: string; texto: string }) {
+  return (
+    <Link href={href} className={claseBoton({ variante: "secundario", ancho: true, className: "mt-4" })}>
+      {texto}
+    </Link>
   );
 }
 

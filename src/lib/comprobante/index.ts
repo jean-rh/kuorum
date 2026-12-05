@@ -53,7 +53,7 @@ export async function qrComprobante(numRef: string | null | undefined): Promise<
 
 export type Comprobante =
   | { valido: false }
-  | { valido: true; oferta: string; alias: string; equipo: string | null; pagadoEl: string; estado: string };
+  | { valido: true; oferta: string; slug: string; alias: string; equipo: string | null; pagadoEl: string; estado: string };
 
 type Fila = {
   status: string;
@@ -61,7 +61,7 @@ type Fila = {
   member: {
     alias: string;
     payment_status: string;
-    reservation: { status: string; kind: string; team_name: string | null; offer: { name: string } | null } | null;
+    reservation: { status: string; kind: string; team_name: string | null; offer: { name: string; slug: string } | null } | null;
   } | null;
 };
 
@@ -72,7 +72,7 @@ export async function leerComprobante(codigo: string): Promise<Comprobante> {
   const { data, error } = await createAdminClient()
     .from("charges")
     .select(
-      "status, paid_at, member:members!charges_member_id_fkey(alias, payment_status, reservation:reservations(status, kind, team_name, offer:offers(name)))",
+      "status, paid_at, member:members!charges_member_id_fkey(alias, payment_status, reservation:reservations(status, kind, team_name, offer:offers(name, slug)))",
     )
     .eq("comprobante_code", codigo)
     .maybeSingle<Fila>();
@@ -97,6 +97,7 @@ export async function leerComprobante(codigo: string): Promise<Comprobante> {
   return {
     valido: true,
     oferta: reservacion.offer.name,
+    slug: reservacion.offer.slug,
     alias: integrante.alias,
     equipo: reservacion.kind === "grupo" ? reservacion.team_name : null,
     pagadoEl: data.paid_at,
