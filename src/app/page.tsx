@@ -119,6 +119,15 @@ export default function Inicio() {
           Entrar a mi panel
         </BotonLink>
       </div>
+
+      <nav className="mt-8 flex justify-center gap-4 text-xs text-texto/60">
+        <Link href="/terminos" className="underline underline-offset-2 hover:text-texto">
+          Términos de uso
+        </Link>
+        <Link href="/privacidad" className="underline underline-offset-2 hover:text-texto">
+          Aviso de privacidad
+        </Link>
+      </nav>
     </Pagina>
   );
 }

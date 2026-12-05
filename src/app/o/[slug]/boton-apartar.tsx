@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useId, useState } from "react";
+import { AceptarAlContinuar } from "@/components/legal";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
 import { Campo, Entrada, MensajeError } from "@/components/ui/campo";
@@ -323,6 +324,7 @@ function HojaApartar({
         <Boton type="submit" disabled={enviando} tamano="grande" ancho className="mt-1">
           {enviando ? "Apartando…" : `Apartar por ${total}`}
         </Boton>
+        <AceptarAlContinuar />
         <Boton variante="texto" onClick={onCerrar} disabled={enviando}>
           Cancelar
         </Boton>
@@ -403,6 +405,7 @@ function HojaApuntarse({
         <Boton type="submit" disabled={enviando} tamano="grande" ancho className="mt-1">
           {enviando ? "Apuntándote…" : "Me apunto"}
         </Boton>
+        <AceptarAlContinuar />
         <Boton variante="texto" onClick={onCerrar} disabled={enviando}>
           Cancelar
         </Boton>
@@ -650,6 +653,7 @@ function HojaEquipo({
                 ? `Apartar y pagar ${precio}`
                 : "Apartar para mi equipo"}
         </Boton>
+        <AceptarAlContinuar />
         <Boton variante="texto" onClick={onCerrar} disabled={enviando}>
           Cancelar
         </Boton>

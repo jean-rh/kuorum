@@ -23,6 +23,8 @@ export const CAMPOS_OFERTA = [
   "lugar",
   "direccion",
   "plataforma",
+  // Casilla "Acepto los términos de uso" (obligatoria).
+  "terminos",
 ] as const;
 export type CampoOferta = (typeof CAMPOS_OFERTA)[number];
 
@@ -58,6 +60,7 @@ function entero(mensaje: string, min: number, max: number) {
 const esquema = z
   .object({
     tipo: z.enum(TIPOS_OFERTA, "Elige si es un evento, un producto o una preventa."),
+    terminos: z.literal("on", "Para crear la oferta acepta los términos de uso."),
     nombre: z
       .string()
       .min(3, "El nombre debe tener al menos 3 caracteres.")
@@ -174,6 +177,7 @@ export function validarOferta(
   | { ok: false; errores: Partial<Record<CampoOferta, string>> } {
   const resultado = esquema.safeParse({
     tipo: valores.tipo,
+    terminos: valores.terminos,
     nombre: valores.nombre ?? "",
     descripcion: valores.descripcion ?? "",
     fechaLimite: valores.fechaLimite ?? "",

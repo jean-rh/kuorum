@@ -23,13 +23,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .limit(5000)
     .returns<{ slug: string; updated_at: string }[]>();
 
+  const legales: MetadataRoute.Sitemap = ["/terminos", "/privacidad"].map((ruta) => ({
+    url: absoluta(ruta),
+    changeFrequency: "yearly",
+    priority: 0.2,
+  }));
+
   if (error) {
     console.error("[sitemap] No se pudieron leer las ofertas:", error.message);
-    return [inicio];
+    return [inicio, ...legales];
   }
 
   return [
     inicio,
+    ...legales,
     ...data.map((o) => ({
       url: absoluta(`/o/${o.slug}`),
       lastModified: o.updated_at,

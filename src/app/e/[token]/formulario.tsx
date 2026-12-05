@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { AceptarAlContinuar } from "@/components/legal";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada } from "@/components/ui/campo";
@@ -62,6 +63,7 @@ export function FormularioUnirse({ token, parte }: { token: string; parte: strin
         <Boton type="submit" disabled={enviando} tamano="grande" ancho>
           {enviando ? "Uniéndote…" : `Unirme y pagar ${parte}`}
         </Boton>
+        <AceptarAlContinuar className="-mt-2" />
       </form>
     </Tarjeta>
   );

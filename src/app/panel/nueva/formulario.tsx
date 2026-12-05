@@ -14,6 +14,7 @@ import {
   type TipoOferta,
   type Ubicacion,
 } from "@/lib/ofertas/textos";
+import { LinkLegal } from "@/components/legal";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
 import { AreaTexto, Campo, Entrada, MensajeError } from "@/components/ui/campo";
@@ -397,6 +398,33 @@ export function FormularioNuevaOferta() {
           </span>
         </span>
       </label>
+
+      <div>
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-campo border bg-superficie p-4 ${err("terminos") ? "border-coral" : "border-borde"}`}
+        >
+          <input
+            id="terminos"
+            type="checkbox"
+            name="terminos"
+            required
+            defaultChecked={v.terminos === "on"}
+            aria-invalid={err("terminos") ? true : undefined}
+            aria-describedby={err("terminos") ? "terminos-error" : undefined}
+            className="mt-0.5 size-5 accent-violeta"
+          />
+          <span className="text-sm text-texto">
+            Acepto los <LinkLegal href="/terminos">términos de uso</LinkLegal> y el{" "}
+            <LinkLegal href="/privacidad">aviso de privacidad</LinkLegal>. El dinero llega directo a mi cuenta y los
+            reembolsos me tocan a mí.
+          </span>
+        </label>
+        {err("terminos") ? (
+          <div className="mt-1.5" id="terminos-error">
+            <MensajeError>{err("terminos")}</MensajeError>
+          </div>
+        ) : null}
+      </div>
 
       {estado.errorGeneral ? (
         <Aviso tipo="error">{estado.errorGeneral}</Aviso>

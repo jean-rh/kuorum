@@ -22,6 +22,7 @@ export async function crearOferta(
     valores[campo] = typeof v === "string" ? v.trim() : "";
   }
   valores.publicar = formulario.get("publicar") === "on" ? "on" : "";
+  valores.terminos = formulario.get("terminos") === "on" ? "on" : "";
 
   const validacion = validarOferta(valores);
   if (!validacion.ok) return { errores: validacion.errores, valores };

@@ -62,6 +62,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente y servidor |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor |
 | `SITIO_URL` | Solo servidor. URL pública (https://dominio) para sitemap, robots, canonical, imágenes OG y JSON-LD. Si falta, se usa `VERCEL_PROJECT_PRODUCTION_URL` y luego `http://localhost:3000` (`src/lib/sitio.ts`). |
+| `CONTACTO_CORREO` | Solo servidor. Correo de contacto que muestran `/privacidad` y `/terminos` (`correoContacto` en `src/lib/legal.ts`). Si falta, dicen que pronto se publica. |
 | `PEY_SIMULAR_COBROS` | Solo servidor y solo desarrollo. Con `true`, Kuorum no llama a pey y crea cobros falsos (ver `src/lib/cobros.ts`). Se ignora siempre que `NODE_ENV` sea `production`. |
 
 ## Cobros CoDi
@@ -129,6 +130,12 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - JSON-LD (`src/lib/seo/json-ld.tsx`): `Event` en eventos (`startDate`/`endDate` del evento, o la fecha límite en ofertas anteriores a 0021; `Place` con dirección si es presencial, `VirtualLocation` si es en línea), `Product` con `Offer` en productos y preventas (MXN, disponibilidad), y `WebSite` + `FAQPage` en la portada, con las mismas preguntas que se muestran (`PREGUNTAS_FRECUENTES`).
 - `src/app/sitemap.ts` (portada y ofertas publicadas, con la llave pública y `use cache` por hora) y `src/app/robots.ts` (bloquea `/panel`, `/entrar`, `/api/` y `/auth/`).
 - noindex en `/panel`, `/entrar`, `/e/`, `/c/`, apartados, equipos y recuperar: con `robots` en la metadata de cada página y `X-Robots-Tag` en `next.config.ts`. No se bloquean en robots.txt para que el buscador vea el noindex.
+
+## Términos y privacidad
+
+- `/terminos` y `/privacidad` (`DocumentoLegal` y `Seccion` en `src/components/legal.tsx`): aviso de privacidad según la LFPDPPP (responsable, datos, finalidades, transferencias a pey y al organizador, conservación hasta 12 meses después del cierre y derechos ARCO por correo) y términos (no es producto oficial de pey ni de Banco de México, el dinero va directo al organizador, los reembolsos son suyos, actividades prohibidas). La fecha de versión es `ACTUALIZADO` en `src/lib/legal.ts`.
+- Bajo los botones de enviar de "Apartar", "Me apunto", "Apartar para mi equipo" y "Unirme" va `AceptarAlContinuar` ("Al continuar aceptas los términos y el aviso de privacidad", enlaces en otra pestaña).
+- Nueva oferta pide la casilla "Acepto los términos de uso" (`terminos`, `z.literal("on")` en `src/lib/ofertas/esquema.ts`). No se guarda en la base.
 
 ## Identidad visual
 
