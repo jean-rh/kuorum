@@ -14,7 +14,7 @@ type Fila = {
   id: string;
   status: "comprometido" | "apartado" | "confirmado" | "vencido" | "cancelado";
   expires_at: string | null;
-  offer: { name: string } | null;
+  offer: { name: string; deadline: string } | null;
   members: { payment_status: string; charges: { status: string }[] }[];
 };
 
@@ -24,7 +24,7 @@ export async function consultarEstado(filtro: { id: string } | { token: string }
   const admin = createAdminClient();
   const consulta = admin
     .from("reservations")
-    .select("id, status, expires_at, offer:offers(name), members(payment_status, charges!charges_member_id_fkey(status))");
+    .select("id, status, expires_at, offer:offers(name, deadline), members(payment_status, charges!charges_member_id_fkey(status))");
   const { data, error } = await ("id" in filtro
     ? consulta.eq("id", filtro.id)
     : consulta.eq("invite_token", filtro.token).eq("kind", "grupo")
@@ -64,6 +64,11 @@ function estadoPublico(r: Fila): EstadoPublico {
   if (r.status === "confirmado") return "confirmado";
   if (r.members.some((m) => m.charges.some((c) => c.status === "revisar"))) return "revision";
   if (r.status === "vencido" || r.status === "cancelado") return "vencido";
+  // Todo o nada: sigue apuntado mientras no pase la fecha límite (si pasa sin
+  // mínimo, la página lo muestra como cancelado).
+  if (r.status === "comprometido") {
+    return r.offer && new Date(r.offer.deadline).getTime() > Date.now() ? "comprometido" : "vencido";
+  }
   if (!r.expires_at || new Date(r.expires_at).getTime() <= Date.now()) return "vencido";
   return "apartado";
 }

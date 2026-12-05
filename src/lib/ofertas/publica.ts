@@ -23,6 +23,9 @@ export type OfertaPublica = {
   group_size: number;
   min_units: number | null;
   payment_window_minutes: number;
+  // Todo o nada: tiempo para pagar al juntarse el mínimo y cuándo se juntó (null = todavía no).
+  quorum_payment_minutes: number;
+  quorum_reached_at: string | null;
   disponibles: number | null;
   juntados: number | null;
 };
@@ -35,7 +38,7 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
   const supabase = await createClient();
   const { data: o, error } = await supabase
     .from("offers")
-    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes")
+    .select("id, type, name, description, deadline, unit_price_cents, units, group_size, min_units, payment_window_minutes, quorum_payment_minutes, quorum_reached_at")
     .eq("slug", slug.data)
     .eq("published", true)
     .maybeSingle();

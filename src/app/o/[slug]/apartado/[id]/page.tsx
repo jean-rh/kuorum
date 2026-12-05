@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
+import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
 import { Esperando } from "./esperando";
+import { EsperandoMinimo } from "./esperando-minimo";
 import { PagoTardio } from "./pago-tardio";
 import { Estado, Pago, VolverALaOferta, pesos, type Cobro } from "./pago";
 
@@ -46,7 +49,15 @@ type Fila = {
   status: "comprometido" | "apartado" | "confirmado" | "vencido" | "cancelado";
   expires_at: string | null;
   created_at: string;
-  offer: { slug: string; name: string } | null;
+  cobro_por_generar: boolean;
+  offer: {
+    id: string;
+    slug: string;
+    name: string;
+    deadline: string;
+    min_units: number | null;
+    quorum_reached_at: string | null;
+  } | null;
   members: { alias: string; phone: string; share_cents: number; payment_status: string; charges: Cobro[] }[];
 };
 
@@ -59,13 +70,22 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   if (!slug.success || !id.success) notFound();
 
   await io();
-  const { data, error } = await createAdminClient()
-    .from("reservations")
-    .select(
-      "id, kind, status, expires_at, created_at, offer:offers(slug, name), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
-    )
-    .eq("id", id.data)
-    .maybeSingle<Fila>();
+  const leer = () =>
+    createAdminClient()
+      .from("reservations")
+      .select(
+        "id, kind, status, expires_at, created_at, cobro_por_generar, offer:offers(id, slug, name, deadline, min_units, quorum_reached_at), members(alias, phone, share_cents, payment_status, charges!charges_member_id_fkey(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))",
+      )
+      .eq("id", id.data)
+      .maybeSingle<Fila>();
+  let { data, error } = await leer();
+
+  // Todo o nada: el cobro push del quórum falló (o no se ha creado). Se reintenta
+  // aquí, al abrir la persona su link; cobrarApartado lo reclama, así que no se
+  // duplica con la pasada que corre después del quórum.
+  if (data?.status === "apartado" && data.cobro_por_generar && data.offer?.slug === slug.data) {
+    if (await cobrarApartado(data.id)) ({ data, error } = await leer());
+  }
 
   if (error) console.error("[apartado] No se pudo leer la reservación", error.code, error.message);
   if (!data || data.offer?.slug !== slug.data || data.members.length === 0) notFound();
@@ -85,6 +105,47 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
   const ahora = Date.now();
+
+  // Todo o nada sin mínimo: la fecha límite pasó y nadie recibió cobro.
+  const sinMinimo =
+    data.offer.min_units !== null &&
+    !data.offer.quorum_reached_at &&
+    (data.status === "comprometido" || data.status === "cancelado") &&
+    new Date(data.offer.deadline).getTime() <= ahora;
+  if (sinMinimo) {
+    const ofertaId = data.offer.id;
+    const minimo = (data.offer.min_units ?? 0).toLocaleString("es-MX");
+    if (data.status === "comprometido") after(() => cerrarSinMinimo(ofertaId));
+    return (
+      <>
+        <Estado
+          clase="bg-coral text-white shadow-coral/20"
+          titulo="Cancelada: no se juntó el mínimo"
+          texto={`No se juntaron ${minimo} antes de la fecha límite, así que ${data.offer.name} no va. No se te cobró nada.`}
+        />
+        <VolverALaOferta slug={slug.data} />
+      </>
+    );
+  }
+
+  if (data.status === "comprometido") {
+    return (
+      <>
+        <Estado
+          clase="bg-tinta text-hueso shadow-violeta/10"
+          titulo={`¡Listo, ${vista.alias}! Estás apuntado`}
+          texto={`Todavía no pagas nada. Cuando se junte el mínimo te llega un cobro CoDi de ${vista.monto} al celular •• •••• ${vista.celular4} y aquí ves cuánto tiempo tienes para pagarlo. Si no se junta antes del ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(new Date(data.offer.deadline))}, no se cobra a nadie.`}
+        />
+        <EsperandoMinimo id={data.id} />
+        <VolverALaOferta slug={slug.data} />
+      </>
+    );
+  }
+
+  // Si el apartado nació de un compromiso, su tiempo para pagar empezó al juntarse el mínimo.
+  const quorum = data.offer.quorum_reached_at;
+  const inicio =
+    quorum && new Date(quorum).getTime() > new Date(data.created_at).getTime() ? quorum : data.created_at;
   const vencido =
     data.status === "vencido" ||
     data.status === "cancelado" ||
@@ -158,7 +219,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         <Esperando
           id={data.id}
           alias={vista.alias}
-          inicio={data.created_at}
+          inicio={inicio}
           venceEn={data.expires_at}
           horaVence={hora(data.expires_at)}
         />

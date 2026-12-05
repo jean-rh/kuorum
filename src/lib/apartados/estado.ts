@@ -1,5 +1,6 @@
 // Lo que regresa GET /api/apartados/[id]/estado. Nada personal.
-export type EstadoPublico = "apartado" | "confirmado" | "vencido" | "revision";
+// "comprometido": apuntado a un Todo o nada que todavía junta el mínimo.
+export type EstadoPublico = "comprometido" | "apartado" | "confirmado" | "vencido" | "revision";
 
 export type RespuestaEstado = {
   estado: EstadoPublico;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useId, useState } from "react";
 import type { ModoPago } from "@/lib/apartados/esquema";
 import {
@@ -11,10 +12,11 @@ import {
   type EstadoApuntarse,
 } from "./acciones";
 
-type Estado = "abierta" | "cerrada" | "agotada";
+type Estado = "abierta" | "cerrada" | "agotada" | "cancelada";
 
 const BLOQUEADO: Record<Exclude<Estado, "abierta">, string> = {
   cerrada: "Esta oferta ya cerró",
+  cancelada: "No se juntó el mínimo",
   agotada: "Agotado",
 };
 
@@ -56,9 +58,22 @@ export function BotonApartar({
   const [abierto, setAbierto] = useState(false);
   const [pronto, setPronto] = useState(false);
   // Fuera de la hoja: así sobrevive a que la página se vuelva a pintar.
-  const [apuntado, setApuntado] = useState<Apuntado | null>(null);
+  // Con los datos de la oferta de ese momento: si este compromiso juntó el
+  // mínimo, la página se vuelve a pintar sin `todoONada` y la pantalla sigue.
+  const [apuntado, setApuntado] = useState<{ a: Apuntado; datos: DatosTodoONada } | null>(null);
   const [verApuntado, setVerApuntado] = useState(false);
   const bloqueado = estado !== "abierta";
+
+  if (apuntado && verApuntado) {
+    return (
+      <PantallaApuntado
+        slug={slug}
+        datos={apuntado.datos}
+        apuntado={apuntado.a}
+        onCerrar={() => setVerApuntado(false)}
+      />
+    );
+  }
 
   if (todoONada) {
     const explicacion = `No pagas nada hasta que se junten ${todoONada.minimo}. Si no se juntan antes del ${todoONada.fecha}, no se cobra a nadie.`;
@@ -80,19 +95,12 @@ export function BotonApartar({
           </div>
         </div>
 
-        {apuntado && verApuntado ? (
-          <PantallaApuntado
-            slug={slug}
-            datos={todoONada}
-            apuntado={apuntado}
-            onCerrar={() => setVerApuntado(false)}
-          />
-        ) : abierto && !bloqueado && !apuntado ? (
+        {abierto && !bloqueado && !apuntado ? (
           <HojaApuntarse
             slug={slug}
             explicacion={explicacion}
             onApuntado={(a) => {
-              setApuntado(a);
+              setApuntado({ a, datos: todoONada });
               setVerApuntado(true);
               setAbierto(false);
             }}
@@ -369,10 +377,8 @@ function PantallaApuntado({
         </h2>
         <p className="mt-2 text-center text-[0.95rem] leading-relaxed text-tinta/70">
           {apuntado.alcanzoMinimo
-            ? "¡Contigo se juntó el mínimo! La oferta va."
-            : faltan > 0
-              ? `No pagas nada todavía. Si no se juntan ${datos.minimo} antes del ${datos.fecha}, no se cobra a nadie.`
-              : "Ya se juntó el mínimo. La oferta va."}
+            ? "¡Contigo se juntó el mínimo! Revisa la app de tu banco: te va a llegar tu cobro CoDi."
+            : `No pagas nada todavía. Si no se juntan ${datos.minimo} antes del ${datos.fecha}, no se cobra a nadie.`}
         </p>
 
         <div className="mt-8 rounded-3xl bg-white p-5">
@@ -399,7 +405,23 @@ function PantallaApuntado({
           </div>
         </div>
 
+        <p className="mt-4 text-center text-sm leading-relaxed text-tinta/70">
+          {apuntado.alcanzoMinimo
+            ? "En tu lugar ves tu cobro y cuánto tiempo te queda para pagar."
+            : "Guarda el link de tu lugar: ahí pagas cuando se junte el mínimo."}
+        </p>
+
         <div className="mt-auto flex flex-col gap-3 pt-8">
+          <Link
+            href={apuntado.ruta}
+            className={
+              apuntado.alcanzoMinimo
+                ? "flex h-14 w-full items-center justify-center rounded-2xl bg-violeta font-titulo text-lg font-bold text-white shadow-lg shadow-violeta/30 transition active:scale-[0.98]"
+                : "flex h-12 w-full items-center justify-center rounded-2xl border border-tinta/15 font-titulo text-base font-semibold text-tinta transition active:scale-[0.98]"
+            }
+          >
+            {apuntado.alcanzoMinimo ? "Ir a pagar" : "Ver mi lugar"}
+          </Link>
           <button
             type="button"
             onClick={compartir}

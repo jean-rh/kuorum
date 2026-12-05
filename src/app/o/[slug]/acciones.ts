@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { userAgent } from "next/server";
+import { after, userAgent } from "next/server";
 import {
   CAMPOS_APARTAR,
   CAMPOS_EQUIPO,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/apartados/esquema";
 import { generarCobro, liberarApartado, metodoPorDispositivo, rutaApartado } from "@/lib/cobros";
 import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
+import { generarCobrosQuorum } from "@/lib/quorum";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -41,7 +42,8 @@ export type EstadoApuntarse = {
   // Solo el alias se regresa al formulario; el celular nunca viaja de vuelta.
   alias?: string;
   // Lo que regresó comprometerse, para la pantalla "¡Ya estás apuntado!".
-  apuntado?: { compromisos: number; minimo: number; alcanzoMinimo: boolean };
+  // `ruta` es su link de compromiso: ahí paga cuando se junte el mínimo.
+  apuntado?: { compromisos: number; minimo: number; alcanzoMinimo: boolean; ruta: string };
 };
 
 // Mensajes para los códigos que lanzan apartar_lugar (0005_apartar.sql) y
@@ -52,7 +54,8 @@ const MENSAJES: Record<string, string> = {
   oferta_cerrada: "Esta oferta ya cerró.",
   oferta_no_encontrada: "No encontramos esta oferta.",
   solo_individual: "Esta oferta es por equipos: muy pronto vas a poder apartar desde aquí.",
-  todo_o_nada_no_disponible: "Esta oferta es Todo o nada: muy pronto vas a poder apartar desde aquí.",
+  todo_o_nada_no_disponible: "Esta oferta es Todo o nada: apúntate mientras se junta el mínimo.",
+  minimo_alcanzado: "¡Ya se juntó el mínimo! Recarga la página para apartar tu lugar.",
   alias_invalido: "Revisa tu alias.",
   celular_invalido: "Revisa tu celular: deben ser 10 dígitos.",
   solo_equipos: "Esta oferta es individual: cada quien aparta su lugar.",
@@ -164,10 +167,24 @@ export async function apuntarse(
     };
   }
 
+  const { reservacion, compromisos, minimo, alcanzo_minimo } = fila.data[0];
+
+  // Este compromiso juntó el mínimo: comprometerse ya pasó a todos a 'apartado'
+  // en su transacción. Los cobros push se crean después de responder, uno por
+  // persona; si alguno falla queda marcado para reintentar (src/lib/quorum.ts).
+  if (alcanzo_minimo) after(() => generarCobrosQuorum(oferta.id));
+
   // Vuelve a pintar la página con el marcador al día.
   refresh();
-  const { compromisos, minimo, alcanzo_minimo } = fila.data[0];
-  return { alias: validacion.datos.alias, apuntado: { compromisos, minimo, alcanzoMinimo: alcanzo_minimo } };
+  return {
+    alias: validacion.datos.alias,
+    apuntado: {
+      compromisos,
+      minimo,
+      alcanzoMinimo: alcanzo_minimo,
+      ruta: rutaApartado(slug.data, reservacion, "individual"),
+    },
+  };
 }
 
 // "Apartar para mi equipo": el capitán aparta 1 equipo y se le genera su cobro

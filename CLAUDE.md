@@ -81,7 +81,11 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Solo ofertas individuales con mínimo. Mientras no se junta el mínimo, en `/o/[slug]` el botón dice "Me apunto" y la persona se apunta con `comprometerse` (`supabase/migrations/0014_todo_o_nada.sql`): con la oferta bloqueada crea una reservación `comprometido` sin cobro y sin `expires_at`, rechaza el mismo celular dos veces en la oferta (`celular_ya_apuntado`) y respeta las unidades. Regresa `compromisos`, `minimo` y `alcanzo_minimo` (true solo si ese compromiso fue el que llegó al mínimo).
 - Los compromisos ocupan unidades: `available_units` y `committed_units` los cuentan.
 - La página muestra el marcador "9 de 15 · faltan 6" con barra; al apuntarse, la pantalla "¡Ya estás apuntado!" con "Compartir el link" (`navigator.share`, o copiar si no hay).
-- Pendiente: cobrar a los comprometidos al llegar al mínimo (con `quorum_payment_minutes`) y cerrar sin cobro si vence la fecha límite.
+- Cada compromiso tiene su link: `/o/[slug]/apartado/[id]` (la misma pantalla del apartado). Mientras se junta el mínimo dice "Estás apuntado" y se actualiza sola.
+- Al llegar al mínimo (`supabase/migrations/0015_quorum.sql`): en la misma transacción de `comprometerse`, con la oferta bloqueada, se escribe `offers.quorum_reached_at` (una sola vez; un trigger impide que el dueño lo toque) y todos los compromisos pasan a `apartado` con `expires_at = now() + quorum_payment_minutes` y `cobro_por_generar = true`. Después de responder (`after`), `generarCobrosQuorum` (`src/lib/quorum.ts`) crea un cobro push por persona a su propio celular, reclamando cada apartado antes de cobrar; si pey falla, se registra y la marca vuelve a true para reintentar al abrir su link. Respeta `PEY_SIMULAR_COBROS`.
+- Ya con quórum, cada quien sigue el flujo normal (cobro, webhook, vencimiento) y `apartar_lugar` acepta la oferta para apartados normales; `comprometerse` rechaza con `minimo_alcanzado`.
+- Si pasa la fecha límite sin quórum, la oferta se muestra "Cancelada: no se juntó el mínimo" (se calcula al consultar) y `cerrar_sin_minimo` pasa los compromisos a `cancelado` para tener la base al día. Nadie recibe cobro.
+- La página pública tiene tres estados: juntando ("Me apunto" y marcador), "¡Se juntó el mínimo! Revisa la app de tu banco" (y "Apartar" normal) o cancelada.
 
 ## Identidad visual
 

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, textosUnidad } from "@/lib/ofertas/textos";
+import { cerrarSinMinimo } from "@/lib/quorum";
 import { BotonApartar } from "./boton-apartar";
 
 const ZONA = "America/Mexico_City";
@@ -60,9 +62,13 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   const agotada = o.disponibles === 0;
   const u = textosUnidad(o.type, o.group_size);
   const enEquipo = o.group_size >= 2;
-  // Todo o nada (solo individual): "Me apunto" mientras no se junte el mínimo.
+  // Todo o nada (solo individual): "Me apunto" mientras se junta el mínimo; ya
+  // juntado se aparta normal; si pasó la fecha límite sin juntarlo, se canceló.
+  const quorum = estadoQuorum(o, cerrada);
+  // Como los vencimientos: se calcula al consultar y la base se pone al día aparte.
+  if (quorum === "cancelada") after(() => cerrarSinMinimo(o.id));
   const apuntarse =
-    o.min_units !== null && !enEquipo && o.juntados !== null && o.juntados < o.min_units
+    quorum === "juntando" && o.min_units !== null && !enEquipo
       ? { nombre: o.name, minimo: numero(o.min_units), fecha: fechaLarga(o.deadline), plural: u.plural }
       : undefined;
 
@@ -102,7 +108,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
 
       {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
 
-      {o.min_units ? <TodoONada o={o} plural={u.plural} cerrada={cerrada} /> : null}
+      {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} /> : null}
 
       {enEquipo ? (
         <section className="mt-3 rounded-3xl border border-violeta/15 bg-violeta/5 p-5">
@@ -123,9 +129,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       ) : null}
 
       <BotonApartar
-        estado={cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
+        estado={quorum === "cancelada" ? "cancelada" : cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
         slug={slug}
-        disponible={!o.min_units}
+        disponible={!o.min_units || quorum === "alcanzado"}
         precio={pesos(o.unit_price_cents)}
         minutosPago={o.payment_window_minutes}
         equipo={
@@ -163,17 +169,52 @@ function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: stri
   );
 }
 
-function TodoONada({ o, plural, cerrada }: { o: OfertaPublica; plural: string; cerrada: boolean }) {
+type EstadoQuorum = "juntando" | "alcanzado" | "cancelada";
+
+function estadoQuorum(o: OfertaPublica, cerrada: boolean): EstadoQuorum | null {
+  if (!o.min_units) return null;
+  if (o.quorum_reached_at) return "alcanzado";
+  return cerrada ? "cancelada" : "juntando";
+}
+
+function TodoONada({ o, plural, estado }: { o: OfertaPublica; plural: string; estado: EstadoQuorum }) {
   const minimo = o.min_units ?? 0;
+
+  if (estado === "alcanzado") {
+    return (
+      <section className="mt-3 rounded-3xl border border-verde/30 bg-verde/10 p-5" role="status">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-green-700">Todo o nada</h2>
+        <p className="mt-2 font-titulo text-2xl font-bold leading-tight tracking-tight text-tinta">
+          ¡Se juntó el mínimo! Revisa la app de tu banco
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-tinta/70">
+          Si te apuntaste, te llegó un cobro CoDi al celular que nos diste. Tienes{" "}
+          {minutos(o.quorum_payment_minutes)} para pagarlo; si no, tu lugar se libera para alguien más.
+        </p>
+      </section>
+    );
+  }
+
+  if (estado === "cancelada") {
+    return (
+      <section className="mt-3 rounded-3xl border border-coral/30 bg-coral/10 p-5" role="status">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-coral">Todo o nada</h2>
+        <p className="mt-2 font-titulo text-2xl font-bold leading-tight tracking-tight text-tinta">
+          Cancelada: no se juntó el mínimo
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-tinta/70">
+          Hacían falta {numero(minimo)} {plural} antes de la fecha límite. No se le cobró a nadie.
+        </p>
+      </section>
+    );
+  }
+
   const juntados = o.juntados;
   const faltan = juntados === null ? null : Math.max(0, minimo - juntados);
-  const logrado = faltan === 0;
   const porcentaje = juntados === null ? 0 : Math.min(100, Math.round((juntados / minimo) * 100));
 
   return (
-    <section
-      className={`mt-3 rounded-3xl border p-5 ${logrado ? "border-verde/30 bg-verde/10" : "border-ambar/30 bg-ambar/10"}`}
-    >
+    <section className="mt-3 rounded-3xl border border-ambar/30 bg-ambar/10 p-5">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-tinta/60">Todo o nada</h2>
       {juntados !== null ? (
         <>
@@ -181,13 +222,11 @@ function TodoONada({ o, plural, cerrada }: { o: OfertaPublica; plural: string; c
             <span className="font-titulo text-5xl font-bold tracking-tight">
               {numero(juntados)} de {numero(minimo)}
             </span>
-            <span className={`font-titulo text-xl font-semibold ${logrado ? "text-green-700" : "text-amber-700"}`}>
-              · {logrado ? "¡se juntaron!" : `faltan ${numero(faltan ?? 0)}`}
-            </span>
+            <span className="font-titulo text-xl font-semibold text-amber-700">· faltan {numero(faltan ?? 0)}</span>
           </p>
           <Barra
             porcentaje={porcentaje}
-            clase={logrado ? "bg-verde" : "bg-ambar"}
+            clase="bg-ambar"
             etiqueta={`${numero(juntados)} de ${numero(minimo)} ${plural} para el mínimo`}
           />
         </>
@@ -197,15 +236,14 @@ function TodoONada({ o, plural, cerrada }: { o: OfertaPublica; plural: string; c
         </p>
       )}
       <p className="mt-3 text-sm leading-relaxed text-tinta/70">
-        {logrado
-          ? "Ya se alcanzó el mínimo: la oferta va. Los cobros se hacen con CoDi."
-          : cerrada
-            ? "No se juntó el mínimo, así que no se cobró a nadie."
-            : `Si no se juntan ${numero(minimo)} ${plural} antes de la fecha límite, no se cobra a nadie.`}
+        Si no se juntan {numero(minimo)} {plural} antes de la fecha límite, no se cobra a nadie.
       </p>
     </section>
   );
 }
+
+const minutos = (n: number) =>
+  n % 60 === 0 ? `${n / 60} ${n === 60 ? "hora" : "horas"}` : `${numero(n)} minutos`;
 
 function Barra({ porcentaje, clase, etiqueta }: { porcentaje: number; clase: string; etiqueta: string }) {
   return (
