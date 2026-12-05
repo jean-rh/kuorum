@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { llaveCelebrar } from "@/lib/apartados/estado";
+import { Etiqueta } from "@/components/ui/etiqueta";
+import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
 import type { QrComprobante } from "@/lib/comprobante";
 import { lanzarConfeti, prefiereMenosMovimiento } from "./confeti";
 
@@ -46,63 +48,67 @@ export function Confirmado({
 
   return (
     <>
-      <section className="mt-4 rounded-3xl bg-verde p-6 text-white shadow-xl shadow-verde/20 motion-safe:animate-entra">
-        <div className="flex size-12 items-center justify-center rounded-full bg-white/20">
-          <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-            <path
-              d="M5 12.5l4.5 4.5L19 7.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              strokeDasharray={1}
-              className="motion-safe:animate-palomita"
-            />
-          </svg>
-        </div>
-        <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight" role="status">
-          {titulo}
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed opacity-90">{mensaje}</p>
-      </section>
+      <TarjetaEstado
+        tono="verde"
+        animar
+        titulo={titulo}
+        icono={
+          <div className="flex size-12 items-center justify-center rounded-full bg-tinta/10">
+            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+              <path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+                strokeDasharray={1}
+                className="motion-safe:animate-palomita"
+              />
+            </svg>
+          </div>
+        }
+      >
+        {mensaje}
+      </TarjetaEstado>
 
-      <section
+      <Tarjeta
         aria-labelledby="titulo-comprobante"
-        className="relative mt-3 rounded-3xl bg-white p-5 motion-safe:animate-entra motion-safe:[animation-delay:120ms]"
+        className="relative mt-3 motion-safe:animate-entra motion-safe:[animation-delay:120ms]"
       >
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="titulo-comprobante" className="font-titulo text-base font-semibold text-tinta">
+          <h2 id="titulo-comprobante" className="font-titulo text-base font-semibold">
             Comprobante
           </h2>
-          <span className="rounded-full bg-verde/15 px-2.5 py-0.5 text-xs font-semibold text-green-700">Pagado</span>
+          <Etiqueta tono="verde">Pagado</Etiqueta>
         </div>
 
-        <div className="mt-4 border-t border-dashed border-tinta/15 pt-4">
-          <p className="text-xs uppercase tracking-wide text-tinta/50">Folio</p>
-          <p className="mt-0.5 font-titulo text-2xl font-bold tabular-nums tracking-wider text-tinta select-all">
+        <div className="mt-4 border-t border-dashed border-borde pt-4">
+          <p className="text-xs tracking-wide text-texto/60 uppercase">Folio</p>
+          <p className="mt-0.5 font-titulo text-2xl font-bold tracking-wider tabular-nums select-all">
             {folio}
           </p>
         </div>
 
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-          <dt className="text-tinta/60">Oferta</dt>
-          <dd className="text-right font-medium text-tinta">{oferta}</dd>
-          <dt className="text-tinta/60">A nombre de</dt>
-          <dd className="text-right font-medium text-tinta">{alias}</dd>
-          <dt className="text-tinta/60">Fecha</dt>
-          <dd className="text-right font-medium text-tinta">{fecha}</dd>
-          <dt className="text-tinta/60">Total pagado</dt>
-          <dd className="text-right font-titulo text-lg font-bold text-tinta">{monto}</dd>
+          <dt className="text-texto/60">Oferta</dt>
+          <dd className="text-right font-medium">{oferta}</dd>
+          <dt className="text-texto/60">A nombre de</dt>
+          <dd className="text-right font-medium">{alias}</dd>
+          <dt className="text-texto/60">Fecha</dt>
+          <dd className="text-right font-medium">{fecha}</dd>
+          <dt className="text-texto/60">Total pagado</dt>
+          <dd className="text-right font-titulo text-lg font-bold tabular-nums">{monto}</dd>
         </dl>
 
         <div className="relative -mx-5 mt-5" aria-hidden>
-          <div className="border-t-2 border-dashed border-tinta/15" />
-          <div className="absolute -top-3 -left-3 size-6 rounded-full bg-hueso" />
-          <div className="absolute -top-3 -right-3 size-6 rounded-full bg-hueso" />
+          <div className="border-t-2 border-dashed border-borde" />
+          <div className="absolute -top-3 -left-3 size-6 rounded-full border-r border-borde bg-fondo" />
+          <div className="absolute -top-3 -right-3 size-6 rounded-full border-l border-borde bg-fondo" />
         </div>
 
         {qr ? (
           <div className="flex flex-col items-center pt-5">
-            <a href={qr.url} className="rounded-2xl bg-white p-1 ring-1 ring-tinta/10" aria-label="Verificar este comprobante">
+            {/* El QR siempre va en negro sobre blanco, también en modo oscuro: así lo leen las cámaras. */}
+            <a href={qr.url} className="rounded-campo bg-white p-2 ring-1 ring-borde" aria-label="Verificar este comprobante">
               <svg
                 viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
                 className="size-44"
@@ -114,16 +120,16 @@ export function Confirmado({
                 <path d={qr.trazo} fill="#0e0e1a" />
               </svg>
             </a>
-            <p className="mt-3 text-center text-xs leading-relaxed text-tinta/60">
-              Muéstralo en la entrada: al escanearlo se comprueba que tu pago es válido. También puedes tomarle captura.
+            <p className="mt-3 text-center text-xs leading-relaxed text-texto/60">
+              Muéstralo en la entrada: al escanearlo se comprueba tu pago. También puedes tomarle captura.
             </p>
           </div>
         ) : (
-          <p className="pt-5 text-xs leading-relaxed text-tinta/50">
+          <p className="pt-5 text-xs leading-relaxed text-texto/60">
             Guarda este folio o toma captura de pantalla: con él el organizador encuentra tu pago.
           </p>
         )}
-      </section>
+      </Tarjeta>
     </>
   );
 }

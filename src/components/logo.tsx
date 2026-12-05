@@ -6,16 +6,18 @@ const LETRAS =
 const ARCO_VIOLETA = "M1566.5 273.3A196 196 0 1 1 1307.3 532.5";
 const ARCO_VERDE = "M1307.3 371.5A196 196 0 0 1 1405.5 273.3";
 
+// auto: texto Tinta en modo claro y Hueso en modo oscuro (sigue al sistema).
 const TONOS = {
+  auto: { texto: "currentColor", anillo: "#5B3DF5", final: "#22C55E" },
   claro: { texto: "#0E0E1A", anillo: "#5B3DF5", final: "#22C55E" },
   oscuro: { texto: "#F6F5FB", anillo: "#5B3DF5", final: "#22C55E" },
   blanco: { texto: "#FFFFFF", anillo: "#FFFFFF", final: "#22C55E" },
 } as const;
 
-export function Logo({ tono = "claro", className = "h-6 w-auto" }: { tono?: keyof typeof TONOS; className?: string }) {
+export function Logo({ tono = "auto", className = "h-6 w-auto" }: { tono?: keyof typeof TONOS; className?: string }) {
   const c = TONOS[tono];
   return (
-    <svg viewBox="70 0 3522 714" role="img" aria-label="Kuorum" className={className}>
+    <svg viewBox="70 0 3522 714" role="img" aria-label="Kuorum" className={`${tono === "auto" ? "text-texto" : ""} ${className}`}>
       <path d={LETRAS} fill={c.texto} />
       <path d={ARCO_VIOLETA} fill="none" stroke={c.anillo} strokeWidth={132} strokeLinecap="round" />
       <path d={ARCO_VERDE} fill="none" stroke={c.final} strokeWidth={132} strokeLinecap="round" />

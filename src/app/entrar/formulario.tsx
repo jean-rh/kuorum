@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Aviso } from "@/components/ui/aviso";
+import { Boton } from "@/components/ui/boton";
+import { Campo, Entrada } from "@/components/ui/campo";
 import { enviarEnlace, type EstadoEnlace } from "./acciones";
 
 const inicial: EstadoEnlace = { estado: "inicial" };
@@ -10,13 +13,10 @@ export function FormularioEntrar({ siguiente }: { siguiente?: string }) {
 
   if (estado.estado === "enviado") {
     return (
-      <div className="rounded-2xl border border-verde/30 bg-verde/10 p-5" role="status">
-        <p className="font-titulo text-lg font-semibold text-tinta">Revisa tu correo</p>
-        <p className="mt-2 text-sm text-tinta/80">
-          Te mandamos un enlace a <strong className="break-all">{estado.correo}</strong>. Ábrelo
-          desde este mismo dispositivo para entrar.
-        </p>
-      </div>
+      <Aviso tipo="exito" titulo="Revisa tu correo" grande role="status">
+        Te mandamos un enlace a <strong className="break-all text-texto">{estado.correo}</strong>. Ábrelo en este
+        mismo celular o computadora para entrar.
+      </Aviso>
     );
   }
 
@@ -24,32 +24,22 @@ export function FormularioEntrar({ siguiente }: { siguiente?: string }) {
     <form action={accion} className="flex flex-col gap-4">
       {siguiente ? <input type="hidden" name="siguiente" value={siguiente} /> : null}
 
-      <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-tinta">Tu correo</span>
-        <input
+      <Campo id="correo" etiqueta="Tu correo" error={estado.estado === "error" ? estado.mensaje : undefined}>
+        <Entrada
+          id="correo"
           type="email"
           name="correo"
           required
           autoComplete="email"
           inputMode="email"
           placeholder="tucorreo@ejemplo.com"
-          className="h-12 rounded-xl border border-tinta/15 bg-white px-4 text-base text-tinta outline-none placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30"
+          error={estado.estado === "error" ? estado.mensaje : undefined}
         />
-      </label>
+      </Campo>
 
-      {estado.estado === "error" ? (
-        <p className="text-sm text-coral" role="alert">
-          {estado.mensaje}
-        </p>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-12 rounded-xl bg-violeta font-titulo text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
-      >
+      <Boton type="submit" disabled={enviando} ancho>
         {enviando ? "Enviando…" : "Mándame el enlace"}
-      </button>
+      </Boton>
     </form>
   );
 }

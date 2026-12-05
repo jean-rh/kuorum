@@ -36,7 +36,7 @@ export function TiempoRestante({ venceEn }: { venceEn: string }) {
     <span
       role="timer"
       aria-label={restante === null ? "Calculando tiempo" : `Quedan ${texto} para pagar`}
-      className={`font-titulo text-3xl font-bold tabular-nums tracking-tight ${urgente ? "text-coral" : ""}`}
+      className={`font-titulo text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${urgente ? "text-coral" : ""}`}
     >
       {texto}
     </span>

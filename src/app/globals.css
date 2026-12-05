@@ -1,7 +1,48 @@
 @import "tailwindcss";
 
-/* Paleta e identidad de Kuorum (ver CLAUDE.md). */
+/*
+ * Tema de Kuorum (ver "Identidad visual" en CLAUDE.md). Todo color, radio,
+ * sombra y tipografía de las pantallas sale de aquí: no se usan valores sueltos.
+ *
+ * - Colores de marca fijos: violeta, verde, ámbar, coral, tinta y hueso. Se ven
+ *   igual en modo claro y oscuro (botones, rellenos, barras, tarjetas de estado).
+ * - Colores de interfaz (cambian con el modo del sistema): fondo, superficie,
+ *   hundido, texto y borde. Úsalos para la página, tarjetas y textos.
+ * - Texto de estado legible sobre fondo claro u oscuro: *-texto.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --kuorum-fondo: #f6f5fb; /* Hueso */
+  --kuorum-superficie: #ffffff;
+  --kuorum-hundido: #ecebf4;
+  --kuorum-texto: #0e0e1a; /* Tinta */
+  --kuorum-borde: rgb(14 14 26 / 0.12);
+
+  --kuorum-violeta-texto: #5b3df5;
+  --kuorum-verde-texto: #15803d;
+  --kuorum-ambar-texto: #b45309;
+  --kuorum-coral-texto: #e11d48;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kuorum-fondo: #0e0e1a; /* Tinta */
+    --kuorum-superficie: #181828;
+    --kuorum-hundido: #222236;
+    --kuorum-texto: #f6f5fb; /* Hueso */
+    --kuorum-borde: rgb(246 245 251 / 0.12);
+
+    --kuorum-violeta-texto: #a594ff;
+    --kuorum-verde-texto: #4ade80;
+    --kuorum-ambar-texto: #fbbf24;
+    --kuorum-coral-texto: #fb7185;
+  }
+}
+
 @theme inline {
+  /* Marca (fijos). */
   --color-violeta: #5b3df5;
   --color-verde: #22c55e;
   --color-ambar: #f59e0b;
@@ -9,12 +50,36 @@
   --color-tinta: #0e0e1a;
   --color-hueso: #f6f5fb;
 
+  /* Interfaz (cambian con el modo claro u oscuro del sistema). */
+  --color-fondo: var(--kuorum-fondo);
+  --color-superficie: var(--kuorum-superficie);
+  --color-hundido: var(--kuorum-hundido);
+  --color-texto: var(--kuorum-texto);
+  --color-borde: var(--kuorum-borde);
+
+  /* Texto de estado con buen contraste en los dos modos. */
+  --color-violeta-texto: var(--kuorum-violeta-texto);
+  --color-verde-texto: var(--kuorum-verde-texto);
+  --color-ambar-texto: var(--kuorum-ambar-texto);
+  --color-coral-texto: var(--kuorum-coral-texto);
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Animaciones: se usan siempre con motion-safe: (respeta "reducir movimiento"). */
 @theme {
+  /* Radios: campo e input, botón, tarjeta y hoja inferior. */
+  --radius-campo: 0.75rem;
+  --radius-boton: 1rem;
+  --radius-tarjeta: 1.5rem;
+
+  /* Sombras. */
+  --shadow-boton: 0 10px 24px -8px rgb(91 61 245 / 0.45);
+  --shadow-tarjeta: 0 1px 2px rgb(14 14 26 / 0.04), 0 8px 24px -12px rgb(14 14 26 / 0.12);
+  --shadow-destacada: 0 20px 40px -16px rgb(14 14 26 / 0.35);
+  --shadow-hoja: 0 -12px 40px -8px rgb(14 14 26 / 0.35);
+
+  /* Animaciones: se usan siempre con motion-safe: (respeta "reducir movimiento"). */
   --animate-entra: entra 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-palomita: palomita 500ms 250ms ease-out both;
 
@@ -40,7 +105,15 @@
 }
 
 body {
-  background: var(--color-hueso);
-  color: var(--color-tinta);
+  background: var(--color-fondo);
+  color: var(--color-texto);
   font-family: var(--font-sans);
+}
+
+/* Textos largos (nombres de ofertas, alias, correos) nunca empujan la pantalla. */
+h1,
+h2,
+p,
+dd {
+  overflow-wrap: anywhere;
 }

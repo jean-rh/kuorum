@@ -1,11 +1,15 @@
-import { Logo } from "@/components/logo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
+import { Aviso } from "@/components/ui/aviso";
+import { Etiqueta } from "@/components/ui/etiqueta";
+import { Cargando, Esqueleto } from "@/components/ui/estados";
+import { Barra, Pagina } from "@/components/ui/pagina";
+import { Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
-import { TEXTOS_TIPO, textosUnidad } from "@/lib/ofertas/textos";
+import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
 import { BotonApartar } from "./boton-apartar";
 
@@ -33,22 +37,22 @@ export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Prom
 
 export default function OfertaPublicaPage({ params }: PageProps<"/o/[slug]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-40">
-      <Logo className="mx-1 h-5 w-auto self-start" />
-      <Suspense fallback={<Esqueleto />}>
+    // pb-40: deja lugar al botón fijo de abajo.
+    <Pagina className="pb-40">
+      <Suspense fallback={<EsqueletoOferta />}>
         <Oferta params={params} />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 
-function Esqueleto() {
+function EsqueletoOferta() {
   return (
-    <div className="mt-4 flex flex-col gap-3" aria-hidden>
-      <div className="h-64 animate-pulse rounded-3xl bg-tinta/10" />
-      <div className="h-28 animate-pulse rounded-3xl bg-tinta/5" />
-      <div className="h-24 animate-pulse rounded-3xl bg-tinta/5" />
-    </div>
+    <Cargando className="mt-4">
+      <Esqueleto className="h-64" />
+      <Esqueleto className="h-28" />
+      <Esqueleto className="h-24" />
+    </Cargando>
   );
 }
 
@@ -75,9 +79,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
 
   return (
     <>
-      <article className="mt-4 overflow-hidden rounded-3xl bg-tinta p-6 text-hueso shadow-xl shadow-violeta/10">
+      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+          <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">
             {TEXTOS_TIPO[o.type]?.nombre ?? "Oferta"}
           </span>
           {o.min_units ? (
@@ -85,7 +89,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           ) : null}
         </div>
 
-        <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight text-balance">{o.name}</h1>
+        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem]">
+          {o.name}
+        </h1>
 
         <p className="mt-3 flex items-center gap-2 text-sm text-hueso/70">
           <span className={`size-2 shrink-0 rounded-full ${cerrada ? "bg-coral" : "bg-verde"}`} aria-hidden />
@@ -94,39 +100,36 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         </p>
 
         <div className="mt-6 border-t border-hueso/10 pt-5">
-          <p className="flex items-baseline gap-1.5">
-            <span className="font-titulo text-4xl font-bold tracking-tight">{pesos(o.unit_price_cents)}</span>
-            <span className="text-base text-hueso/60">por {u.precioPor}</span>
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(o.unit_price_cents)}</span>
+            <span className="text-base text-hueso/70">por {u.precioPor}</span>
           </p>
           {enEquipo ? (
             <p className="mt-1 text-sm text-hueso/70">
               Equipo de {o.group_size} personas · {pesos(o.unit_price_cents * o.group_size)} por equipo
             </p>
           ) : null}
-          <p className="mt-3 text-xs font-medium text-hueso/50">Pago seguro con CoDi desde la app de tu banco</p>
+          <p className="mt-3 text-xs font-medium text-hueso/60">Pagas con CoDi desde la app de tu banco</p>
         </div>
-      </article>
+      </Tarjeta>
 
       {o.disponibles !== null ? <Disponibilidad o={o} plural={u.plural} agotada={agotada} /> : null}
 
       {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} /> : null}
 
       {enEquipo ? (
-        <section className="mt-3 rounded-3xl border border-violeta/15 bg-violeta/5 p-5">
-          <h2 className="font-titulo text-base font-semibold text-tinta">Cuando todos pagan, tu equipo entra</h2>
-          <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-            Quien aparta es el capitán y elige: pagar todo ({pesos(o.unit_price_cents * o.group_size)}) o que cada
-            integrante pague su parte ({pesos(o.unit_price_cents)}) con su propio cobro CoDi. El lugar del equipo
-            queda confirmado cuando se paga completo.
-          </p>
-        </section>
+        <Aviso tipo="info" grande titulo="Cuando todos pagan, tu equipo entra" className="mt-3">
+          Quien aparta es el capitán y elige: pagar todo ({pesos(o.unit_price_cents * o.group_size)}) o que cada
+          quien pague su parte ({pesos(o.unit_price_cents)}) desde su celular. El equipo entra cuando se paga
+          completo.
+        </Aviso>
       ) : null}
 
       {o.description ? (
-        <section className="mt-3 rounded-3xl bg-white p-5">
-          <h2 className="font-titulo text-base font-semibold text-tinta">Detalles</h2>
-          <p className="mt-2 whitespace-pre-line text-[0.95rem] leading-relaxed text-tinta/75">{o.description}</p>
-        </section>
+        <Tarjeta className="mt-3">
+          <h2 className="font-titulo text-base font-semibold">Detalles</h2>
+          <p className="mt-2 text-[0.95rem] leading-relaxed whitespace-pre-line text-texto/75">{o.description}</p>
+        </Tarjeta>
       ) : null}
 
       <BotonApartar
@@ -150,23 +153,23 @@ function Disponibilidad({ o, plural, agotada }: { o: OfertaPublica; plural: stri
   const pocos = !agotada && disponibles <= Math.max(1, Math.ceil(o.units * 0.2));
 
   return (
-    <section className="mt-3 rounded-3xl bg-white p-5">
+    <Tarjeta className="mt-3">
       <div className="flex items-end justify-between gap-3">
-        <p className="text-tinta">
-          <span className="font-titulo text-3xl font-bold tracking-tight">{numero(disponibles)}</span>
-          <span className="text-base text-tinta/60">
+        <p className="min-w-0">
+          <span className="font-titulo text-3xl font-bold tracking-tight tabular-nums">{numero(disponibles)}</span>
+          <span className="text-base text-texto/60">
             {" "}
             de {numero(o.units)} {plural} disponibles
           </span>
         </p>
         {agotada ? (
-          <Etiqueta clase="bg-coral/10 text-coral">Agotado</Etiqueta>
+          <Etiqueta tono="coral">Agotado</Etiqueta>
         ) : pocos ? (
-          <Etiqueta clase="bg-ambar/15 text-amber-700">¡Quedan pocos!</Etiqueta>
+          <Etiqueta tono="ambar">¡Quedan pocos!</Etiqueta>
         ) : null}
       </div>
-      <Barra porcentaje={ocupados} clase={agotada ? "bg-coral" : "bg-violeta"} etiqueta={`${ocupados}% apartado`} />
-    </section>
+      <Barra porcentaje={ocupados} color={agotada ? "bg-coral" : "bg-violeta"} etiqueta={`${ocupados}% apartado`} />
+    </Tarjeta>
   );
 }
 
@@ -183,95 +186,55 @@ function TodoONada({ o, plural, estado }: { o: OfertaPublica; plural: string; es
 
   if (estado === "alcanzado") {
     return (
-      <section className="mt-3 rounded-3xl border border-verde/30 bg-verde/10 p-5" role="status">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-green-700">Todo o nada</h2>
-        <p className="mt-2 font-titulo text-2xl font-bold leading-tight tracking-tight text-tinta">
-          ¡Se juntó el mínimo! Revisa la app de tu banco
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-tinta/70">
-          Si te apuntaste, te llegó un cobro CoDi al celular que nos diste. Tienes{" "}
-          {minutos(o.quorum_payment_minutes)} para pagarlo; si no, tu lugar se libera para alguien más.
-        </p>
-      </section>
+      <Aviso tipo="exito" grande antetitulo="Todo o nada" titulo="¡Se juntó el mínimo! Revisa la app de tu banco" className="mt-3" role="status">
+        Si te apuntaste, te llegó un cobro CoDi al celular que nos diste. Tienes{" "}
+        {minutos(o.quorum_payment_minutes)} para pagarlo; si no, tu lugar se libera para alguien más.
+      </Aviso>
     );
   }
 
   if (estado === "cancelada") {
     return (
-      <section className="mt-3 rounded-3xl border border-coral/30 bg-coral/10 p-5" role="status">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-coral">Todo o nada</h2>
-        <p className="mt-2 font-titulo text-2xl font-bold leading-tight tracking-tight text-tinta">
-          Cancelada: no se juntó el mínimo
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-tinta/70">
-          Hacían falta {numero(minimo)} {plural} antes de la fecha límite. No se le cobró a nadie.
-        </p>
-      </section>
+      <Aviso tipo="error" grande antetitulo="Todo o nada" titulo="Cancelada: no se juntó el mínimo" className="mt-3" role="status">
+        Hacían falta {numero(minimo)} {plural} antes de la fecha límite. No se le cobró a nadie.
+      </Aviso>
     );
   }
 
   const juntados = o.juntados;
   const faltan = juntados === null ? null : Math.max(0, minimo - juntados);
-  const porcentaje = juntados === null ? 0 : Math.min(100, Math.round((juntados / minimo) * 100));
+  const porcentaje = juntados === null ? 0 : (juntados / minimo) * 100;
 
   return (
-    <section className="mt-3 rounded-3xl border border-ambar/30 bg-ambar/10 p-5">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-tinta/60">Todo o nada</h2>
+    <Aviso tipo="advertencia" grande antetitulo="Todo o nada" className="mt-3">
       {juntados !== null ? (
         <>
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-tinta">
-            <span className="font-titulo text-5xl font-bold tracking-tight">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-texto">
+            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
               {numero(juntados)} de {numero(minimo)}
             </span>
-            <span className="font-titulo text-xl font-semibold text-amber-700">· faltan {numero(faltan ?? 0)}</span>
+            <span className="font-titulo text-xl font-semibold text-ambar-texto">· faltan {numero(faltan ?? 0)}</span>
           </p>
           <Barra
             porcentaje={porcentaje}
-            clase="bg-ambar"
+            color="bg-ambar"
             etiqueta={`${numero(juntados)} de ${numero(minimo)} ${plural} para el mínimo`}
           />
         </>
       ) : (
-        <p className="mt-2 font-titulo text-2xl font-bold tracking-tight text-tinta">
+        <p className="mt-1 font-titulo text-2xl font-bold tracking-tight text-texto">
           Mínimo: {numero(minimo)} {plural}
         </p>
       )}
-      <p className="mt-3 text-sm leading-relaxed text-tinta/70">
+      <p className="mt-3 text-texto/75">
         Si no se juntan {numero(minimo)} {plural} antes de la fecha límite, no se cobra a nadie.
       </p>
-    </section>
+    </Aviso>
   );
 }
 
 const minutos = (n: number) =>
   n % 60 === 0 ? `${n / 60} ${n === 60 ? "hora" : "horas"}` : `${numero(n)} minutos`;
-
-function Barra({ porcentaje, clase, etiqueta }: { porcentaje: number; clase: string; etiqueta: string }) {
-  return (
-    <div
-      className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-tinta/10"
-      role="progressbar"
-      aria-valuenow={porcentaje}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label={etiqueta}
-    >
-      <div className={`h-full rounded-full ${clase}`} style={{ width: `${porcentaje}%` }} />
-    </div>
-  );
-}
-
-function Etiqueta({ clase, children }: { clase: string; children: React.ReactNode }) {
-  return <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${clase}`}>{children}</span>;
-}
-
-function pesos(centavos: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
-  }).format(centavos / 100);
-}
 
 const numero = (n: number) => n.toLocaleString("es-MX");
 

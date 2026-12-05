@@ -1,16 +1,19 @@
 // Tipos y textos del panel del organizador. Compartido por cliente y servidor:
 // aquí no hay datos, solo formas y etiquetas.
 
+import type { TonoEtiqueta } from "@/components/ui/etiqueta";
+
 export type EstadoOferta = "borrador" | "cancelada" | "juntando" | "llena" | "cerrada" | "quorum" | "activa";
 
-export const ESTADO_OFERTA: Record<EstadoOferta, { texto: string; clase: string }> = {
-  borrador: { texto: "Borrador", clase: "bg-tinta/10 text-tinta/70" },
-  juntando: { texto: "Juntando", clase: "bg-ambar/20 text-amber-800" },
-  quorum: { texto: "Quórum alcanzado", clase: "bg-violeta/15 text-violeta" },
-  activa: { texto: "Activa", clase: "bg-verde/15 text-green-700" },
-  llena: { texto: "Llena", clase: "bg-tinta text-white" },
-  cerrada: { texto: "Cerrada", clase: "bg-tinta/10 text-tinta/70" },
-  cancelada: { texto: "Cancelada", clase: "bg-coral/15 text-coral" },
+// Colores de la etiqueta (ver src/components/ui/etiqueta.tsx).
+export const ESTADO_OFERTA: Record<EstadoOferta, { texto: string; tono: TonoEtiqueta }> = {
+  borrador: { texto: "Borrador", tono: "gris" },
+  juntando: { texto: "Juntando", tono: "violeta" },
+  quorum: { texto: "Quórum alcanzado", tono: "ambar" },
+  activa: { texto: "Activa", tono: "verde" },
+  llena: { texto: "Llena", tono: "tinta" },
+  cerrada: { texto: "Cerrada", tono: "gris" },
+  cancelada: { texto: "Cancelada", tono: "coral" },
 };
 
 export type EstadoApartado =
@@ -23,19 +26,21 @@ export type EstadoApartado =
   | "revision"
   | "pagado";
 
-export const ESTADO_APARTADO: Record<EstadoApartado, { texto: string; clase: string }> = {
-  comprometido: { texto: "Comprometido", clase: "bg-violeta/15 text-violeta" },
-  apartado: { texto: "Apartado", clase: "bg-ambar/20 text-amber-800" },
-  confirmado: { texto: "Confirmado", clase: "bg-verde/15 text-green-700" },
-  pagado: { texto: "Pagado", clase: "bg-verde/15 text-green-700" },
-  vencido: { texto: "Vencido", clase: "bg-coral/15 text-coral" },
-  cancelado: { texto: "Cancelado", clase: "bg-tinta/10 text-tinta/60" },
-  reembolso_pendiente: { texto: "Reembolso pendiente", clase: "bg-coral text-white" },
-  revision: { texto: "Revisión", clase: "bg-ambar text-tinta" },
+// Apartado ámbar, confirmado verde, vencido coral, comprometido violeta y
+// revisión gris.
+export const ESTADO_APARTADO: Record<EstadoApartado, { texto: string; tono: TonoEtiqueta }> = {
+  comprometido: { texto: "Comprometido", tono: "violeta" },
+  apartado: { texto: "Apartado", tono: "ambar" },
+  confirmado: { texto: "Confirmado", tono: "verde" },
+  pagado: { texto: "Pagado", tono: "verde" },
+  vencido: { texto: "Vencido", tono: "coral" },
+  cancelado: { texto: "Cancelado", tono: "gris" },
+  reembolso_pendiente: { texto: "Por devolver", tono: "coral" },
+  revision: { texto: "En revisión", tono: "gris" },
 };
 
-export function estadoApartado(valor: string): { texto: string; clase: string } {
-  return ESTADO_APARTADO[valor as EstadoApartado] ?? { texto: valor, clase: "bg-tinta/10 text-tinta/60" };
+export function estadoApartado(valor: string): { texto: string; tono: TonoEtiqueta } {
+  return ESTADO_APARTADO[valor as EstadoApartado] ?? { texto: valor, tono: "gris" };
 }
 
 export type ApartadoPanel = {

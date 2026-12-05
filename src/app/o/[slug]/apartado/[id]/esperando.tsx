@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Tarjeta } from "@/components/ui/tarjeta";
 import type { EquipoPublico } from "@/lib/apartados/estado";
 import { usePublicarEquipo } from "../../equipo/[id]/en-vivo";
 import { useConsultaEstado } from "./use-consulta-estado";
@@ -80,12 +81,14 @@ export function Esperando({
 
   if (confirmado) {
     return (
-      <section className="mt-4 rounded-3xl bg-verde p-6 text-white shadow-xl shadow-verde/20 transition-colors duration-500 motion-reduce:transition-none">
-        <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight">{tituloConfirmado}</h1>
+      <Tarjeta tono="verde" relleno="grande" className="mt-4">
+        <h1 className="font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight sm:text-[2rem]">
+          {tituloConfirmado}
+        </h1>
         <p className="mt-2 text-sm opacity-90" role="status">
           {textoConfirmado}
         </p>
-      </section>
+      </Tarjeta>
     );
   }
 
@@ -98,7 +101,7 @@ export function Esperando({
       : `${Math.floor(restante / 60_000)}:${String(Math.floor((restante % 60_000) / 1000)).padStart(2, "0")}`;
 
   return (
-    <section className="mt-4 rounded-3xl bg-tinta p-6 text-hueso shadow-xl shadow-violeta/10 transition-colors duration-500 motion-reduce:transition-none">
+    <Tarjeta tono="destacada" relleno="grande" className="mt-4">
       <p className="inline-flex items-center gap-2 rounded-full bg-ambar/15 py-1 pr-3 pl-2.5 text-xs font-semibold text-ambar">
         <span className="relative flex size-2">
           <span className="absolute inline-flex size-full rounded-full bg-ambar opacity-75 motion-safe:animate-ping" />
@@ -108,7 +111,7 @@ export function Esperando({
       </p>
       <h1 className="mt-3 font-titulo text-2xl font-bold leading-tight tracking-tight">{titulo}</h1>
 
-      <div className="relative mx-auto mt-5 size-48">
+      <div className="relative mx-auto mt-5 size-44 sm:size-48">
         <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-hidden>
           <circle cx="100" cy="100" r={RADIO} fill="none" strokeWidth="12" className="stroke-hueso/10" />
           <circle
@@ -125,7 +128,7 @@ export function Esperando({
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <p
-            className={`font-titulo text-5xl font-bold tabular-nums tracking-tight ${urgente ? "text-coral" : ""}`}
+            className={`font-titulo text-5xl font-bold tracking-tight tabular-nums ${urgente ? "text-coral" : ""}`}
             role="timer"
             aria-label={restante === null ? "Calculando tiempo" : `Quedan ${mmss} minutos para pagar`}
           >
@@ -135,7 +138,7 @@ export function Esperando({
         </div>
       </div>
 
-      <p className="mt-4 text-center text-sm text-hueso/70">Vence a las {horaVence}; después liberamos el lugar.</p>
-    </section>
+      <p className="mt-4 text-center text-sm text-hueso/70">Si no pagas antes de las {horaVence}, liberamos el lugar.</p>
+    </Tarjeta>
   );
 }

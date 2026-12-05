@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Aviso } from "@/components/ui/aviso";
+import { claseBoton } from "@/components/ui/boton";
+import { Cargando, Esqueleto } from "@/components/ui/estados";
+import { Pagina, Titulo } from "@/components/ui/pagina";
 import { TEXTOS_TIPO, type TipoOferta, textosUnidad } from "@/lib/ofertas/textos";
 import { cargarDetalle, cargarOfertaPropia, esquemaIdOferta } from "@/lib/panel/datos";
 import { createClient } from "@/lib/supabase/server";
@@ -14,31 +18,30 @@ export const metadata: Metadata = {
 
 export default function DetallePage({ params }: PageProps<"/panel/[oferta]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
-      <header>
-        <Link href="/panel" className="text-sm font-medium text-violeta">
-          ← Mis ofertas
-        </Link>
-      </header>
-      <Suspense fallback={<Esqueleto />}>
+    <Pagina>
+      <Link href="/panel" className="mt-6 self-start py-1 text-sm font-medium text-violeta-texto">
+        ← Mis ofertas
+      </Link>
+      <Suspense fallback={<EsqueletoDetalle />}>
         <Contenido params={params} />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 
-function Esqueleto() {
+function EsqueletoDetalle() {
   return (
-    <div className="mt-6 flex flex-col gap-3">
-      <div className="h-10 w-2/3 animate-pulse rounded-xl bg-tinta/5" />
+    <Cargando className="mt-4">
+      <Esqueleto className="h-9 w-2/3 rounded-campo" />
       <div className="grid grid-cols-2 gap-3">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-tinta/5" />
-        ))}
+        <Esqueleto className="h-24" />
+        <Esqueleto className="h-24" />
+        <Esqueleto className="col-span-2 h-20" />
+        <Esqueleto className="col-span-2 h-20" />
       </div>
-      <div className="h-20 animate-pulse rounded-2xl bg-tinta/5" />
-      <div className="h-20 animate-pulse rounded-2xl bg-tinta/5" />
-    </div>
+      <Esqueleto className="h-24" />
+      <Esqueleto className="h-24" />
+    </Cargando>
   );
 }
 
@@ -62,20 +65,23 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
   const u = textosUnidad(tipo, oferta.group_size);
 
   return (
-    <section className="mt-6">
-      <p className="text-xs font-medium uppercase tracking-wide text-tinta/50">
-        {(TEXTOS_TIPO[tipo] ?? TEXTOS_TIPO.evento).nombre} · {oferta.units} {u.plural}
+    <section className="mt-4">
+      <p className="text-xs font-medium tracking-wide text-texto/60 uppercase">
+        {(TEXTOS_TIPO[tipo] ?? TEXTOS_TIPO.evento).nombre} · {oferta.units.toLocaleString("es-MX")} {u.plural}
         {oferta.min_units ? ` · mín. ${oferta.min_units}` : ""}
       </p>
-      <h1 className="mt-1 font-titulo text-3xl font-bold leading-tight text-tinta">{oferta.name}</h1>
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <Link href={`/o/${oferta.slug}`} className="min-w-0 truncate text-sm text-violeta underline-offset-2 hover:underline">
+      <Titulo className="mt-1">{oferta.name}</Titulo>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <Link
+          href={`/o/${oferta.slug}`}
+          className="min-w-0 truncate text-sm text-violeta-texto underline-offset-2 hover:underline"
+        >
           /o/{oferta.slug}
         </Link>
         <a
           href={`/panel/${oferta.id}/exportar`}
           download
-          className="flex h-10 shrink-0 items-center rounded-xl border border-tinta/15 bg-white px-3 text-sm font-medium text-tinta transition active:scale-[0.98]"
+          className={claseBoton({ variante: "secundario", tamano: "chico" })}
         >
           Exportar CSV
         </a>
@@ -84,9 +90,9 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
       {resultado.ok ? (
         <DetalleEnVivo ofertaId={oferta.id} inicial={resultado.detalle} />
       ) : (
-        <p className="mt-6 rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
-          No pudimos cargar los apartados. Recarga la página.
-        </p>
+        <Aviso tipo="error" titulo="No pudimos cargar los apartados" className="mt-6">
+          Revisa tu conexión y recarga la página.
+        </Aviso>
       )}
     </section>
   );

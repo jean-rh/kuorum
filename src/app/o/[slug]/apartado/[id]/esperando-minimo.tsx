@@ -9,7 +9,7 @@ const CADA_MS = 4000;
 export function EsperandoMinimo({ id }: { id: string }) {
   const { activo } = useConsultaEstado({ id, estadoInicial: "comprometido", cadaMs: CADA_MS });
   return activo ? (
-    <p className="mt-3 text-center text-xs text-tinta/50" aria-live="polite">
+    <p className="mt-3 text-center text-xs text-texto/60" aria-live="polite">
       Esta pantalla se actualiza sola cuando se junte el mínimo.
     </p>
   ) : null;

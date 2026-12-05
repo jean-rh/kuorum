@@ -83,7 +83,7 @@ export async function cubrirPlaza(
   // generarlo otra vez.
   if (!cobro.ok) {
     console.error("[cubrir] No se generó el cobro de la cobertura", { motivo: cobro.motivo });
-    if (entrada.data.metodo) return { error: "No pudimos generar el cobro. Intenta de nuevo." };
+    if (entrada.data.metodo) return { error: "No pudimos generar el cobro. Inténtalo de nuevo." };
   }
 
   redirect(q.tipo === "capitan" ? rutaApartado(q.slug, q.id, "grupo") : rutaIntegrante(q.token, q.id));

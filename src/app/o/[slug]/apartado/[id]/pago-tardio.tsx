@@ -21,7 +21,7 @@ export function PagoTardio({ id, venceEn, url }: { id: string; venceEn: string; 
 
   if (!activo) return null;
   return (
-    <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-tinta/60" role="status">
+    <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-texto/60" role="status">
       <span className="relative flex size-2 shrink-0">
         <span className="absolute inline-flex size-full rounded-full bg-ambar opacity-75 motion-safe:animate-ping" />
         <span className="relative inline-flex size-2 rounded-full bg-ambar" />

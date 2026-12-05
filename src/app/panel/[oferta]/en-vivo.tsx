@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Aviso } from "@/components/ui/aviso";
+import { Entrada } from "@/components/ui/campo";
+import { Etiqueta } from "@/components/ui/etiqueta";
+import { EstadoVacio } from "@/components/ui/estados";
+import { Tarjeta } from "@/components/ui/tarjeta";
+import { claseBoton } from "@/components/ui/boton";
 import { formatearPesos } from "@/lib/ofertas/textos";
 import {
   type ApartadoPanel,
@@ -59,26 +65,33 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
 
   return (
     <>
+      {/* A 375 px dos montos no caben lado a lado: el dinero y el tiempo van a lo ancho. */}
       <dl className="mt-6 grid grid-cols-2 gap-3">
-        <Numero titulo="Confirmados" valor={String(metricas.confirmados)} clase="text-green-700" />
-        <Numero titulo="Esperando pago" valor={String(metricas.esperando)} clase="text-amber-700" />
-        <Numero titulo="Total cobrado" valor={formatearPesos(metricas.cobrado_cents)} clase="text-tinta" />
+        <Numero titulo="Confirmados" valor={metricas.confirmados.toLocaleString("es-MX")} clase="text-verde-texto" />
+        <Numero titulo="Esperando pago" valor={metricas.esperando.toLocaleString("es-MX")} clase="text-ambar-texto" />
+        <Numero
+          titulo="Total cobrado"
+          valor={formatearPesos(metricas.cobrado_cents)}
+          clase="text-texto"
+          className="col-span-2"
+        />
         <Numero
           titulo="Confirmación promedio"
           valor={formatearSegundos(metricas.promedio_segundos)}
-          clase="text-violeta"
+          clase="text-violeta-texto"
+          className="col-span-2"
           nota={
             metricas.pagos_medidos
-              ? `del cobro al webhook · ${metricas.pagos_medidos} ${metricas.pagos_medidos === 1 ? "pago" : "pagos"}`
-              : "aún sin pagos"
+              ? `Del cobro al pago confirmado · ${metricas.pagos_medidos} ${metricas.pagos_medidos === 1 ? "pago" : "pagos"}`
+              : "Todavía sin pagos"
           }
         />
       </dl>
 
       <section className="mt-10">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-titulo text-xl font-bold text-tinta">Apartados</h2>
-          <p className="flex items-center gap-1.5 text-xs text-tinta/50" aria-live="polite">
+          <h2 className="font-titulo text-xl font-bold text-texto">Apartados</h2>
+          <p className="flex items-center gap-1.5 text-xs text-texto/60" aria-live="polite">
             <span
               aria-hidden
               className={`size-2 rounded-full ${sinConexion ? "bg-coral" : "bg-verde motion-safe:animate-pulse"}`}
@@ -86,10 +99,17 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
             {sinConexion ? "Sin conexión, reintentando" : "En vivo"}
           </p>
         </div>
+        {sinConexion ? (
+          <Aviso tipo="advertencia" className="mt-3" role="status">
+            No pudimos actualizar. Lo que ves puede no estar al día; seguimos intentando.
+          </Aviso>
+        ) : null}
         {apartados.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-tinta/10 bg-white p-4 text-sm text-tinta/60">
-            Todavía nadie aparta. Comparte el link de tu oferta.
-          </p>
+          <EstadoVacio
+            className="mt-4"
+            titulo="Todavía nadie aparta"
+            texto="Comparte el link de tu oferta. Aquí ves cada apartado en cuanto llega."
+          />
         ) : (
           <>
             <div className="relative mt-4">
@@ -98,7 +118,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
               </label>
               <svg
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-texto/40"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.5"
@@ -107,7 +127,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
               </svg>
-              <input
+              <Entrada
                 id="buscar-folio"
                 type="search"
                 inputMode="text"
@@ -116,11 +136,11 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
                 placeholder="Buscar por folio (K-0001234)"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="h-12 w-full rounded-2xl border border-tinta/15 bg-white pr-4 pl-10 text-base text-tinta placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/20 focus:outline-none"
+                className="pl-10"
               />
             </div>
             {buscando ? (
-              <p className="mt-2 px-1 text-xs text-tinta/50" aria-live="polite">
+              <p className="mt-2 px-1 text-xs text-texto/60" aria-live="polite">
                 {visibles.length === 0
                   ? "Ningún apartado tiene ese folio."
                   : `${visibles.length} ${visibles.length === 1 ? "apartado" : "apartados"} con ese folio`}
@@ -140,13 +160,25 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
   );
 }
 
-function Numero({ titulo, valor, clase, nota }: { titulo: string; valor: string; clase: string; nota?: string }) {
+function Numero({
+  titulo,
+  valor,
+  clase,
+  nota,
+  className = "",
+}: {
+  titulo: string;
+  valor: string;
+  clase: string;
+  nota?: string;
+  className?: string;
+}) {
   return (
-    <div className="rounded-2xl border border-tinta/10 bg-white p-4">
-      <dt className="text-xs font-medium text-tinta/60">{titulo}</dt>
-      <dd className={`mt-1 font-titulo text-3xl font-bold leading-none tabular-nums ${clase}`}>{valor}</dd>
-      {nota ? <dd className="mt-1.5 text-[0.7rem] leading-tight text-tinta/50">{nota}</dd> : null}
-    </div>
+    <Tarjeta as="div" relleno="ninguno" className={`p-4 ${className}`}>
+      <dt className="text-xs font-medium text-texto/60">{titulo}</dt>
+      <dd className={`mt-1 font-titulo text-3xl leading-none font-bold tabular-nums ${clase}`}>{valor}</dd>
+      {nota ? <dd className="mt-1.5 text-xs leading-tight text-texto/60">{nota}</dd> : null}
+    </Tarjeta>
   );
 }
 
@@ -157,13 +189,13 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
   // (en equipos, el de algún integrante).
   const encontrado = busqueda ? a.folios.find((f) => f !== a.num_ref && coincideFolio(f, busqueda)) : undefined;
   return (
-    <li className="rounded-2xl border border-tinta/10 bg-white p-3.5">
+    <Tarjeta as="li" relleno="ninguno" className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-titulo text-base font-semibold text-tinta">
+          <p className="truncate font-titulo text-base font-semibold">
             {esEquipo && a.equipo ? a.equipo : a.alias}
           </p>
-          <p className="truncate text-xs text-tinta/60">
+          <p className="truncate text-xs text-texto/60">
             {[
               esEquipo ? `Capitán: ${a.alias}` : null,
               a.celular4 ? `•• •••• ${a.celular4}` : null,
@@ -172,35 +204,35 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
               .join(" · ")}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${estado.clase}`}>
-          {estado.texto}
-        </span>
+        <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
       </div>
       {esEquipo ? (
-        <p className="mt-2 text-sm font-medium text-tinta">
+        <p className="mt-2 text-sm font-medium">
           {a.pagaron ?? 0} de {a.integrantes} pagaron
         </p>
       ) : null}
-      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-tinta/60">
-        <span className="font-semibold text-tinta">{formatearPesos(a.monto_cents)}</span>
-        <span className="truncate">
+      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-texto/60">
+        <span className="shrink-0 font-semibold text-texto tabular-nums">{formatearPesos(a.monto_cents)}</span>
+        <span className="min-w-0 truncate tabular-nums">
           {a.num_ref ? `${folio(a.num_ref)} · ` : ""}
           {formatearHora(a.creado)}
         </span>
       </div>
-      {encontrado ? <p className="mt-1 text-right text-xs font-semibold text-violeta">Folio {folio(encontrado)}</p> : null}
+      {encontrado ? <p className="mt-1 text-right text-xs font-semibold text-violeta-texto">Folio {folio(encontrado)}</p> : null}
       {a.estado === "confirmado" && a.comprobantes.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-dashed border-tinta/10 pt-3">
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-dashed border-borde pt-3">
           {a.comprobantes.map((c) => (
             <a
               key={c.codigo}
               href={`/c/${c.codigo}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-violeta/10 px-3 text-xs font-semibold text-violeta transition hover:bg-violeta/15 active:scale-[0.98] motion-reduce:transition-none"
+              className={claseBoton({ variante: "secundario", tamano: "chico", className: "max-w-full" })}
             >
-              Ver comprobante
-              {a.comprobantes.length > 1 ? <span className="font-normal text-violeta/70">· {c.alias}</span> : null}
+              <span className="truncate">
+                Ver comprobante
+                {a.comprobantes.length > 1 ? <span className="font-normal text-texto/60"> · {c.alias}</span> : null}
+              </span>
               <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
                 <path d="M7 17L17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -208,7 +240,7 @@ function Fila({ a, busqueda }: { a: ApartadoPanel; busqueda: string | null }) {
           ))}
         </div>
       ) : null}
-    </li>
+    </Tarjeta>
   );
 }
 

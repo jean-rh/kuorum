@@ -17,8 +17,13 @@ export const metadata: Metadata = {
   description: "Cuando todos pagan, tu equipo entra.",
 };
 
+// La barra del navegador toma el color del fondo: Hueso en claro, Tinta en oscuro.
 export const viewport: Viewport = {
-  themeColor: "#5B3DF5",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F5FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0E0E1A" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

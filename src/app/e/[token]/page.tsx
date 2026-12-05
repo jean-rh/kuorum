@@ -4,10 +4,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { esquemaToken } from "@/lib/apartados/esquema";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { pesos } from "@/app/o/[slug]/apartado/[id]/pago";
+import { claseBoton } from "@/components/ui/boton";
+import { Etiqueta } from "@/components/ui/etiqueta";
+import { Cargando, Esqueleto } from "@/components/ui/estados";
+import { Barra, Pagina } from "@/components/ui/pagina";
+import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
+import { formatearPesos as pesos } from "@/lib/ofertas/textos";
 import { FormularioUnirse } from "./formulario";
 import { TiempoRestante } from "./tiempo-restante";
-import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Únete a tu equipo · Kuorum",
@@ -20,21 +24,21 @@ export const metadata: Metadata = {
 // ni el id de la reservación.
 export default function InvitacionPage({ params }: PageProps<"/e/[token]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
-      <Logo className="mx-1 h-5 w-auto self-start" />
-      <Suspense fallback={<Esqueleto />}>
+    <Pagina>
+      <Suspense fallback={<EsqueletoInvitacion />}>
         <Invitacion params={params} />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 
-function Esqueleto() {
+function EsqueletoInvitacion() {
   return (
-    <div className="mt-4 flex flex-col gap-3" aria-hidden>
-      <div className="h-64 animate-pulse rounded-3xl bg-tinta/10" />
-      <div className="h-72 animate-pulse rounded-3xl bg-tinta/5" />
-    </div>
+    <Cargando className="mt-4">
+      <Esqueleto className="h-64" />
+      <Esqueleto className="h-36" />
+      <Esqueleto className="h-80" />
+    </Cargando>
   );
 }
 
@@ -89,54 +93,48 @@ async function Invitacion({ params }: Pick<PageProps<"/e/[token]">, "params">) {
 
   return (
     <>
-      <article className="mt-4 rounded-3xl bg-tinta p-6 text-hueso shadow-xl shadow-violeta/10">
-        <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+      <Tarjeta as="article" tono="destacada" relleno="grande" className="mt-4">
+        <span className="rounded-full bg-violeta px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">
           Te invitaron
         </span>
-        <h1 className="mt-4 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight text-balance">{equipo}</h1>
+        <h1 className="mt-4 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem]">
+          {equipo}
+        </h1>
         <p className="mt-1 text-sm text-hueso/70">{oferta.name}</p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 border-t border-hueso/10 pt-5">
           <div>
-            <p className="text-xs text-hueso/60">A cada quien le toca</p>
-            <p className="mt-0.5 font-titulo text-3xl font-bold tracking-tight">{parte}</p>
+            <p className="text-xs text-hueso/70">A cada quien le toca</p>
+            <p className="mt-0.5 font-titulo text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{parte}</p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-hueso/60">Tiempo para pagar</p>
+            <p className="text-xs text-hueso/70">Tiempo para pagar</p>
             <p className="mt-0.5">
               <TiempoRestante venceEn={data.expires_at} />
             </p>
           </div>
         </div>
-      </article>
+      </Tarjeta>
 
-      <section className="mt-3 rounded-3xl bg-white p-5">
+      <Tarjeta className="mt-3">
         <div className="flex items-end justify-between gap-3">
-          <p className="text-tinta">
-            <span className="font-titulo text-3xl font-bold tracking-tight">
+          <p className="min-w-0">
+            <span className="font-titulo text-3xl font-bold tracking-tight tabular-nums">
               {pagados} de {integrantes}
             </span>
-            <span className="text-base text-tinta/60"> ya pagaron</span>
+            <span className="text-base text-texto/60"> ya pagaron</span>
           </p>
-          <span className="shrink-0 rounded-full bg-ambar/15 px-3 py-1 text-xs font-semibold text-amber-700">
-            {libres === 1 ? "Queda 1 lugar" : `Quedan ${libres} lugares`}
-          </span>
+          <Etiqueta tono="ambar">{libres === 1 ? "Queda 1 lugar" : `Quedan ${libres} lugares`}</Etiqueta>
         </div>
-        <div
-          className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-tinta/10"
-          role="progressbar"
-          aria-valuenow={porcentaje}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`${pagados} de ${integrantes} integrantes ya pagaron`}
-        >
-          <div className="h-full rounded-full bg-verde" style={{ width: `${porcentaje}%` }} />
-        </div>
-        <p className="mt-3 text-sm leading-relaxed text-tinta/70">
-          Cada integrante paga su parte con su propio cobro CoDi. El lugar del equipo se confirma cuando paguen los{" "}
-          {integrantes}.
+        <Barra
+          porcentaje={porcentaje}
+          color="bg-verde"
+          etiqueta={`${pagados} de ${integrantes} integrantes ya pagaron`}
+        />
+        <p className="mt-3 text-sm leading-relaxed text-texto/70">
+          Cada quien paga su parte desde su celular. El equipo entra cuando paguen los {integrantes}.
         </p>
-      </section>
+      </Tarjeta>
 
       <FormularioUnirse token={token.data} parte={parte} />
     </>
@@ -150,11 +148,11 @@ const TEXTOS: Record<Motivo, (d: { equipo?: string; integrantes?: number }) => {
   }),
   vencido: ({ equipo }) => ({
     titulo: "Este equipo ya no está apartado",
-    texto: `Se acabó el tiempo para pagar y el lugar de ${equipo} se liberó. Si todavía hay lugares, el capitán puede apartar otra vez.`,
+    texto: `Se acabó el tiempo para pagar y el lugar de ${equipo} quedó libre. Si todavía hay lugares, el capitán puede apartar otra vez.`,
   }),
   completo: ({ equipo, integrantes }) => ({
     titulo: "Este equipo ya está completo",
-    texto: `Ya se unieron los ${integrantes} integrantes de ${equipo}. Si tú eres uno de ellos, vuelve a la pantalla de pago que se abrió cuando te uniste.`,
+    texto: `Ya se unieron los ${integrantes} integrantes de ${equipo}. Si eres parte del equipo, vuelve a la pantalla de pago que se abrió al unirte.`,
   }),
   confirmado: ({ equipo }) => ({
     titulo: "¡Este equipo ya está confirmado!",
@@ -183,20 +181,22 @@ function LinkNoValido({
   const bueno = motivo === "confirmado" || motivo === "todo_yo";
   return (
     <>
-      <section
-        className={`mt-4 rounded-3xl p-6 shadow-xl ${bueno ? "bg-verde text-white shadow-verde/20" : "bg-white text-tinta shadow-tinta/5"}`}
-      >
-        {oferta ? <p className={`text-sm ${bueno ? "opacity-90" : "text-tinta/60"}`}>{oferta}</p> : null}
-        <h1 className="mt-1 font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight" role="status">
-          {titulo}
-        </h1>
-        <p className={`mt-2 text-sm leading-relaxed ${bueno ? "opacity-90" : "text-tinta/70"}`}>{texto}</p>
-      </section>
+      {bueno ? (
+        <TarjetaEstado tono="verde" titulo={titulo}>
+          {oferta ? <p className="font-medium">{oferta}</p> : null}
+          <p className={oferta ? "mt-1" : ""}>{texto}</p>
+        </TarjetaEstado>
+      ) : (
+        <Tarjeta relleno="grande" className="mt-4">
+          {oferta ? <p className="text-sm text-texto/60">{oferta}</p> : null}
+          <h1 className="mt-1 font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance" role="status">
+            {titulo}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-texto/70">{texto}</p>
+        </Tarjeta>
+      )}
       {slug ? (
-        <Link
-          href={`/o/${slug}`}
-          className="mt-4 flex h-12 items-center justify-center rounded-2xl border border-tinta/15 font-titulo text-base font-semibold text-tinta transition active:scale-[0.98] motion-reduce:transition-none"
-        >
+        <Link href={`/o/${slug}`} className={claseBoton({ variante: "secundario", ancho: true, className: "mt-4" })}>
           Ver la oferta
         </Link>
       ) : null}

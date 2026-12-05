@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { cambiarMetodoIntegrante } from "@/app/e/[token]/acciones";
 import { cubrirPlaza } from "@/app/o/[slug]/equipo/[id]/acciones";
+import { Boton } from "@/components/ui/boton";
+import { MensajeError } from "@/components/ui/campo";
 import type { Quien } from "@/lib/apartados/esquema";
 import { cambiarMetodo, type EstadoCambio } from "./acciones";
 
@@ -42,22 +44,16 @@ export function CambiarMetodo({
 
   return (
     <form action={accion} className="flex flex-col items-center gap-2">
-      <button
+      <Boton
         type="submit"
         disabled={enviando}
-        className={
-          variante === "boton"
-            ? "h-12 w-full rounded-2xl bg-violeta font-titulo text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
-            : "py-2 text-sm font-semibold text-violeta underline decoration-violeta/30 underline-offset-4 disabled:opacity-60"
-        }
+        variante={variante === "boton" ? "principal" : "texto"}
+        ancho={variante === "boton"}
+        className={variante === "boton" ? "" : "text-violeta-texto underline decoration-violeta/30 underline-offset-4"}
       >
         {enviando ? t.enviando : t.boton}
-      </button>
-      {estado.error ? (
-        <p className="text-center text-sm text-coral" role="alert">
-          {estado.error}
-        </p>
-      ) : null}
+      </Boton>
+      {estado.error ? <MensajeError>{estado.error}</MensajeError> : null}
     </form>
   );
 }

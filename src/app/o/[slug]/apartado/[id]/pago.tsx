@@ -1,6 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Aviso } from "@/components/ui/aviso";
+import { claseBoton } from "@/components/ui/boton";
+import { Tarjeta, TarjetaEstado, type TonoTarjeta } from "@/components/ui/tarjeta";
 import type { Quien } from "@/lib/apartados/esquema";
+import { formatearPesos } from "@/lib/ofertas/textos";
+import { folio } from "@/lib/panel/tipos";
 import { CambiarMetodo } from "./cambiar-metodo";
 
 // Piezas de servidor que comparten la pantalla del apartado individual y la del
@@ -19,10 +24,7 @@ export type Cobro = {
 
 export function VolverALaOferta({ slug }: { slug: string }) {
   return (
-    <Link
-      href={`/o/${slug}`}
-      className="mt-6 flex h-12 items-center justify-center rounded-2xl border border-tinta/15 font-titulo text-base font-semibold text-tinta transition active:scale-[0.98] motion-reduce:transition-none"
-    >
+    <Link href={`/o/${slug}`} className={claseBoton({ variante: "secundario", ancho: true, className: "mt-6" })}>
       Volver a la oferta
     </Link>
   );
@@ -48,38 +50,36 @@ export function Pago({
 }) {
   if (!cobro || !cobro.method) {
     return (
-      <section className="mt-3 rounded-3xl border border-coral/30 bg-coral/10 p-5">
-        <h2 className="font-titulo text-base font-semibold text-tinta">Falta tu cobro CoDi</h2>
-        <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-          El lugar sigue apartado, pero no tenemos un cobro activo. Elige cómo quieres pagar.
-        </p>
+      <Aviso tipo="error" grande titulo="Falta tu cobro CoDi" className="mt-3" role="status">
+        Tu lugar sigue apartado, pero no hay un cobro activo. Elige cómo quieres pagar.
         <div className="mt-4 flex flex-col gap-2">
           <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" integrante={integrante} cobertura={cobertura} />
           <CambiarMetodo slug={slug} id={id} metodo="qr" integrante={integrante} cobertura={cobertura} />
         </div>
-      </section>
+      </Aviso>
     );
   }
 
   return (
-    <section className="mt-3 rounded-3xl bg-white p-5">
+    <Tarjeta className="mt-3">
       {cobro.method === "push" ? (
         <>
-          <h2 className="font-titulo text-lg font-semibold leading-snug text-tinta">
+          <h2 className="font-titulo text-lg leading-snug font-semibold">
             Revisa la app de tu banco: te llegó un cobro de Kuorum por {monto}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-            Lo mandamos por CoDi al celular •• •••• {celular4}. Ábrelo en la app de tu banco y acéptalo antes de
-            que se acabe el tiempo.
+          <p className="mt-1 text-sm leading-relaxed text-texto/70">
+            Te lo mandamos por CoDi al celular •• •••• {celular4}. Acéptalo en la app de tu banco antes de que se
+            acabe el tiempo.
           </p>
         </>
       ) : (
         <>
-          <h2 className="font-titulo text-lg font-semibold text-tinta">Escanea con la app de tu banco</h2>
-          <p className="mt-1 text-sm leading-relaxed text-tinta/70">
+          <h2 className="font-titulo text-lg font-semibold">Escanea con la app de tu banco</h2>
+          <p className="mt-1 text-sm leading-relaxed text-texto/70">
             Abre CoDi en la app de tu banco y escanea este código para pagar {monto}.
           </p>
-          <div className="mx-auto mt-4 flex size-64 items-center justify-center rounded-2xl border border-tinta/10 bg-white p-3">
+          {/* Negro sobre blanco también en modo oscuro: así lo leen las cámaras. */}
+          <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3">
             {cobro.qr_image ? (
               <Image
                 src={`data:image/png;base64,${cobro.qr_image}`}
@@ -90,7 +90,7 @@ export function Pago({
                 className="size-full [image-rendering:pixelated]"
               />
             ) : (
-              <p className="px-4 text-center text-sm text-tinta/60">
+              <p className="px-4 text-center text-sm text-tinta/70">
                 {cobro.simulated ? "QR simulado" : "No pudimos dibujar el QR. Pide que te llegue al celular."}
               </p>
             )}
@@ -98,7 +98,7 @@ export function Pago({
         </>
       )}
 
-      <p className="mt-3 text-center text-xs text-tinta/50">Referencia: {cobro.num_ref}</p>
+      <p className="mt-3 text-center text-xs text-texto/60 tabular-nums">Folio {folio(cobro.num_ref)}</p>
 
       <div className="mt-2">
         <CambiarMetodo
@@ -113,7 +113,7 @@ export function Pago({
       {cobro.simulated && process.env.NODE_ENV !== "production" ? (
         <Simulacion numRef={cobro.num_ref} centavos={cobro.amount_cents} push={cobro.method === "push"} />
       ) : null}
-    </section>
+    </Tarjeta>
   );
 }
 
@@ -122,29 +122,55 @@ function Simulacion({ numRef, centavos, push }: { numRef: string; centavos: numb
   const monto = centavos % 100 === 0 ? String(centavos / 100) : (centavos / 100).toFixed(2);
   const comando = `npm run webhook:simular -- --numRef ${numRef} --monto ${monto}${push ? " --push" : ""}`;
   return (
-    <div className="mt-4 rounded-2xl border border-dashed border-ambar bg-ambar/10 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Modo simulación · solo desarrollo</p>
-      <p className="mt-1 text-sm text-tinta/70">No se llamó a pey. Para simular el pago, corre en otra terminal:</p>
-      <code className="mt-2 block break-all rounded-xl bg-tinta p-3 font-mono text-xs leading-relaxed text-hueso select-all">
+    <Aviso tipo="advertencia" antetitulo="Modo simulación · solo desarrollo" className="mt-4 border-dashed">
+      No se llamó a pey. Para simular el pago, corre en otra terminal:
+      <code className="mt-2 block rounded-campo bg-tinta p-3 font-mono text-xs leading-relaxed break-all text-hueso select-all">
         {comando}
       </code>
-    </div>
+    </Aviso>
   );
 }
 
-export function Estado({ clase, titulo, texto }: { clase: string; titulo: string; texto: string }) {
+// Tarjeta grande con el estado del apartado (apuntado, en revisión, por devolver…).
+export function Estado({
+  tono,
+  titulo,
+  texto,
+}: {
+  tono: Exclude<TonoTarjeta, "normal">;
+  titulo: string;
+  texto: string;
+}) {
   return (
-    <section className={`mt-4 rounded-3xl p-6 shadow-xl ${clase}`}>
-      <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight">{titulo}</h1>
-      <p className="mt-2 text-sm leading-relaxed opacity-90">{texto}</p>
-    </section>
+    <TarjetaEstado tono={tono} titulo={titulo}>
+      {texto}
+    </TarjetaEstado>
   );
 }
 
-export function pesos(centavos: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
-  }).format(centavos / 100);
+// Datos del apartado (oferta, a nombre de, celular, total). El último renglón
+// se resalta: es el monto que paga quien ve la pantalla.
+export function Detalles({ filas }: { filas: [etiqueta: string, valor: string][] }) {
+  return (
+    <Tarjeta className="mt-3">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+        {filas.map(([etiqueta, valor], i) => {
+          const ultimo = i === filas.length - 1;
+          return (
+            <div key={etiqueta} className="contents">
+              <dt className="text-texto/60">{etiqueta}</dt>
+              <dd
+                className={`text-right tabular-nums ${ultimo ? "font-titulo text-lg leading-tight font-bold" : "font-medium"}`}
+              >
+                {valor}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </Tarjeta>
+  );
 }
+
+// Montos siempre como "$1,250.00".
+export const pesos = formatearPesos;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
+import { Boton } from "@/components/ui/boton";
 import type { Quien } from "@/lib/apartados/esquema";
 import type { EquipoPublico, PlazaPublica } from "@/lib/apartados/estado";
 import { cubrirPlaza, type EstadoCubrir } from "./acciones";
@@ -32,9 +33,9 @@ export function usePublicarEquipo(): ((equipo: EquipoPublico) => void) | null {
 const TEXTO_ESTADO = { libre: "falta unirse", unido: "se unió, falta que pague", pagado: "ya pagó" } as const;
 
 const CLASE_ESTADO = {
-  libre: "border-2 border-dashed border-tinta/20 bg-tinta/5 text-tinta/40",
-  unido: "border-2 border-ambar bg-ambar/15 text-amber-800",
-  pagado: "border-2 border-verde bg-verde text-white",
+  libre: "border-2 border-dashed border-texto/25 bg-texto/5 text-texto/50",
+  unido: "border-2 border-ambar bg-ambar/15 text-ambar-texto",
+  pagado: "border-2 border-verde bg-verde text-tinta",
 } as const;
 
 function textoCubre(plaza: PlazaPublica): string | null {
@@ -55,7 +56,7 @@ function Plaza({ plaza, numero }: { plaza: PlazaPublica; numero: number }) {
       {plaza.capitan ? (
         <span
           aria-hidden
-          className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-violeta text-[0.6rem] font-bold text-white ring-2 ring-white"
+          className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-violeta text-[0.6rem] font-bold text-white ring-2 ring-superficie"
         >
           C
         </span>
@@ -74,15 +75,11 @@ function BotonCubrir({ quien, numero, libre }: { quien: Quien; numero: number; l
   );
   return (
     <form action={accion} className="contents">
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-9 shrink-0 rounded-xl bg-violeta px-3 font-titulo text-sm font-semibold text-white transition active:scale-[0.97] disabled:opacity-60 motion-reduce:transition-none"
-      >
+      <Boton type="submit" disabled={enviando} tamano="chico">
         {enviando ? "Apartando…" : "Yo te cubro"}
-      </button>
+      </Boton>
       {estado.error ? (
-        <p className="basis-full text-xs text-coral" role="alert">
+        <p className="basis-full text-xs text-coral-texto" role="alert">
           {estado.error}
         </p>
       ) : null}
@@ -99,18 +96,18 @@ function Coberturas({ plazas, cubrir }: { plazas: PlazaPublica[]; cubrir?: Quien
   if (filas.length === 0) return null;
 
   return (
-    <ul className="mt-4 flex flex-col divide-y divide-tinta/5 rounded-2xl border border-tinta/10" aria-label="Plazas por cubrir">
+    <ul className="mt-4 flex flex-col divide-y divide-borde rounded-campo border border-borde" aria-label="Plazas por cubrir">
       {filas.map(({ plaza, numero }) => {
         const quienEs = plaza.capitan ? "Capitán" : plaza.iniciales ? plaza.iniciales : `Plaza ${numero}`;
         const cubre = textoCubre(plaza);
         return (
           <li key={numero} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-tinta">
+              <p className="truncate text-sm font-medium text-texto">
                 {quienEs}
                 {plaza.capitan && plaza.iniciales ? ` (${plaza.iniciales})` : ""}
               </p>
-              <p className={`truncate text-xs ${plaza.cubre?.pagado ? "font-semibold text-green-700" : "text-tinta/60"}`}>
+              <p className={`truncate text-xs ${plaza.cubre?.pagado ? "font-semibold text-verde-texto" : "text-texto/60"}`}>
                 {cubre ?? (plaza.estado === "libre" ? "Falta unirse" : "Falta pagar")}
               </p>
             </div>
@@ -146,18 +143,18 @@ export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
           <Plaza key={i} plaza={p} numero={i + 1} />
         ))}
       </ul>
-      <p className="mt-3 font-titulo text-base font-semibold text-tinta" role="status" aria-live="polite">
+      <p className="mt-3 font-titulo text-base font-semibold text-texto" role="status" aria-live="polite">
         {resumen}
       </p>
       {equipo.modo === "dividido" && porUnirse > 0 ? (
-        <p className="mt-0.5 text-xs text-tinta/60">
+        <p className="mt-0.5 text-xs text-texto/60">
           {porUnirse === 1 ? "1 lugar sigue sin unirse" : `${porUnirse} lugares siguen sin unirse`}
         </p>
       ) : null}
       {equipo.modo === "dividido" ? <Coberturas plazas={equipo.plazas} cubrir={cubrir} /> : null}
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tinta/60" aria-hidden>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto/60" aria-hidden>
         <li className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full border border-dashed border-tinta/30 bg-tinta/5" />
+          <span className="size-2.5 rounded-full border border-dashed border-texto/30 bg-texto/5" />
           Falta unirse
         </li>
         <li className="flex items-center gap-1.5">
@@ -214,20 +211,16 @@ export function InvitarEquipo({
   }
 
   return (
-    <div className="mt-4 rounded-2xl bg-violeta/5 p-4">
-      <p className="text-xs leading-relaxed text-tinta/60">
-        Cada quien entra con el link, pone su propio celular y paga su parte con CoDi.
+    <div className="mt-4 rounded-campo bg-violeta/10 p-4">
+      <p className="text-xs leading-relaxed text-texto/70">
+        Cada quien entra con el link, pone su celular y paga su parte con CoDi.
       </p>
-      <button
-        type="button"
-        onClick={invitar}
-        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-violeta font-titulo text-base font-semibold text-white shadow-lg shadow-violeta/25 transition active:scale-[0.98] motion-reduce:transition-none"
-      >
+      <Boton onClick={invitar} ancho className="mt-3">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
           <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span aria-live="polite">{copiado ? "¡Link copiado!" : "Invitar a mi equipo"}</span>
-      </button>
+      </Boton>
     </div>
   );
 }

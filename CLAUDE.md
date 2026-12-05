@@ -113,6 +113,13 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 | Tinta | `#0E0E1A` | Texto y fondos oscuros |
 | Hueso | `#F6F5FB` | Fondos claros |
 
+Sistema de diseño (no se usan colores, radios ni sombras sueltos):
+
+- Tema en `src/app/globals.css`: colores de marca fijos (`violeta`, `verde`, `ambar`, `coral`, `tinta`, `hueso`), colores de interfaz que cambian con el modo del sistema (`fondo`, `superficie`, `hundido`, `texto`, `borde`), texto de estado legible en los dos modos (`*-texto`), radios (`rounded-campo`, `rounded-boton`, `rounded-tarjeta`) y sombras (`shadow-boton`, `shadow-tarjeta`, `shadow-destacada`, `shadow-hoja`).
+- Modo oscuro automático (`prefers-color-scheme`) con fondo Tinta. Sobre verde, coral y ámbar el texto va en Tinta (el blanco no da contraste). Los QR siempre van negro sobre blanco.
+- Componentes en `src/components/ui/`: `Boton`/`BotonLink`/`claseBoton` (principal, secundario, peligro, texto), `Tarjeta`/`TarjetaEstado`, `Campo`/`Entrada`/`AreaTexto`, `Etiqueta` (apartado ámbar, confirmado verde, vencido coral, comprometido violeta, revisión gris; mapas en `src/lib/panel/tipos.ts`), `Aviso`, `Esqueleto`/`Cargando`/`EstadoVacio`, `Pagina`/`Titulo`/`Barra` y `PantallaAviso` (errores y 404).
+- Montos siempre con `formatearPesos` ("$1,250.00").
+
 Tipografías:
 
 - **Space Grotesk** para títulos

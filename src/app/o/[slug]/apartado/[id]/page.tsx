@@ -1,10 +1,13 @@
-import { Logo } from "@/components/logo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
+import { claseBoton } from "@/components/ui/boton";
+import { Cargando, Esqueleto } from "@/components/ui/estados";
+import { Pagina } from "@/components/ui/pagina";
+import { TarjetaEstado } from "@/components/ui/tarjeta";
 import { esquemaIdReservacion, esquemaSlug, ultimos4 } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
 import { qrComprobante } from "@/lib/comprobante";
@@ -14,7 +17,7 @@ import { Confirmado } from "./confirmado";
 import { Esperando } from "./esperando";
 import { EsperandoMinimo } from "./esperando-minimo";
 import { PagoTardio } from "./pago-tardio";
-import { Estado, Pago, VolverALaOferta, pesos, type Cobro } from "./pago";
+import { Detalles, Estado, Pago, VolverALaOferta, pesos, type Cobro } from "./pago";
 
 export const metadata: Metadata = {
   title: "Tu lugar · Kuorum",
@@ -27,21 +30,21 @@ const ZONA = "America/Mexico_City";
 // lo que lee (la reservación y la hora) se calcula en cada petición.
 export default function ApartadoPage({ params }: PageProps<"/o/[slug]/apartado/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
-      <Logo className="mx-1 h-5 w-auto self-start" />
-      <Suspense fallback={<Esqueleto />}>
+    <Pagina>
+      <Suspense fallback={<EsqueletoApartado />}>
         <Apartado params={params} />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 
-function Esqueleto() {
+function EsqueletoApartado() {
   return (
-    <div className="mt-4 flex flex-col gap-3" aria-hidden>
-      <div className="h-56 animate-pulse rounded-3xl bg-tinta/10" />
-      <div className="h-40 animate-pulse rounded-3xl bg-tinta/5" />
-    </div>
+    <Cargando className="mt-4">
+      <Esqueleto className="h-72" />
+      <Esqueleto className="h-36" />
+      <Esqueleto className="h-48" />
+    </Cargando>
   );
 }
 
@@ -121,7 +124,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     return (
       <>
         <Estado
-          clase="bg-coral text-white shadow-coral/20"
+          tono="coral"
           titulo="Cancelada: no se juntó el mínimo"
           texto={`No se juntaron ${minimo} antes de la fecha límite, así que ${data.offer.name} no va. No se te cobró nada.`}
         />
@@ -134,9 +137,9 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     return (
       <>
         <Estado
-          clase="bg-tinta text-hueso shadow-violeta/10"
+          tono="destacada"
           titulo={`¡Listo, ${vista.alias}! Estás apuntado`}
-          texto={`Todavía no pagas nada. Cuando se junte el mínimo te llega un cobro CoDi de ${vista.monto} al celular •• •••• ${vista.celular4} y aquí ves cuánto tiempo tienes para pagarlo. Si no se junta antes del ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(new Date(data.offer.deadline))}, no se cobra a nadie.`}
+          texto={`Todavía no pagas nada. Cuando se junte el mínimo, te llega un cobro CoDi de ${vista.monto} al celular •• •••• ${vista.celular4} y aquí ves cuánto tiempo tienes para pagar. Si no se junta antes del ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(new Date(data.offer.deadline))}, no se cobra a nadie.`}
         />
         <EsperandoMinimo id={data.id} />
         <VolverALaOferta slug={slug.data} />
@@ -185,20 +188,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   if (vencido && !porDevolver && !enRevision) {
     return (
       <>
-        <section className="mt-4 rounded-3xl bg-coral p-6 text-white shadow-xl shadow-coral/20 motion-safe:animate-entra">
-          <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight" role="status">
-            Se acabó el tiempo y liberamos tu lugar
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed opacity-90">
-            No nos llegó el pago a tiempo, así que el lugar quedó libre para alguien más. Si todavía hay lugares,
-            puedes apartar otra vez. Si ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
-          </p>
-        </section>
+        <TarjetaEstado tono="coral" animar titulo="Se acabó el tiempo y liberamos tu lugar">
+          No nos llegó tu pago a tiempo y el lugar quedó libre. Si todavía hay lugares, puedes apartar otra vez. Si
+          ya habías pagado, no te preocupes: el organizador ve tu pago y lo resuelve.
+        </TarjetaEstado>
         {data.expires_at ? <PagoTardio id={data.id} venceEn={data.expires_at} /> : null}
-        <Link
-          href={`/o/${slug.data}`}
-          className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-violeta font-titulo text-base font-semibold text-white shadow-lg shadow-violeta/25 transition active:scale-[0.98] motion-reduce:transition-none"
-        >
+        <Link href={`/o/${slug.data}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4" })}>
           Intentar de nuevo
         </Link>
       </>
@@ -209,15 +204,15 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     <>
       {porDevolver ? (
         <Estado
-          clase="bg-ambar text-tinta"
+          tono="ambar"
           titulo="Recibimos tu pago, pero ya no había lugar"
-          texto="Tu pago llegó después de que venció tu apartado y los lugares ya se habían ocupado. El organizador te va a devolver tu dinero."
+          texto="Tu pago llegó cuando ya había vencido tu apartado y no quedaban lugares. El organizador te devuelve tu dinero."
         />
       ) : enRevision ? (
         <Estado
-          clase="bg-ambar text-tinta"
+          tono="ambar"
           titulo="Estamos revisando tu pago"
-          texto="Recibimos un pago por un monto distinto al de tu lugar. El organizador lo va a revisar y te va a contactar."
+          texto="Recibimos un pago por un monto distinto al de tu lugar. El organizador lo revisa y te contacta."
         />
       ) : data.expires_at ? (
         <Esperando
@@ -229,18 +224,14 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         />
       ) : null}
 
-      <section className="mt-3 rounded-3xl bg-white p-5">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-          <dt className="text-tinta/60">Oferta</dt>
-          <dd className="text-right font-medium text-tinta">{vista.oferta}</dd>
-          <dt className="text-tinta/60">A nombre de</dt>
-          <dd className="text-right font-medium text-tinta">{vista.alias}</dd>
-          <dt className="text-tinta/60">Celular</dt>
-          <dd className="text-right font-medium tabular-nums text-tinta">•• •••• {vista.celular4}</dd>
-          <dt className="text-tinta/60">Total</dt>
-          <dd className="text-right font-titulo text-lg font-bold text-tinta">{vista.monto}</dd>
-        </dl>
-      </section>
+      <Detalles
+        filas={[
+          ["Oferta", vista.oferta],
+          ["A nombre de", vista.alias],
+          ["Celular", `•• •••• ${vista.celular4}`],
+          ["Total", vista.monto],
+        ]}
+      />
 
       {!porDevolver && !enRevision ? (
         <Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />

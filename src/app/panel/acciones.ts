@@ -32,7 +32,7 @@ export async function marcarResuelto(numRef: unknown): Promise<ResultadoResolver
       return { ok: false, error: "Ese pago ya no está pendiente. Actualiza la página." };
     }
     console.error("[panel] No se pudo resolver el pago", error.code, error.message);
-    return { ok: false, error: "No se pudo marcar. Intenta de nuevo." };
+    return { ok: false, error: "No pudimos marcarlo. Inténtalo de nuevo." };
   }
 
   refresh();

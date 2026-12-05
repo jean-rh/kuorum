@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Boton } from "@/components/ui/boton";
+import { MensajeError } from "@/components/ui/campo";
 import { marcarResuelto } from "./acciones";
 
 // "Marcar como resuelto" con confirmación en dos pasos (sirve igual en el
@@ -24,46 +26,36 @@ export function BotonResolver({ numRef, onResuelto }: { numRef: string; onResuel
 
   if (!confirmando) {
     return (
-      <button
-        type="button"
+      <Boton
+        variante="secundario"
+        tamano="chico"
+        ancho
+        className="mt-3"
         onClick={() => {
           setError(null);
           setConfirmando(true);
         }}
-        className="mt-3 h-10 w-full rounded-xl border border-tinta/15 bg-white text-sm font-medium text-tinta transition active:scale-[0.98]"
       >
         Marcar como resuelto
-      </button>
+      </Boton>
     );
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-tinta/10 bg-white p-3" role="group" aria-label="Confirmar">
-      <p className="text-sm text-tinta">
-        ¿Ya lo atendiste? Dejará de aparecer aquí. El registro del pago no se borra.
-      </p>
+    <div className="mt-3 rounded-campo border border-borde bg-hundido p-3" role="group" aria-label="Confirmar">
+      <p className="text-sm text-texto">¿Ya lo atendiste? Deja de aparecer aquí, pero el pago no se borra.</p>
       {error ? (
-        <p className="mt-2 text-sm text-coral" role="alert">
-          {error}
-        </p>
+        <div className="mt-2">
+          <MensajeError>{error}</MensajeError>
+        </div>
       ) : null}
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setConfirmando(false)}
-          disabled={pendiente}
-          className="h-10 flex-1 rounded-xl border border-tinta/15 text-sm font-medium text-tinta transition active:scale-[0.98] disabled:opacity-50"
-        >
+        <Boton variante="secundario" tamano="chico" className="flex-1" onClick={() => setConfirmando(false)} disabled={pendiente}>
           Cancelar
-        </button>
-        <button
-          type="button"
-          onClick={resolver}
-          disabled={pendiente}
-          className="h-10 flex-1 rounded-xl bg-violeta text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {pendiente ? "Marcando…" : "Sí, está resuelto"}
-        </button>
+        </Boton>
+        <Boton tamano="chico" className="flex-1" onClick={resolver} disabled={pendiente}>
+          {pendiente ? "Marcando…" : "Sí, ya quedó"}
+        </Boton>
       </div>
     </div>
   );

@@ -111,7 +111,7 @@ export async function apartarLugar(
   const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
-    return { errorGeneral: "No pudimos generar el cobro. Intenta de nuevo.", alias: validacion.datos.alias };
+    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", alias: validacion.datos.alias };
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "individual"));
@@ -232,7 +232,7 @@ export async function apartarEquipo(
   const cobro = await generarCobro(idReservacion, metodoPorDispositivo(device.type));
   if (!cobro.ok) {
     await liberarApartado(idReservacion);
-    return { errorGeneral: "No pudimos generar el cobro. Intenta de nuevo.", ...devolver };
+    return { errorGeneral: "No pudimos generar el cobro. Inténtalo de nuevo.", ...devolver };
   }
 
   redirect(rutaApartado(slug.data, idReservacion, "grupo"));

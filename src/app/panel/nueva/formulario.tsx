@@ -12,13 +12,13 @@ import {
   textosUnidad,
   type TipoOferta,
 } from "@/lib/ofertas/textos";
-import { crearOferta, type EstadoNuevaOferta } from "./acciones";
+import { Aviso } from "@/components/ui/aviso";
+import { Boton, claseBoton } from "@/components/ui/boton";
+import { AreaTexto, Campo, Entrada, MensajeError } from "@/components/ui/campo";
 import type { CampoOferta } from "@/lib/ofertas/esquema";
+import { crearOferta, type EstadoNuevaOferta } from "./acciones";
 
 const inicial: EstadoNuevaOferta = {};
-
-const claseInput =
-  "h-12 w-full rounded-xl border bg-white px-4 text-base text-tinta outline-none placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30";
 
 export function FormularioNuevaOferta() {
   const [estado, accion, enviando] = useActionState(crearOferta, inicial);
@@ -42,12 +42,12 @@ export function FormularioNuevaOferta() {
     // key: al volver con errores, React remonta los campos con los valores enviados.
     <form key={JSON.stringify(v)} action={accion} noValidate className="flex flex-col gap-6">
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-tinta">¿Qué vas a ofrecer?</legend>
+        <legend className="mb-2 text-sm font-medium text-texto">¿Qué vas a ofrecer?</legend>
         <div className="grid grid-cols-3 gap-2">
           {TIPOS_OFERTA.map((opcion) => (
             <label
               key={opcion}
-              className="flex h-12 cursor-pointer items-center justify-center rounded-xl border border-tinta/15 bg-white text-sm font-medium text-tinta has-[:checked]:border-violeta has-[:checked]:bg-violeta has-[:checked]:text-white"
+              className="flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-campo border border-borde bg-superficie px-1 text-sm font-medium text-texto transition-colors has-[:checked]:border-violeta has-[:checked]:bg-violeta has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violeta/40"
             >
               <input
                 type="radio"
@@ -61,34 +61,33 @@ export function FormularioNuevaOferta() {
             </label>
           ))}
         </div>
-        <ErrorCampo mensaje={err("tipo")} />
+        {err("tipo") ? (
+          <div className="mt-1.5">
+            <MensajeError>{err("tipo")}</MensajeError>
+          </div>
+        ) : null}
       </fieldset>
 
       <Campo etiqueta="Nombre" error={err("nombre")} id="nombre">
-        <input
+        <Entrada
           id="nombre"
           name="nombre"
           defaultValue={v.nombre}
           maxLength={120}
           placeholder={t.ejemploNombre}
-          className={claseInput + bordeError(err("nombre"))}
-          aria-invalid={Boolean(err("nombre"))}
+          error={err("nombre")}
         />
       </Campo>
 
       <Campo etiqueta="Descripción (opcional)" error={err("descripcion")} id="descripcion">
-        <textarea
+        <AreaTexto
           id="descripcion"
           name="descripcion"
           defaultValue={v.descripcion}
           maxLength={2000}
           rows={3}
-          placeholder="Qué incluye, dónde es, lo que necesiten saber."
-          className={
-            "w-full rounded-xl border bg-white px-4 py-3 text-base text-tinta outline-none placeholder:text-tinta/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30" +
-            bordeError(err("descripcion"))
-          }
-          aria-invalid={Boolean(err("descripcion"))}
+          placeholder="Qué incluye, dónde es y lo que hay que saber."
+          error={err("descripcion")}
         />
       </Campo>
 
@@ -96,19 +95,18 @@ export function FormularioNuevaOferta() {
         etiqueta="Fecha límite"
         ayuda={
           conMinimo
-            ? "Obligatoria con mínimo: si no se juntan antes de esta fecha, no se cobra a nadie. Hora del centro de México."
-            : "Hora del centro de México. Después de esta fecha ya no se puede apartar."
+            ? "Obligatoria con mínimo: si no se juntan antes, no se cobra a nadie. Hora del centro de México."
+            : "Hora del centro de México. Después ya nadie puede apartar."
         }
         error={err("fechaLimite")}
         id="fechaLimite"
       >
-        <input
+        <Entrada
           id="fechaLimite"
           name="fechaLimite"
           type="datetime-local"
           defaultValue={v.fechaLimite}
-          className={claseInput + bordeError(err("fechaLimite"))}
-          aria-invalid={Boolean(err("fechaLimite"))}
+          error={err("fechaLimite")}
         />
       </Campo>
 
@@ -119,7 +117,7 @@ export function FormularioNuevaOferta() {
           error={err("personasPorEquipo")}
           id="personasPorEquipo"
         >
-          <input
+          <Entrada
             id="personasPorEquipo"
             name="personasPorEquipo"
             type="number"
@@ -129,8 +127,7 @@ export function FormularioNuevaOferta() {
             max={PERSONAS_POR_EQUIPO.max}
             defaultValue={personas}
             onChange={(e) => setPersonas(e.target.value)}
-            className={claseInput + bordeError(err("personasPorEquipo"))}
-            aria-invalid={Boolean(err("personasPorEquipo"))}
+            error={err("personasPorEquipo")}
           />
         </Campo>
       ) : null}
@@ -148,24 +145,24 @@ export function FormularioNuevaOferta() {
         id="precio"
       >
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-tinta/50">
+          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-texto/50">
             $
           </span>
-          <input
+          <Entrada
             id="precio"
             name="precio"
             inputMode="decimal"
             defaultValue={precio}
             onChange={(e) => setPrecio(e.target.value)}
             placeholder="250.00"
-            className={claseInput + " pl-8" + bordeError(err("precio"))}
-            aria-invalid={Boolean(err("precio"))}
+            className="pl-8"
+            error={err("precio")}
           />
         </div>
       </Campo>
 
       <Campo etiqueta={`${capitalizar(u.plural)} disponibles`} error={err("unidades")} id="unidades">
-        <input
+        <Entrada
           id="unidades"
           name="unidades"
           type="number"
@@ -175,8 +172,7 @@ export function FormularioNuevaOferta() {
           max={UNIDADES.max}
           defaultValue={v.unidades}
           placeholder="20"
-          className={claseInput + bordeError(err("unidades"))}
-          aria-invalid={Boolean(err("unidades"))}
+          error={err("unidades")}
         />
       </Campo>
 
@@ -187,7 +183,7 @@ export function FormularioNuevaOferta() {
           error={err("minimo")}
           id="minimo"
         >
-          <input
+          <Entrada
             id="minimo"
             name="minimo"
             type="number"
@@ -198,24 +194,23 @@ export function FormularioNuevaOferta() {
             defaultValue={minimo}
             onChange={(e) => setMinimo(e.target.value)}
             placeholder={`Ej. 10 ${u.plural}`}
-            className={claseInput + bordeError(err("minimo"))}
-            aria-invalid={Boolean(err("minimo"))}
+            error={err("minimo")}
           />
         </Campo>
       ) : (
-        <p className="rounded-xl border border-tinta/10 bg-white p-4 text-sm text-tinta/60">
-          El modo Todo o nada solo está disponible con 1 persona por equipo.
-        </p>
+        <Aviso tipo="neutro">
+          <span className="text-texto/70">Todo o nada solo funciona con 1 persona por equipo.</span>
+        </Aviso>
       )}
 
       {conMinimo ? (
         <Campo
           etiqueta="Tiempo para pagar al llegar al mínimo"
-          ayuda="Minutos que tiene cada quien para pagar con CoDi cuando se junta el mínimo."
+          ayuda="Minutos que tiene cada quien para pagar con CoDi al juntarse el mínimo."
           error={err("minutosQuorum")}
           id="minutosQuorum"
         >
-          <input
+          <Entrada
             id="minutosQuorum"
             name="minutosQuorum"
             type="number"
@@ -224,8 +219,7 @@ export function FormularioNuevaOferta() {
             min={6}
             max={1440}
             defaultValue={v.minutosQuorum || "60"}
-            className={claseInput + bordeError(err("minutosQuorum"))}
-            aria-invalid={Boolean(err("minutosQuorum"))}
+            error={err("minutosQuorum")}
           />
         </Campo>
       ) : null}
@@ -234,23 +228,22 @@ export function FormularioNuevaOferta() {
         etiqueta="Minutos para pagar"
         ayuda={
           personasN >= 2
-            ? "Para equipos te recomendamos 30 minutos o más para pagar"
+            ? "Para equipos, te recomendamos 30 minutos o más."
             : `Tiempo que se aparta ${u.singular === "pieza" ? "una" : "un"} ${u.singular} mientras la persona paga con CoDi.`
         }
         error={err("minutosPago")}
         id="minutosPago"
       >
-        <input
+        <Entrada
           id="minutosPago"
           name="minutosPago"
           inputMode="numeric"
           defaultValue={v.minutosPago || "15"}
-          className={claseInput + bordeError(err("minutosPago"))}
-          aria-invalid={Boolean(err("minutosPago"))}
+          error={err("minutosPago")}
         />
       </Campo>
 
-      <label className="flex items-start gap-3 rounded-xl border border-tinta/10 bg-white p-4">
+      <label className="flex cursor-pointer items-start gap-3 rounded-campo border border-borde bg-superficie p-4">
         <input
           type="checkbox"
           name="publicar"
@@ -258,28 +251,22 @@ export function FormularioNuevaOferta() {
           className="mt-0.5 size-5 accent-violeta"
         />
         <span>
-          <span className="block text-sm font-medium text-tinta">Publicar ahora</span>
-          <span className="block text-sm text-tinta/60">
-            Si no la publicas, el link no se podrá abrir todavía.
+          <span className="block text-sm font-medium text-texto">Publicar ahora</span>
+          <span className="block text-sm text-texto/60">
+            Si no la publicas, nadie puede abrir el link todavía.
           </span>
         </span>
       </label>
 
       {estado.errorGeneral ? (
-        <p className="rounded-xl border border-coral/30 bg-coral/10 p-3 text-sm text-tinta" role="alert">
-          {estado.errorGeneral}
-        </p>
+        <Aviso tipo="error">{estado.errorGeneral}</Aviso>
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <button
-          type="submit"
-          disabled={enviando}
-          className="h-12 rounded-xl bg-violeta font-titulo text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
-        >
+        <Boton type="submit" disabled={enviando} tamano="grande" ancho>
           {enviando ? "Guardando…" : "Crear oferta"}
-        </button>
-        <Link href="/panel" className="py-2 text-center text-sm font-medium text-tinta/70">
+        </Boton>
+        <Link href="/panel" className={claseBoton({ variante: "texto", ancho: true })}>
           Cancelar
         </Link>
       </div>
@@ -287,40 +274,6 @@ export function FormularioNuevaOferta() {
   );
 }
 
-function Campo({
-  etiqueta,
-  ayuda,
-  error,
-  id,
-  children,
-}: {
-  etiqueta: string;
-  ayuda?: string;
-  error?: string;
-  id: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-tinta">
-        {etiqueta}
-      </label>
-      {children}
-      {error ? <ErrorCampo mensaje={error} /> : ayuda ? <p className="text-xs text-tinta/60">{ayuda}</p> : null}
-    </div>
-  );
-}
-
-function ErrorCampo({ mensaje }: { mensaje?: string }) {
-  if (!mensaje) return null;
-  return (
-    <p className="mt-1 text-sm text-coral" role="alert">
-      {mensaje}
-    </p>
-  );
-}
-
-const bordeError = (error?: string) => (error ? " border-coral" : " border-tinta/15");
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function leerPersonas(texto: string): number {

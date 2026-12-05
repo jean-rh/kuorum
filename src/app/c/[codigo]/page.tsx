@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { esquemaCodigoComprobante, leerComprobante } from "@/lib/comprobante";
 import { Logo } from "@/components/logo";
+import { Cargando, Esqueleto } from "@/components/ui/estados";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
 // Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
@@ -18,7 +19,13 @@ const ZONA = "America/Mexico_City";
 export default function ComprobantePage({ params }: PageProps<"/c/[codigo]">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-8">
-      <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-3xl bg-tinta/10" aria-hidden />}>
+      <Suspense
+        fallback={
+          <Cargando>
+            <Esqueleto className="h-[28rem]" />
+          </Cargando>
+        }
+      >
         <Verificacion params={params} />
       </Suspense>
     </main>
@@ -38,14 +45,14 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
   if (!comprobante.valido) {
     return (
       <Boleto
-        encabezado="bg-tinta"
+        encabezado="bg-tinta dark:bg-hundido"
         banda="bg-coral"
         icono={<path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" />}
         estado="Este comprobante no es válido"
         pie={`Consultado el ${consulta}`}
       >
-        <p className="text-sm leading-relaxed text-tinta/70">
-          No existe, el pago fue devuelto o el lugar ya no está confirmado. No lo aceptes como pase de entrada.
+        <p className="text-sm leading-relaxed text-texto/70">
+          No existe, el pago se devolvió o el lugar ya no está confirmado. No lo aceptes como pase de entrada.
         </p>
       </Boleto>
     );
@@ -106,7 +113,7 @@ function Boleto({
   children: ReactNode;
 }) {
   return (
-    <article className="overflow-hidden rounded-3xl bg-white shadow-2xl shadow-tinta/15 motion-safe:animate-entra">
+    <article className="overflow-hidden rounded-tarjeta border border-borde bg-superficie shadow-destacada motion-safe:animate-entra">
       <header className={`${encabezado} px-5 pt-5 pb-6 text-white`}>
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em]">
           <Logo tono="blanco" className="h-4 w-auto" />
@@ -122,8 +129,8 @@ function Boleto({
         ) : null}
       </header>
 
-      <div className={`${banda} flex items-center gap-3 px-5 py-4 text-white`}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20">
+      <div className={`${banda} flex items-center gap-3 px-5 py-4 text-tinta`}>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tinta/10">
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
             {icono}
           </svg>
@@ -133,17 +140,17 @@ function Boleto({
         </h1>
       </div>
 
-      <div className="p-5 text-tinta">{children}</div>
+      <div className="p-5 text-texto">{children}</div>
 
       <div className="relative" aria-hidden>
-        <div className="mx-5 border-t-2 border-dashed border-tinta/15" />
-        <div className="absolute -top-3 -left-3 size-6 rounded-full bg-hueso" />
-        <div className="absolute -top-3 -right-3 size-6 rounded-full bg-hueso" />
+        <div className="mx-5 border-t-2 border-dashed border-borde" />
+        <div className="absolute -top-3 -left-3 size-6 rounded-full bg-fondo" />
+        <div className="absolute -top-3 -right-3 size-6 rounded-full bg-fondo" />
       </div>
 
-      <footer className="flex items-center justify-between gap-3 px-5 pt-4 pb-5 text-xs text-tinta/50">
-        <span>{pie}</span>
-        <span className="font-titulo font-semibold text-violeta">kuorum</span>
+      <footer className="flex items-center justify-between gap-3 px-5 pt-4 pb-5 text-xs text-texto/60">
+        <span className="min-w-0">{pie}</span>
+        <span className="shrink-0 font-titulo font-semibold text-violeta-texto">kuorum</span>
       </footer>
     </article>
   );
@@ -152,7 +159,7 @@ function Boleto({
 function Dato({ etiqueta, className = "", children }: { etiqueta: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <dt className="text-xs uppercase tracking-wide text-tinta/50">{etiqueta}</dt>
+      <dt className="text-xs tracking-wide text-texto/60 uppercase">{etiqueta}</dt>
       <dd className="mt-1 font-medium break-words">{children}</dd>
     </div>
   );

@@ -6,7 +6,7 @@ import { esquemaIdReservacion, esquemaSlug } from "@/lib/apartados/esquema";
 import { rutaApartado } from "@/lib/cobros";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COLUMNAS_EQUIPO, Esqueleto, PantallaEquipo, type IntegranteEquipo, type ReservacionEquipo } from "./pantalla";
-import { Logo } from "@/components/logo";
+import { Pagina } from "@/components/ui/pagina";
 
 export const metadata: Metadata = {
   title: "Tu equipo · Kuorum",
@@ -18,12 +18,11 @@ export const metadata: Metadata = {
 // misma que usan los integrantes.
 export default function EquipoPage({ params }: PageProps<"/o/[slug]/equipo/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5 pb-10">
-      <Logo className="mx-1 h-5 w-auto self-start" />
+    <Pagina>
       <Suspense fallback={<Esqueleto />}>
         <Equipo params={params} />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 

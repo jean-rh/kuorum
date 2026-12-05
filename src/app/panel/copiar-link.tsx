@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Boton } from "@/components/ui/boton";
 
 export function CopiarLink({ slug }: { slug: string }) {
   const [estado, setEstado] = useState<"listo" | "copiado" | "error">("listo");
@@ -19,13 +20,8 @@ export function CopiarLink({ slug }: { slug: string }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={copiar}
-      className="h-10 shrink-0 rounded-xl bg-violeta/10 px-3 text-sm font-medium text-violeta transition active:scale-[0.98]"
-      aria-live="polite"
-    >
+    <Boton variante="secundario" tamano="chico" onClick={copiar} aria-live="polite">
       {estado === "copiado" ? "¡Copiado!" : "Copiar link"}
-    </button>
+    </Boton>
   );
 }
