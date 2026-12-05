@@ -53,6 +53,8 @@ export async function crearOferta(
     // Ya validado (casilla obligatoria). La hora la pone la base con now()
     // (0022_terminos.sql); esta oferta necesita esa migración.
     terminos_version: TERMINOS_VERSION,
+    // Solo si lo escribió: así se puede crear sin 0033_whatsapp_organizador.sql.
+    ...(d.whatsapp ? { contacto_whatsapp: d.whatsapp } : {}),
     // Fecha y ubicación solo en eventos (0021_fecha_lugar.sql). Productos y
     // preventas no mandan estas columnas, así se pueden crear sin esa migración.
     ...(d.tipo === "evento"

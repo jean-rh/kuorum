@@ -401,6 +401,26 @@ export function FormularioNuevaOferta() {
         />
       </Campo>
 
+      <Campo
+        etiqueta="Tu WhatsApp para dudas (opcional)"
+        ayuda="10 dígitos. No se muestra en la página: solo abre un chat contigo desde “Escríbele al organizador”."
+        error={err("whatsapp")}
+        id="whatsapp"
+        className="lg:col-span-2"
+      >
+        <Entrada
+          id="whatsapp"
+          name="whatsapp"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="55 1234 5678"
+          maxLength={30}
+          defaultValue={v.whatsapp}
+          error={err("whatsapp")}
+        />
+      </Campo>
+
       <label className="flex cursor-pointer items-start gap-3 rounded-campo border border-borde bg-superficie p-4 lg:col-span-2">
         <input
           type="checkbox"

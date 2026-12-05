@@ -28,7 +28,7 @@ const SIN_METRICAS: MetricasOferta = {
 export async function cargarOfertaPropia(ofertaId: string, duenoId: string) {
   const { data, error } = await createAdminClient()
     .from("offers")
-    .select("id, slug, type, name, deadline, units, group_size, min_units, unit_price_cents")
+    .select("id, slug, type, name, deadline, units, group_size, min_units, unit_price_cents, quorum_reached_at, published")
     .eq("id", ofertaId)
     .eq("owner_id", duenoId)
     .maybeSingle();
@@ -42,7 +42,7 @@ export async function cargarDetalle(
   supabase: ClienteSupabase,
   ofertaId: string,
 ): Promise<{ ok: true; detalle: DetalleOferta } | { ok: false }> {
-  const [metricas, apartados, pagos, comprobantes, alertas, entradas, listaEspera] = await Promise.all([
+  const [metricas, apartados, pagos, comprobantes, alertas, entradas, listaEspera, avance] = await Promise.all([
     supabase.rpc("mis_metricas_oferta", { p_offer_id: ofertaId }).maybeSingle<MetricasOferta>(),
     supabase.rpc("mis_apartados", { p_offer_id: ofertaId }),
     supabase.rpc("mis_pagos_por_atender", { p_offer_id: ofertaId }),
@@ -50,6 +50,7 @@ export async function cargarDetalle(
     cargarAlertas(supabase, ofertaId),
     cargarEntradas(supabase, ofertaId),
     cargarListaEspera(supabase, ofertaId),
+    cargarAvance(supabase, ofertaId),
   ]);
   // Sin mis_comprobantes (0018 sin correr) el panel sigue: solo sin enlaces y
   // con el buscador limitado al folio que ya trae cada fila.
@@ -99,8 +100,42 @@ export async function cargarDetalle(
       pagosNoDisponibles: alertas?.[0]?.pagos_no_disponibles ?? 0,
       entradas,
       listaEspera,
+      avance,
     },
   };
+}
+
+// Para "Compartir avance": lo mismo que muestra la página pública (unidades
+// disponibles y, en Todo o nada, cuántos se apuntaron). null si falla.
+async function cargarAvance(supabase: ClienteSupabase, ofertaId: string): Promise<DetalleOferta["avance"]> {
+  const [disponibles, juntados] = await Promise.all([
+    supabase.rpc("available_units", { p_offer_id: ofertaId }),
+    supabase.rpc("committed_units", { p_offer_id: ofertaId }),
+  ]);
+  if (disponibles.error) console.error("[panel] available_units", disponibles.error.code, disponibles.error.message);
+  return {
+    disponibles: typeof disponibles.data === "number" ? disponibles.data : null,
+    juntados: typeof juntados.data === "number" ? juntados.data : null,
+  };
+}
+
+// "Tu WhatsApp para dudas" (0033_whatsapp_organizador.sql), solo del dueño.
+// disponible = false si a la base le falta la migración (no se muestra el campo).
+export async function cargarWhatsappPropio(
+  ofertaId: string,
+  duenoId: string,
+): Promise<{ disponible: boolean; numero: string | null }> {
+  const { data, error } = await createAdminClient()
+    .from("offers")
+    .select("contacto_whatsapp")
+    .eq("id", ofertaId)
+    .eq("owner_id", duenoId)
+    .maybeSingle<{ contacto_whatsapp: string | null }>();
+  if (error) {
+    if (error.code !== "42703") console.error("[panel] No se pudo leer el WhatsApp", error.code, error.message);
+    return { disponible: false, numero: null };
+  }
+  return { disponible: true, numero: data?.contacto_whatsapp ?? null };
 }
 
 // Alertas por oferta (cobros fallidos y pagos en revisión o por devolver) de

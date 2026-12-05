@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PERSONAS_POR_EQUIPO, TIPOS_OFERTA, UBICACIONES, UNIDADES, textosUnidad } from "./textos";
+import { esquemaWhatsapp } from "./whatsapp";
 
 // Validación de una oferta nueva. Se usa SOLO en el servidor (server action);
 // vive aparte para poder probarla sin Next.
@@ -23,6 +24,8 @@ export const CAMPOS_OFERTA = [
   "lugar",
   "direccion",
   "plataforma",
+  // "Tu WhatsApp para dudas" (opcional, 0033_whatsapp_organizador.sql).
+  "whatsapp",
   // Casilla "Acepto los términos de uso" (obligatoria).
   "terminos",
 ] as const;
@@ -103,6 +106,8 @@ const esquema = z
     lugar: textoOpcional(120, "El nombre del lugar no puede pasar de 120 caracteres."),
     direccion: textoOpcional(300, "La dirección no puede pasar de 300 caracteres."),
     plataforma: textoOpcional(80, "La plataforma no puede pasar de 80 caracteres."),
+    // 10 dígitos o vacío (null). Solo se usa en el enlace "Escríbele al organizador".
+    whatsapp: esquemaWhatsapp,
   })
   .superRefine((d, ctx) => {
     if (d.tipo === "evento") {
@@ -196,6 +201,7 @@ export function validarOferta(
     lugar: valores.tipo === "evento" && valores.ubicacion === "presencial" ? (valores.lugar ?? "") : "",
     direccion: valores.tipo === "evento" && valores.ubicacion === "presencial" ? (valores.direccion ?? "") : "",
     plataforma: valores.tipo === "evento" && valores.ubicacion === "en_linea" ? (valores.plataforma ?? "") : "",
+    whatsapp: valores.whatsapp ?? "",
   });
 
   if (resultado.success) return { ok: true, datos: resultado.data };

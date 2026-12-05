@@ -18,6 +18,8 @@ import {
   formatearHora,
 } from "@/lib/panel/tipos";
 import { AvisoAtencion } from "../aviso-atencion";
+import { CompartirAvance } from "@/components/compartir-avance";
+import type { DatosAvance } from "@/lib/ofertas/avance";
 import { PagosPorAtender } from "../pagos-por-atender";
 import { PORCENTAJE_COMISION_TARJETA, comisionTarjetaEstimada } from "@/lib/comisiones";
 
@@ -26,7 +28,17 @@ const CADA_MS = 5000;
 // Detalle de la oferta en vivo: lo pinta el servidor y se vuelve a pedir cada
 // 5 s a /api/panel/[oferta] (solo el dueño recibe respuesta). Solo muestra lo
 // que dice la base; aquí no se decide nada.
-export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial: DetalleOferta }) {
+export function DetalleEnVivo({
+  ofertaId,
+  inicial,
+  compartir = null,
+}: {
+  ofertaId: string;
+  inicial: DetalleOferta;
+  // Datos fijos de la oferta para "Compartir avance" (los números llegan en
+  // vivo en `avance`). null si la oferta ya cerró.
+  compartir?: Omit<DatosAvance, "disponibles" | "juntados"> | null;
+}) {
   const [detalle, setDetalle] = useState(inicial);
   const [sinConexion, setSinConexion] = useState(false);
   const [busqueda, setBusqueda] = useState("");
@@ -62,7 +74,16 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
     };
   }, [consultar]);
 
-  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0, entradas = null, listaEspera = null } = detalle;
+  const {
+    metricas,
+    apartados,
+    pagos,
+    cobrosFallidos = 0,
+    pagosNoDisponibles = 0,
+    entradas = null,
+    listaEspera = null,
+    avance = null,
+  } = detalle;
   const buscando = busqueda.trim().length > 0;
   const visibles = buscando ? apartados.filter((a) => a.folios.some((f) => coincideFolio(f, busqueda))) : apartados;
 
@@ -101,6 +122,23 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
           }
         />
       </dl>
+
+      {compartir ? (
+        <div className="mt-3 lg:mt-4">
+          <CompartirAvance
+            datos={{
+              ...compartir,
+              disponibles: avance?.disponibles ?? null,
+              juntados: avance?.juntados ?? null,
+              // Si se juntó el mínimo con la página abierta.
+              quorumAlcanzado:
+                compartir.quorumAlcanzado ||
+                (compartir.minimo !== null && (avance?.juntados ?? 0) >= compartir.minimo),
+            }}
+            className="md:w-auto"
+          />
+        </div>
+      ) : null}
 
       <SinComisiones cobradoCents={metricas.cobrado_cents} />
 

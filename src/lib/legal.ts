@@ -8,5 +8,5 @@ export function correoContacto(): string | null {
 // Versión vigente de los términos y del aviso: la fecha en que se publicaron.
 // Se guarda en offers.terminos_version al crear una oferta (0022_terminos.sql).
 // Si cambian los textos, cambia las dos.
-export const TERMINOS_VERSION = "2026-12-04";
-export const ACTUALIZADO = "4 de diciembre de 2026";
+export const TERMINOS_VERSION = "2026-12-05";
+export const ACTUALIZADO = "5 de diciembre de 2026";

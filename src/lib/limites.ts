@@ -54,6 +54,9 @@ export const LIMITES = {
   recuperar: { ip: 5, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
   // Abrir /c/[codigo] para verificar un comprobante.
   comprobante: { ip: 60, clave: null, ventanaSegundos: DIEZ_MINUTOS },
+  // "Escríbele al organizador" (/o/[slug]/whatsapp): que no se puedan juntar
+  // los WhatsApp de todas las ofertas.
+  whatsapp: { ip: 30, clave: null, ventanaSegundos: DIEZ_MINUTOS },
 } as const satisfies Record<string, { ip: number; clave: number | null; ventanaSegundos: number }>;
 
 export type AccionLimitada = keyof typeof LIMITES;

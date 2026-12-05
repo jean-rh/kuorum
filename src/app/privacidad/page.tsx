@@ -39,7 +39,7 @@ export default function Privacidad() {
           </li>
           <li>
             <strong className="text-texto">Si organizas una oferta:</strong> tu correo electrónico, para entrar a tu
-            panel.
+            panel. Si quieres, también tu WhatsApp para dudas.
           </li>
           <li>
             <strong className="text-texto">Datos técnicos:</strong> el folio y el estado de cada cobro. Si buscas un
@@ -58,6 +58,12 @@ export default function Privacidad() {
             tú toques “Pagar”.
           </li>
           <li>Que el organizador de la oferta pueda contactarte o devolverte tu dinero si hace falta.</li>
+          <li>
+            Si el organizador nos da su WhatsApp para dudas, abrir un chat con él cuando tocas “Escríbele al
+            organizador”. Su número no se muestra en la página ni se publica de otra forma: solo lo usamos en ese
+            enlace, y lo ves en WhatsApp cuando decides escribirle. Lo que le escribas lo manejan él y WhatsApp,
+            no Kuorum. El organizador puede quitarlo en cualquier momento desde su panel.
+          </li>
         </ul>
         <p>No los usamos para nada más.</p>
       </Seccion>

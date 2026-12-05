@@ -98,6 +98,9 @@ export type DetalleOferta = {
   // formadas y a cuántas ya se les dio lugar sin que hayan pagado. null si no
   // se pudo leer (o la base es anterior a 0032).
   listaEspera?: { enEspera: number; conLugar: number } | null;
+  // Para "Compartir avance": unidades disponibles y apuntados en Todo o nada
+  // (available_units y committed_units). null si no se pudo leer.
+  avance?: { disponibles: number | null; juntados: number | null } | null;
 };
 
 // Una fila de mis_alertas (0029_alertas_panel.sql): solo ofertas con algo.

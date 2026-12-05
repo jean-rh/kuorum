@@ -8,6 +8,8 @@ import { Logo } from "@/components/logo";
 import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { textoConfirmacion } from "@/lib/confirmacion";
+import { EscribirOrganizador } from "@/components/escribir-organizador";
+import { tieneWhatsapp } from "@/lib/ofertas/contacto";
 
 // Verificación pública del comprobante (lo abre el QR de "¡Ya quedaste!").
 // Solo muestra oferta, alias, equipo, fecha de pago y estado: nunca celulares
@@ -124,6 +126,8 @@ async function Verificacion({ params }: Pick<PageProps<"/c/[codigo]">, "params">
       </dl>
     </Boleto>
     <Salida href={`/o/${comprobante.slug}`} texto="Ver la oferta" />
+    {/* Sin folio: esta página tampoco lo muestra (la abre quien escanea el QR). */}
+    {(await tieneWhatsapp(comprobante.slug)) ? <EscribirOrganizador slug={comprobante.slug} className="mt-3" /> : null}
     </>
   );
 }

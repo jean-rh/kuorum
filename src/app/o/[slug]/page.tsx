@@ -10,6 +10,10 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Barra, Pagina } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { ApartadosGuardados } from "@/components/apartados/guardados";
+import { CompartirAvance } from "@/components/compartir-avance";
+import { EscribirOrganizador } from "@/components/escribir-organizador";
+import { tieneWhatsapp } from "@/lib/ofertas/contacto";
+import { absoluta } from "@/lib/sitio";
 import { TEXTO_EJEMPLO, esDemo, esEjemploJurado } from "@/lib/ofertas/demo";
 import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
@@ -107,6 +111,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
     quorum === "juntando" && o.min_units !== null && !enEquipo
       ? { nombre: o.name, minimo: numero(o.min_units), fecha: fechaLarga(o.deadline), plural: u.plural }
       : undefined;
+  // "Escríbele al organizador": solo si la oferta tiene WhatsApp (el número no llega a esta página).
+  const conWhatsapp = await tieneWhatsapp(slug);
+  const compartir = !cerrada && quorum !== "cancelada";
 
   return (
     <>
@@ -244,6 +251,26 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
               }
         }
       />
+      {compartir || conWhatsapp ? (
+        <div className="mt-3 flex flex-col gap-3 max-lg:order-4 lg:mt-4">
+          {compartir ? (
+            <CompartirAvance
+              datos={{
+                nombre: o.name,
+                tipo: o.type,
+                personasPorEquipo: o.group_size,
+                unidades: o.units,
+                disponibles: o.disponibles,
+                minimo: o.min_units,
+                juntados: o.juntados,
+                quorumAlcanzado: quorum === "alcanzado",
+                url: absoluta(`/o/${slug}`),
+              }}
+            />
+          ) : null}
+          {conWhatsapp ? <EscribirOrganizador slug={slug} /> : null}
+        </div>
+      ) : null}
       </aside>
       </div>
     </>

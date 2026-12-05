@@ -16,6 +16,8 @@ import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Confirmado } from "./confirmado";
 import { RecordarApartado } from "@/components/apartados/guardados";
+import { EscribirOrganizador } from "@/components/escribir-organizador";
+import { tieneWhatsapp } from "@/lib/ofertas/contacto";
 import { folio } from "@/lib/panel/tipos";
 import { concordar, textosUnidad, type TipoOferta } from "@/lib/ofertas/textos";
 import { Esperando } from "./esperando";
@@ -114,6 +116,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       (a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at),
     )[0] ?? null;
   const recordar = <RecordarApartado slug={slug.data} folio={ultimoCobro ? folio(ultimoCobro.num_ref) : null} />;
+  const conWhatsapp = await tieneWhatsapp(slug.data);
+  // "Escríbele al organizador" con el folio, si la oferta tiene WhatsApp.
+  const duda = (className = "") =>
+    conWhatsapp ? (
+      <EscribirOrganizador slug={slug.data} folio={ultimoCobro ? folio(ultimoCobro.num_ref) : null} className={`mt-3 ${className}`} />
+    ) : null;
   const u = textosUnidad(data.offer.type, data.offer.group_size);
   const varias = data.units > 1;
   // "Tu lugar", "Tu pieza", "Tus 3 pedidos"… con el adjetivo que concuerda.
@@ -172,6 +180,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         />
         <EsperandoMinimo id={data.id} />
         <VolverALaOferta slug={slug.data} />
+        {duda()}
       </Angosto>
     );
   }
@@ -214,6 +223,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
           )}
         />
         <VolverALaOferta slug={slug.data} className="lg:w-80 lg:self-center" />
+        {duda("lg:w-80 lg:self-center")}
       </Angosto>
     );
   }
@@ -290,6 +300,7 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         {estado}
         {detalles}
         <VolverALaOferta slug={slug.data} />
+        {duda()}
       </Angosto>
     );
   }
@@ -304,7 +315,12 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
         antes={detalles}
         principal={<Pago slug={slug.data} id={data.id} cobro={cobro} celular4={vista.celular4} monto={vista.monto} />}
         instrucciones={cobro?.method === "qr" ? <InstruccionesQr monto={vista.monto} /> : undefined}
-        despues={<VolverALaOferta slug={slug.data} className="lg:mt-3" />}
+        despues={
+          <>
+            <VolverALaOferta slug={slug.data} className="lg:mt-3" />
+            {duda()}
+          </>
+        }
       />
     </>
   );

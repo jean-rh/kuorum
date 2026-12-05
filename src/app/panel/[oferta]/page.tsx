@@ -8,7 +8,9 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Pagina, Titulo } from "@/components/ui/pagina";
 import { TEXTO_EJEMPLO, esEjemploJurado } from "@/lib/ofertas/demo";
 import { TEXTOS_TIPO, type TipoOferta, textosUnidad } from "@/lib/ofertas/textos";
-import { cargarDetalle, cargarOfertaPropia, esquemaIdOferta } from "@/lib/panel/datos";
+import { cargarDetalle, cargarOfertaPropia, cargarWhatsappPropio, esquemaIdOferta } from "@/lib/panel/datos";
+import { absoluta } from "@/lib/sitio";
+import { EditarWhatsapp } from "./whatsapp";
 import { createClient } from "@/lib/supabase/server";
 import { DetalleEnVivo } from "./en-vivo";
 
@@ -61,9 +63,27 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
   const oferta = await cargarOfertaPropia(id.data, duenoId);
   if (!oferta) notFound();
 
-  const resultado = await cargarDetalle(supabase, id.data);
+  const [resultado, whatsapp] = await Promise.all([
+    cargarDetalle(supabase, id.data),
+    cargarWhatsappPropio(id.data, duenoId),
+  ]);
   const tipo = oferta.type as TipoOferta;
   const u = textosUnidad(tipo, oferta.group_size);
+  // createClient() ya llamó a io(): la hora es la de esta petición.
+  // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
+  const cerrada = new Date(oferta.deadline).getTime() <= Date.now();
+  // "Compartir avance": solo publicada y mientras se puede apartar (los números van en vivo).
+  const compartir = cerrada || !oferta.published
+    ? null
+    : {
+        nombre: oferta.name,
+        tipo,
+        personasPorEquipo: oferta.group_size,
+        unidades: oferta.units,
+        minimo: oferta.min_units,
+        quorumAlcanzado: Boolean(oferta.quorum_reached_at),
+        url: absoluta(`/o/${oferta.slug}`),
+      };
 
   return (
     <section className="mt-4">
@@ -94,12 +114,14 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
       </div>
 
       {resultado.ok ? (
-        <DetalleEnVivo ofertaId={oferta.id} inicial={resultado.detalle} />
+        <DetalleEnVivo ofertaId={oferta.id} inicial={resultado.detalle} compartir={compartir} />
       ) : (
         <Aviso tipo="error" titulo="No pudimos cargar los apartados" className="mt-6">
           Revisa tu conexión y recarga la página.
         </Aviso>
       )}
+
+      {whatsapp.disponible ? <EditarWhatsapp ofertaId={oferta.id} actual={whatsapp.numero} /> : null}
     </section>
   );
 }

@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { Aviso } from "@/components/ui/aviso";
+import { EscribirOrganizador } from "@/components/escribir-organizador";
+import { tieneWhatsapp } from "@/lib/ofertas/contacto";
+import { folio as formatoFolio } from "@/lib/panel/tipos";
 import { claseBoton } from "@/components/ui/boton";
 import { Cargando, Esqueleto as Bloque } from "@/components/ui/estados";
 import { Tarjeta, TarjetaEstado } from "@/components/ui/tarjeta";
@@ -99,6 +102,20 @@ export async function PantallaEquipo({
   const qrInvitacion = todoYo ? null : qrSvg(absoluta(rutaInvitacion));
   const publico = resumirEquipo(r);
   const pagados = r.members.filter((m) => m.payment_status === "pagado").length;
+  // "Escríbele al organizador" con el folio de mi último cobro, si la oferta tiene WhatsApp.
+  const conWhatsapp = await tieneWhatsapp(slug);
+  const miUltimoCobro =
+    [...yo.charges].sort(
+      (a, b) => Number(b.status === "pagado") - Number(a.status === "pagado") || b.created_at.localeCompare(a.created_at),
+    )[0] ?? null;
+  const duda = (className = "") =>
+    conWhatsapp ? (
+      <EscribirOrganizador
+        slug={slug}
+        folio={miUltimoCobro ? formatoFolio(miUltimoCobro.num_ref) : null}
+        className={`mt-3 ${className}`}
+      />
+    ) : null;
 
   const miParte = pesos(yo.share_cents);
   const total = pesos(r.total_cents);
@@ -207,6 +224,7 @@ export async function PantallaEquipo({
         />
         {tarjetaQuorum(false)}
         <VolverALaOferta slug={slug} className="lg:w-80 lg:self-center" />
+        {duda("lg:w-80 lg:self-center")}
         </Angosto>
       </EquipoEnVivo>
     );
@@ -239,6 +257,7 @@ export async function PantallaEquipo({
         <Link href={`/o/${slug}`} className={claseBoton({ tamano: "grande", ancho: true, className: "mt-4 lg:w-80 lg:self-center" })}>
           {soyCapitan ? "Intentar de nuevo" : "Ver la oferta"}
         </Link>
+        {duda("lg:w-80 lg:self-center")}
         </Angosto>
       </EquipoEnVivo>
     );
@@ -376,6 +395,7 @@ export async function PantallaEquipo({
             ) : null}
             {detalles}
             <VolverALaOferta slug={slug} className="lg:mt-3" />
+            {duda()}
           </div>
         </div>
       </div>
