@@ -49,7 +49,7 @@ const seguridad = [
   // (navigator.share) y copiar al portapapeles siguen permitidos.
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
 ];
 
