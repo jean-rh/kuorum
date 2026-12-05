@@ -100,6 +100,19 @@ async function main() {
   if (eCobro || !cobro) throw new Error(`No se pudo crear el cobro: ${eCobro?.message}`);
   creados.cobros.push(cobro.id);
 
+  // Para el aviso del panel (0029_alertas_panel.sql): un cobro que pey no
+  // creó (cancelado sin pey_charge_id) y uno cancelado por cambiar de método
+  // (con pey_charge_id), que no debe contar como fallido.
+  const { data: cancelados, error: eCancelados } = await admin
+    .from("charges")
+    .insert([
+      { member_id: integrante!.id, num_ref: String(randomInt(1_000_000, 9_999_999)), amount_cents: 10_000, status: "cancelado", pey_charge_id: null, simulated: false },
+      { member_id: integrante!.id, num_ref: String(randomInt(1_000_000, 9_999_999)), amount_cents: 10_000, status: "cancelado", pey_charge_id: `SIM-${randomUUID()}`, simulated: true },
+    ])
+    .select("id");
+  if (eCancelados || !cancelados) throw new Error(`No se pudieron crear los cobros cancelados: ${eCancelados?.message}`);
+  creados.cobros.push(...cancelados.map((c) => c.id));
+
   // --- Control: A sí ve lo suyo (si esto falla, las pruebas de B no dicen nada)
   const resumenA = await sesionA.rpc("mis_ofertas_resumen");
   const idsA = ((resumenA.data as { id: string }[] | null) ?? []).map((o) => o.id);
@@ -137,6 +150,21 @@ async function main() {
     pagosA.error ? describir(pagosA.error) : "ok",
   );
 
+  type Alerta = { oferta: string; cobros_fallidos: number; en_revision: number; por_devolver: number };
+  const alertasA = await sesionA.rpc("mis_alertas", { p_offer_id: ofertaA });
+  const alertaA = ((alertasA.data as Alerta[] | null) ?? [])[0];
+  anotar(
+    "A ve su aviso: 1 cobro fallido y 1 en revisión",
+    alertaA?.cobros_fallidos === 1 && alertaA?.en_revision === 1 && alertaA?.por_devolver === 0,
+    alertasA.error ? describir(alertasA.error) : JSON.stringify(alertaA ?? null),
+  );
+  const todasAlertasA = await sesionA.rpc("mis_alertas");
+  anotar(
+    "A ve el aviso en el resumen de todas sus ofertas",
+    ((todasAlertasA.data as Alerta[] | null) ?? []).some((x) => x.oferta === ofertaA),
+    todasAlertasA.error ? describir(todasAlertasA.error) : "ok",
+  );
+
   // --- A tampoco escribe directo en offers (se saltaría la validación) -------
   await nadaVisible(
     "A: crear una oferta sin pasar por el servidor",
@@ -164,6 +192,13 @@ async function main() {
   await nadaVisible("B: exportar_apartados de A", sesionB.rpc("exportar_apartados", { p_offer_id: ofertaA }));
   await nadaVisible("B: mis_comprobantes de A", sesionB.rpc("mis_comprobantes", { p_offer_id: ofertaA }));
   await nadaVisible("B: pagos por atender de A", sesionB.rpc("mis_pagos_por_atender", { p_offer_id: ofertaA }));
+  await nadaVisible("B: alertas de A", sesionB.rpc("mis_alertas", { p_offer_id: ofertaA }));
+  const todasAlertasB = await sesionB.rpc("mis_alertas");
+  anotar(
+    "B: sus alertas no traen las de A",
+    !todasAlertasB.error && !((todasAlertasB.data as { oferta: string }[] | null) ?? []).some((x) => x.oferta === ofertaA),
+    todasAlertasB.error ? describir(todasAlertasB.error) : "ok",
+  );
 
   const todosPagosB = await sesionB.rpc("mis_pagos_por_atender");
   anotar(
@@ -208,6 +243,14 @@ async function main() {
     "A resuelve su pago (estado intacto)",
     !resolverA.error && cobroTrasA?.resolved_at !== null && cobroTrasA?.status === "revisar",
     resolverA.error ? describir(resolverA.error) : "ok",
+  );
+
+  const alertasTras = await sesionA.rpc("mis_alertas", { p_offer_id: ofertaA });
+  const alertaTras = ((alertasTras.data as { cobros_fallidos: number; en_revision: number }[] | null) ?? [])[0];
+  anotar(
+    "Al resolverlo sale del aviso (queda el cobro fallido)",
+    alertaTras?.en_revision === 0 && alertaTras?.cobros_fallidos === 1,
+    alertasTras.error ? describir(alertasTras.error) : JSON.stringify(alertaTras ?? null),
   );
 }
 

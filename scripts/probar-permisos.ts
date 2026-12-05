@@ -118,6 +118,7 @@ async function main() {
   await lecturaBloqueada("Panel: mis_comprobantes", supabase.rpc("mis_comprobantes", { p_offer_id: ofertaCualquiera }));
   await lecturaBloqueada("Panel: exportar_apartados", supabase.rpc("exportar_apartados", { p_offer_id: ofertaCualquiera }));
   await lecturaBloqueada("Panel: mis_pagos_por_atender", supabase.rpc("mis_pagos_por_atender"));
+  await lecturaBloqueada("Panel: mis_alertas", supabase.rpc("mis_alertas"));
   await escrituraBloqueada("Panel: resolver_pago", supabase.rpc("resolver_pago", { p_num_ref: "1" }));
 
   const ancho = Math.max(...resultados.map((r) => r.prueba.length));

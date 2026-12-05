@@ -40,8 +40,11 @@ export function AvisoAtencion({
         {cobrosFallidos ? (
           <li>
             {plural(cobrosFallidos, "cobro no se pudo crear", "cobros no se pudieron crear")} en pey en las últimas 24
-            horas. Esas personas vieron un error y pueden volver a intentarlo; si sigue pasando, revisa tu cuenta de
-            pey.
+            horas.{" "}
+            {cobrosFallidos === 1
+              ? "Esa persona vio un error y puede volver a intentarlo"
+              : "Esas personas vieron un error y pueden volver a intentarlo"}
+            ; si sigue pasando, revisa tu cuenta de pey.
           </li>
         ) : null}
         {enRevision ? (
