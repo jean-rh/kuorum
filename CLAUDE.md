@@ -94,6 +94,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - `/panel/[oferta]` (id de la oferta): cuatro números (confirmados, esperando pago, total cobrado y confirmación promedio = segundos del cobro creado a `charges.webhook_at`, que pone un trigger al llegar el webhook) y la lista de apartados (`mis_apartados`, celular solo con los últimos 4 dígitos), que se actualiza cada 5 s con `/api/panel/[oferta]`.
 - "Pagos por atender": "Marcar como resuelto" (con confirmación) llama a `resolver_pago`, que pone `charges.resolved_at`; el estado del cobro no cambia.
 - "Exportar CSV": `/panel/[oferta]/exportar` (`exportar_apartados`), una fila por persona con el celular completo. Solo el dueño.
+- Pruebas contra la base real: `npm run probar:permisos` (llave pública sin sesión) y `npm run probar:organizadores` (dos organizadores con sesión; crea usuarios y datos de prueba y los borra al terminar).
 
 ## Identidad visual
 

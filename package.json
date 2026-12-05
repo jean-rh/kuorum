@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "cobro:prueba": "tsx scripts/cobro-prueba.ts",
-    "webhook:simular": "tsx scripts/simular-webhook.ts"
+    "webhook:simular": "tsx scripts/simular-webhook.ts",
+    "probar:permisos": "tsx scripts/probar-permisos.ts",
+    "probar:organizadores": "tsx scripts/probar-organizadores.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
