@@ -21,9 +21,10 @@
   --kuorum-borde: rgb(14 14 26 / 0.12);
 
   --kuorum-violeta-texto: #5b3df5;
-  --kuorum-verde-texto: #15803d;
-  --kuorum-ambar-texto: #b45309;
-  --kuorum-coral-texto: #e11d48;
+  /* AA (4.5:1) también sobre hundido y sobre etiquetas con fondo de color al 15%. */
+  --kuorum-verde-texto: #166534;
+  --kuorum-ambar-texto: #92400e;
+  --kuorum-coral-texto: #be123c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -101,6 +102,16 @@
     to {
       stroke-dashoffset: 0;
     }
+  }
+}
+
+/* Foco visible al navegar con teclado en todo lo que no trae el suyo
+   (enlaces sueltos, summary, tarjetas enlazadas). Violeta da 3:1 o más sobre
+   Hueso y sobre Tinta. Las utilidades (botones, campos) lo sobrescriben. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-violeta);
+    outline-offset: 2px;
   }
 }
 

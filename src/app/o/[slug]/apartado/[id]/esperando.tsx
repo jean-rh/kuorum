@@ -88,16 +88,25 @@ export function Esperando({
     if (enCero) router.refresh();
   }, [enCero, router]);
 
+  // Siempre montada en el mismo lugar: al llegar el pago cambia su texto y el
+  // lector de pantalla lo anuncia.
+  const anuncio = (
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {confirmado ? `${tituloConfirmado} ${textoConfirmado}` : ""}
+    </p>
+  );
+
   if (confirmado) {
     return (
-      <Tarjeta tono="verde" relleno="grande" className={`mt-4 ${className}`}>
-        <h1 className="font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight sm:text-[2rem]">
-          {tituloConfirmado}
-        </h1>
-        <p className="mt-2 text-sm opacity-90" role="status">
-          {textoConfirmado}
-        </p>
-      </Tarjeta>
+      <>
+        {anuncio}
+        <Tarjeta tono="verde" relleno="grande" className={`mt-4 ${className}`}>
+          <h1 className="font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight sm:text-[2rem]">
+            {tituloConfirmado}
+          </h1>
+          <p className="mt-2 text-sm opacity-90">{textoConfirmado}</p>
+        </Tarjeta>
+      </>
     );
   }
 
@@ -110,6 +119,8 @@ export function Esperando({
       : `${Math.floor(restante / 60_000)}:${String(Math.floor((restante % 60_000) / 1000)).padStart(2, "0")}`;
 
   return (
+    <>
+    {anuncio}
     <Tarjeta
       tono="destacada"
       relleno="grande"
@@ -161,5 +172,6 @@ export function Esperando({
         Si no pagas antes de las {horaVence}, liberamos {queSeLibera}.
       </p>
     </Tarjeta>
+    </>
   );
 }

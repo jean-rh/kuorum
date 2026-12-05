@@ -50,7 +50,7 @@ export function DocumentoLegal({
       </Tarjeta>
       <div className="mt-6 flex flex-col gap-3">{children}</div>
       <nav className="mt-8 flex flex-col items-center gap-2 text-sm">
-        <Link href="/" className="font-semibold text-violeta-texto">
+        <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-violeta-texto">
           Volver al inicio
         </Link>
       </nav>

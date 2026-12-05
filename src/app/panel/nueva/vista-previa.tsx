@@ -129,7 +129,7 @@ export function VistaPrevia({
             ) : null}
           </div>
           <p
-            className={`mt-3 font-titulo text-xl leading-tight font-bold tracking-tight break-words ${vista.nombre ? "" : "text-hueso/40"}`}
+            className={`mt-3 font-titulo text-xl leading-tight font-bold tracking-tight break-words ${vista.nombre ? "" : "text-hueso/60"}`}
           >
             {vista.nombre || TEXTOS_TIPO[tipo].ejemploNombre}
           </p>

@@ -281,7 +281,7 @@ export function FormularioNuevaOferta() {
         id="precio"
       >
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-texto/50">
+          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-texto/60">
             $
           </span>
           <Entrada

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { AceptarAlContinuar } from "@/components/legal";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, claseBoton } from "@/components/ui/boton";
@@ -434,6 +434,7 @@ function PantallaApuntado({
 }) {
   const [copiado, setCopiado] = useState(false);
   const idTitulo = useId();
+  const pantalla = useFocoAlAbrir<HTMLDivElement>();
   const faltan = Math.max(0, apuntado.minimo - apuntado.compromisos);
   const porcentaje = Math.min(100, Math.round((apuntado.compromisos / apuntado.minimo) * 100));
   const n = (x: number) => x.toLocaleString("es-MX");
@@ -464,7 +465,9 @@ function PantallaApuntado({
 
   return (
     <div
-      className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-fondo"
+      ref={pantalla}
+      tabIndex={-1}
+      className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-fondo focus:outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby={idTitulo}
@@ -623,7 +626,10 @@ function HojaEquipo({
           />
         </Campo>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset
+          className="flex flex-col gap-2"
+          aria-describedby={e?.modo ? "modo-nota" : undefined}
+        >
           <legend className="mb-1.5 text-sm font-medium text-texto">¿Cómo van a pagar?</legend>
           {opciones.map((o) => (
             <label
@@ -636,6 +642,7 @@ function HojaEquipo({
                 value={o.valor}
                 checked={modo === o.valor}
                 onChange={() => setModo(o.valor)}
+                aria-describedby={e?.modo ? "modo-nota" : undefined}
                 className="mt-0.5 size-5 shrink-0 accent-violeta"
               />
               <span>
@@ -644,7 +651,7 @@ function HojaEquipo({
               </span>
             </label>
           ))}
-          {e?.modo ? <MensajeError>{e.modo}</MensajeError> : null}
+          {e?.modo ? <MensajeError id="modo-nota">{e.modo}</MensajeError> : null}
         </fieldset>
 
         {estado.errorGeneral ? (
@@ -684,6 +691,7 @@ function Hoja({
   children: React.ReactNode;
 }) {
   const idTitulo = useId();
+  const panel = useFocoAlAbrir<HTMLDivElement>();
 
   useEffect(() => {
     const alPresionar = (e: KeyboardEvent) => e.key === "Escape" && !enviando && onCerrar();
@@ -704,7 +712,11 @@ function Hoja({
         onClick={() => !enviando && onCerrar()}
         className="absolute inset-0 bg-tinta/60 backdrop-blur-[2px]"
       />
-      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-tarjeta bg-fondo px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-hoja dark:border-t dark:border-borde lg:max-h-[88dvh] lg:rounded-tarjeta lg:px-7 lg:pt-7 lg:pb-7 lg:dark:border">
+      <div
+        ref={panel}
+        tabIndex={-1}
+        className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-tarjeta bg-fondo px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-hoja dark:border-t dark:border-borde lg:max-h-[88dvh] lg:rounded-tarjeta lg:px-7 lg:pt-7 lg:pb-7 lg:dark:border focus:outline-none"
+      >
         <div className="mx-auto h-1.5 w-10 rounded-full bg-texto/15 lg:hidden" aria-hidden />
         <h2 id={idTitulo} className="mt-4 font-titulo text-2xl font-bold tracking-tight text-texto lg:mt-0">
           {titulo}
@@ -714,4 +726,16 @@ function Hoja({
       </div>
     </div>
   );
+}
+
+// Diálogos: al abrir, el foco entra (el lector de pantalla lee el título y el
+// teclado sigue desde ahí); al cerrar, regresa a donde estaba.
+function useFocoAlAbrir<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    ref.current?.focus({ preventScroll: true });
+    return () => anterior?.focus({ preventScroll: true });
+  }, []);
+  return ref;
 }

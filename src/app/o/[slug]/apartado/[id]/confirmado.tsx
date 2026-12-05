@@ -44,6 +44,8 @@ export function Confirmado({
     } catch {
       // Sin sessionStorage: sin celebración.
     }
+    // El lector de pantalla lee "¡Ya quedaste!" y el teclado sigue desde ahí.
+    if (celebrar) document.getElementById("titulo-confirmado")?.focus();
     if (!celebrar || prefiereMenosMovimiento()) return;
     lanzarConfeti();
     if ("vibrate" in navigator) navigator.vibrate([70, 50, 140]);
@@ -54,6 +56,7 @@ export function Confirmado({
       <TarjetaEstado
         tono="verde"
         animar
+        idTitulo="titulo-confirmado"
         titulo={titulo}
         icono={
           <div className="flex size-12 items-center justify-center rounded-full bg-tinta/10">

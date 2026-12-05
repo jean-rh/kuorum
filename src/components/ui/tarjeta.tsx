@@ -46,9 +46,12 @@ export function TarjetaEstado({
   children,
   icono,
   animar = false,
+  idTitulo,
   className = "",
 }: {
   tono: Exclude<TonoTarjeta, "normal">;
+  // Con id, el título se puede enfocar desde código (p. ej. al llegar el pago).
+  idTitulo?: string;
   titulo: ReactNode;
   children?: ReactNode;
   icono?: ReactNode;
@@ -58,13 +61,16 @@ export function TarjetaEstado({
   return (
     <Tarjeta tono={tono} relleno="grande" className={`mt-4 ${animar ? "motion-safe:animate-entra" : ""} ${className}`}>
       {icono}
-      <h1
-        className={`${icono ? "mt-4" : ""} font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2rem]`}
-        role="status"
-      >
-        {titulo}
-      </h1>
-      {children ? <div className="mt-2 text-sm leading-relaxed opacity-90">{children}</div> : null}
+      <div role="status">
+        <h1
+          id={idTitulo}
+          tabIndex={idTitulo ? -1 : undefined}
+          className={`${icono ? "mt-4" : ""} font-titulo text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance focus:outline-none sm:text-[2rem]`}
+        >
+          {titulo}
+        </h1>
+        {children ? <div className="mt-2 text-sm leading-relaxed opacity-90">{children}</div> : null}
+      </div>
     </Tarjeta>
   );
 }

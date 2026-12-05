@@ -155,6 +155,7 @@ Sistema de diseño (no se usan colores, radios ni sombras sueltos):
 - Modo oscuro automático (`prefers-color-scheme`) con fondo Tinta. Sobre verde, coral y ámbar el texto va en Tinta (el blanco no da contraste). Los QR siempre van negro sobre blanco.
 - Componentes en `src/components/ui/`: `Boton`/`BotonLink`/`claseBoton` (principal, secundario, peligro, texto), `Tarjeta`/`TarjetaEstado`, `Campo`/`Entrada`/`AreaTexto`, `Etiqueta` (apartado ámbar, confirmado verde, vencido coral, comprometido violeta, revisión gris; mapas en `src/lib/panel/tipos.ts`), `Aviso`, `Esqueleto`/`Cargando`/`EstadoVacio`, `Pagina`/`Titulo`/`Barra` y `PantallaAviso` (errores y 404).
 - Montos siempre con `formatearPesos` ("$1,250.00").
+- Accesibilidad: texto con contraste AA (4.5:1) en los dos modos; para texto atenuado no bajes de `text-texto/60` (ni en placeholders). Botones y enlaces sueltos miden al menos 44 px de alto (`claseBoton` ya usa `h-11` como mínimo; enlaces fuera de una frase, `inline-flex min-h-11 items-center`). El foco con teclado es un contorno violeta global (`:focus-visible` en `globals.css`). Las hojas y diálogos mueven el foco al abrir y lo regresan al cerrar. Los cambios de estado se anuncian con una región `role="status"` que ya existía antes del cambio (ver `Esperando`).
 
 Diseño responsivo (en celular todo se ve igual; lo demás solo con prefijos `md:`, `lg:` y `xl:`):
 

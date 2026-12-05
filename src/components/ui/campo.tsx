@@ -46,7 +46,7 @@ export function MensajeError({ id, children }: { id?: string; children: ReactNod
 export function claseEntrada(error?: string, className = "") {
   return (
     "h-12 w-full min-w-0 rounded-campo border bg-superficie px-4 text-base text-texto outline-none transition-colors " +
-    "placeholder:text-texto/40 focus:border-violeta focus:ring-2 focus:ring-violeta/30 " +
+    "placeholder:text-texto/60 focus:border-violeta focus:ring-2 focus:ring-violeta/30 " +
     (error ? "border-coral " : "border-borde ") +
     className
   );

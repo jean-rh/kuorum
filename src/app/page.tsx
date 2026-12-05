@@ -212,11 +212,11 @@ export default function Inicio() {
         </BotonLink>
       </div>
 
-      <nav className="mt-8 flex justify-center gap-4 text-xs text-texto/60 lg:mt-12">
-        <Link href="/terminos" className="underline underline-offset-2 hover:text-texto">
+      <nav className="mt-8 flex justify-center gap-4 text-xs text-texto/70 lg:mt-12">
+        <Link href="/terminos" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-texto">
           Términos de uso
         </Link>
-        <Link href="/privacidad" className="underline underline-offset-2 hover:text-texto">
+        <Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-texto">
           Aviso de privacidad
         </Link>
       </nav>

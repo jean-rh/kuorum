@@ -6,6 +6,7 @@ import type { ComponentProps } from "react";
 // - secundario: acciones de apoyo (borde, fondo de superficie).
 // - peligro: acciones que no se pueden deshacer (coral).
 // - texto: "Cancelar" y enlaces discretos, sin fondo.
+// Todos miden al menos 44 px de alto (h-11), también "chico" y "texto".
 
 export type VarianteBoton = "principal" | "secundario" | "peligro" | "texto";
 export type TamanoBoton = "chico" | "normal" | "grande";
@@ -27,13 +28,13 @@ const VARIANTES: Record<VarianteBoton, string> = {
 };
 
 const TAMANOS: Record<TamanoBoton, string> = {
-  chico: "h-10 px-3.5 text-sm",
+  chico: "h-11 px-3.5 text-sm",
   normal: "h-12 px-5 text-base",
   grande: "h-14 px-6 text-lg font-bold",
 };
 
 export function claseBoton({ variante = "principal", tamano = "normal", ancho = false, className = "" }: Opciones = {}) {
-  const tam = variante === "texto" && tamano !== "grande" ? "h-10 px-3 text-sm" : TAMANOS[tamano];
+  const tam = variante === "texto" && tamano !== "grande" ? "h-11 px-3 text-sm" : TAMANOS[tamano];
   return [BASE, VARIANTES[variante], tam, ancho ? "w-full" : "", className].filter(Boolean).join(" ");
 }
 

@@ -176,7 +176,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       <p className="mt-5 text-center text-sm max-lg:order-7 lg:text-left">
         <Link
           href={`/o/${slug}/recuperar`}
-          className="font-medium text-violeta-texto underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center font-medium text-violeta-texto underline-offset-4 hover:underline"
         >
           ¿Perdiste tu comprobante?
         </Link>
@@ -277,7 +277,7 @@ function CuandoYDonde({ o }: { o: OfertaPublica }) {
                 href={mapa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-0.5 inline-block text-sm font-medium text-hueso underline underline-offset-4"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-hueso underline underline-offset-4"
               >
                 Ver en el mapa
               </a>

@@ -33,7 +33,7 @@ export function usePublicarEquipo(): ((equipo: EquipoPublico) => void) | null {
 const TEXTO_ESTADO = { libre: "falta unirse", unido: "se unió, falta que pague", pagado: "ya pagó" } as const;
 
 const CLASE_ESTADO = {
-  libre: "border-2 border-dashed border-texto/25 bg-texto/5 text-texto/50",
+  libre: "border-2 border-dashed border-texto/25 bg-texto/5 text-texto/70",
   unido: "border-2 border-ambar bg-ambar/15 text-ambar-texto",
   pagado: "border-2 border-verde bg-verde text-tinta",
 } as const;

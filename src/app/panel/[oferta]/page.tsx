@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function DetallePage({ params }: PageProps<"/panel/[oferta]">) {
   return (
     <Pagina ancho="amplio">
-      <Link href="/panel" className="mt-6 self-start py-1 text-sm font-medium text-violeta-texto">
+      <Link href="/panel" className="mt-6 inline-flex min-h-11 items-center self-start text-sm font-medium text-violeta-texto">
         ← Mis ofertas
       </Link>
       <Suspense fallback={<EsqueletoDetalle />}>
@@ -74,9 +74,9 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
       <div className="mt-3 flex items-center justify-between gap-3">
         <Link
           href={`/o/${oferta.slug}`}
-          className="min-w-0 truncate text-sm text-violeta-texto underline-offset-2 hover:underline"
+          className="flex min-h-11 min-w-0 items-center text-sm text-violeta-texto underline-offset-2 hover:underline"
         >
-          /o/{oferta.slug}
+          <span className="truncate">/o/{oferta.slug}</span>
         </Link>
         <a
           href={`/panel/${oferta.id}/exportar`}

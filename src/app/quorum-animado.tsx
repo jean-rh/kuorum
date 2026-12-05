@@ -59,7 +59,7 @@ export function QuorumAnimado() {
             <li
               key={iniciales}
               className={`flex size-11 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-500 motion-reduce:transition-none ${
-                pago ? "bg-verde text-tinta" : unido ? "bg-ambar text-tinta" : "bg-texto/10 text-texto/50"
+                pago ? "bg-verde text-tinta" : unido ? "bg-ambar text-tinta" : "bg-texto/10 text-texto/70"
               }`}
             >
               {iniciales}
