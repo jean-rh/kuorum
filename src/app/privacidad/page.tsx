@@ -52,6 +52,10 @@ export default function Privacidad() {
         <ul>
           <li>Generar el cobro CoDi y enviarlo a tu celular.</li>
           <li>Confirmar tu lugar y darte tu comprobante.</li>
+          <li>
+            Si te formas en una lista de espera, darte un lugar cuando se libere. Ahí no te cobramos nada hasta que
+            tú toques “Pagar”.
+          </li>
           <li>Que el organizador de la oferta pueda contactarte o devolverte tu dinero si hace falta.</li>
         </ul>
         <p>No los usamos para nada más.</p>
@@ -79,7 +83,8 @@ export default function Privacidad() {
         <p>
           Mientras la oferta esté activa y hasta 12 meses después de su fecha límite, para aclaraciones y reembolsos.
           Pasado ese plazo, una tarea diaria borra tu alias y tu celular. El organizador conserva solo montos y folios,
-          sin datos tuyos.
+          sin datos tuyos. Si te formaste en una lista de espera y no te tocó lugar, tu alias y tu celular de la
+          fila se borran un día después de la fecha límite.
         </p>
         <p>
           Si hay un reembolso pendiente, los guardamos hasta que se resuelva. Si nos pides borrarlos antes, lo hacemos

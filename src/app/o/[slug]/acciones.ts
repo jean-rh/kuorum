@@ -21,6 +21,7 @@ import { MENSAJE_LIMITE, dentroDelLimite } from "@/lib/limites";
 import { rutaApartadoPendiente } from "@/lib/apartados/pendiente";
 import { cayoEnLaTrampa } from "@/lib/trampa";
 import { generarCobrosQuorum } from "@/lib/quorum";
+import { rutaEspera } from "@/lib/espera";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -39,6 +40,13 @@ export type EstadoApartarEquipo = {
   alias?: string;
   equipo?: string;
   modo?: ModoPago;
+};
+
+export type EstadoEspera = {
+  errores?: Partial<Record<CampoApartar, string>>;
+  errorGeneral?: string;
+  // Solo el alias se regresa al formulario; el celular nunca viaja de vuelta.
+  alias?: string;
 };
 
 export type EstadoApuntarse = {
@@ -70,6 +78,8 @@ const MENSAJES: Record<string, string> = {
   celular_ya_apuntado: "Este celular ya está apuntado en esta oferta. Cuando se junte el mínimo y pagues, puedes pedir más.",
   cantidad_invalida: "Revisa cuántos quieres: no puede ser más de lo que hay.",
   sin_minimo: "Esta oferta no es Todo o nada: aparta tu lugar directamente.",
+  hay_lugar: "¡Hay lugar! Cierra esto y aparta el tuyo antes de que se acabe.",
+  celular_en_fila: "Este celular ya está en la fila con otro nombre.",
   monto_excedido: "El total del equipo pasa del máximo de $1,000,000 por cobro CoDi. Elige “Cada quien paga lo suyo”.",
 };
 
@@ -224,6 +234,53 @@ export async function apuntarse(
       ruta: rutaApartado(slug.data, reservacion, "individual"),
     },
   };
+}
+
+// "Avísame si se libera un lugar": la persona se forma en la fila de una oferta
+// individual agotada (0032_lista_espera.sql). No se crea ningún cobro: cuando le
+// toca lugar, lo ve en su pantalla y solo se le cobra si toca "Pagar".
+export async function unirseAListaEspera(
+  slugCrudo: string,
+  _anterior: EstadoEspera,
+  formulario: FormData,
+): Promise<EstadoEspera> {
+  if (cayoEnLaTrampa(formulario)) return {};
+  const valores: Record<string, string> = {};
+  for (const campo of CAMPOS_APARTAR) {
+    const v = formulario.get(campo);
+    valores[campo] = typeof v === "string" ? v : "";
+  }
+
+  const slug = esquemaSlug.safeParse(slugCrudo);
+  if (!slug.success) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+
+  // Siempre un lugar: la cantidad no se pregunta aquí.
+  const validacion = validarApartado({ alias: valores.alias, celular: valores.celular, cantidad: "1" });
+  if (!validacion.ok) return { errores: validacion.errores, alias: valores.alias };
+  const devolver = { alias: validacion.datos.alias };
+
+  const oferta = await obtenerOfertaPublica(slug.data);
+  if (!oferta) return { errorGeneral: MENSAJES.oferta_no_encontrada };
+  if (!(await dentroDelLimite("espera", validacion.datos.celular))) return { errorGeneral: MENSAJE_LIMITE, ...devolver };
+
+  const { data: token, error } = await createAdminClient().rpc("unirse_lista_espera", {
+    p_offer_id: oferta.id,
+    p_alias: validacion.datos.alias,
+    p_phone: validacion.datos.celular,
+  });
+
+  if (error?.message === "celular_con_apartado") {
+    await irAlApartadoPendiente(slug.data, oferta.id, validacion.datos.celular, validacion.datos.alias);
+  }
+  if (error?.message === "hay_lugar") refresh();
+  if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
+    const u = textosUnidad(oferta.type, oferta.group_size);
+    const mensaje = error ? mensajeIndividual(error.message, oferta.max_per_person, u.singular, u.plural) : undefined;
+    if (!mensaje) console.error("[lista de espera] unirse_lista_espera falló", error?.code, error?.message);
+    return { errorGeneral: mensaje ?? "No pudimos formarte en la fila. Inténtalo de nuevo.", ...devolver };
+  }
+
+  redirect(rutaEspera(slug.data, token));
 }
 
 // "Apartar para mi equipo": el capitán aparta 1 equipo y se le genera su cobro

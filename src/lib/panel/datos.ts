@@ -42,13 +42,14 @@ export async function cargarDetalle(
   supabase: ClienteSupabase,
   ofertaId: string,
 ): Promise<{ ok: true; detalle: DetalleOferta } | { ok: false }> {
-  const [metricas, apartados, pagos, comprobantes, alertas, entradas] = await Promise.all([
+  const [metricas, apartados, pagos, comprobantes, alertas, entradas, listaEspera] = await Promise.all([
     supabase.rpc("mis_metricas_oferta", { p_offer_id: ofertaId }).maybeSingle<MetricasOferta>(),
     supabase.rpc("mis_apartados", { p_offer_id: ofertaId }),
     supabase.rpc("mis_pagos_por_atender", { p_offer_id: ofertaId }),
     supabase.rpc("mis_comprobantes", { p_offer_id: ofertaId }),
     cargarAlertas(supabase, ofertaId),
     cargarEntradas(supabase, ofertaId),
+    cargarListaEspera(supabase, ofertaId),
   ]);
   // Sin mis_comprobantes (0018 sin correr) el panel sigue: solo sin enlaces y
   // con el buscador limitado al folio que ya trae cada fila.
@@ -97,6 +98,7 @@ export async function cargarDetalle(
       cobrosFallidos: alertas?.[0]?.cobros_fallidos ?? 0,
       pagosNoDisponibles: alertas?.[0]?.pagos_no_disponibles ?? 0,
       entradas,
+      listaEspera,
     },
   };
 }
@@ -131,4 +133,17 @@ async function cargarEntradas(supabase: ClienteSupabase, ofertaId: string): Prom
     return null;
   }
   return data ? { entraron: Number(data.entraron), total: Number(data.total) } : null;
+}
+
+// Cuántos hay en la lista de espera, de mis_lista_espera (0032_lista_espera.sql,
+// filtrada por auth.uid()). null si no se pudo leer: el panel sigue sin ese número.
+async function cargarListaEspera(supabase: ClienteSupabase, ofertaId: string): Promise<DetalleOferta["listaEspera"]> {
+  const { data, error } = await supabase
+    .rpc("mis_lista_espera", { p_offer_id: ofertaId })
+    .maybeSingle<{ en_espera: number; con_lugar: number }>();
+  if (error) {
+    if (error.code !== "PGRST202") console.error("[panel] No se pudo leer la lista de espera", error.code, error.message);
+    return null;
+  }
+  return data ? { enEspera: Number(data.en_espera), conLugar: Number(data.con_lugar) } : null;
 }

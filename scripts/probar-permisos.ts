@@ -126,6 +126,15 @@ async function main() {
     "Entrada: registrar_entrada",
     supabase.rpc("registrar_entrada", { p_offer_id: ofertaCualquiera, p_num_ref: "1" }),
   );
+  // Lista de espera (0032_lista_espera.sql): la tabla y sus funciones solo son del servidor.
+  await lecturaBloqueada("Leer waitlist", supabase.from("waitlist").select("*"));
+  await lecturaBloqueada("Espera: mis_lista_espera", supabase.rpc("mis_lista_espera", { p_offer_id: ofertaCualquiera }));
+  await lecturaBloqueada("Espera: estado_lista_espera", supabase.rpc("estado_lista_espera", { p_token: "0".repeat(64) }));
+  await escrituraBloqueada(
+    "Espera: unirse_lista_espera",
+    supabase.rpc("unirse_lista_espera", { p_offer_id: ofertaCualquiera, p_alias: "Prueba", p_phone: "5500000000" }),
+  );
+  await escrituraBloqueada("Espera: promover_lista_espera", supabase.rpc("promover_lista_espera", { p_offer_id: ofertaCualquiera }));
 
   const ancho = Math.max(...resultados.map((r) => r.prueba.length));
   console.log("\nPermisos con la llave pública y sin sesión\n");

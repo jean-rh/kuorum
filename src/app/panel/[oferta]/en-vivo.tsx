@@ -61,7 +61,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
     };
   }, [consultar]);
 
-  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0, entradas = null } = detalle;
+  const { metricas, apartados, pagos, cobrosFallidos = 0, pagosNoDisponibles = 0, entradas = null, listaEspera = null } = detalle;
   const buscando = busqueda.trim().length > 0;
   const visibles = buscando ? apartados.filter((a) => a.folios.some((f) => coincideFolio(f, busqueda))) : apartados;
 
@@ -102,6 +102,7 @@ export function DetalleEnVivo({ ofertaId, inicial }: { ofertaId: string; inicial
       </dl>
 
       <Entradas ofertaId={ofertaId} entradas={entradas} />
+      {listaEspera && listaEspera.enEspera + listaEspera.conLugar > 0 ? <ListaEspera {...listaEspera} /> : null}
 
       <section className="mt-10 lg:mt-12">
         <div className="flex items-baseline justify-between gap-3">
@@ -214,6 +215,32 @@ function Entradas({ ofertaId, entradas }: { ofertaId: string; entradas: DetalleO
         </svg>
         Registrar entradas
       </a>
+    </Tarjeta>
+  );
+}
+
+// Lista de espera (0032_lista_espera.sql): quienes esperan que se libere un
+// lugar y a cuántos ya se les dio uno que todavía no pagan.
+function ListaEspera({ enEspera, conLugar }: { enEspera: number; conLugar: number }) {
+  return (
+    <Tarjeta
+      as="section"
+      relleno="ninguno"
+      aria-labelledby="titulo-lista-espera"
+      className="mt-3 flex flex-col gap-1 p-4 lg:mt-4 lg:p-6"
+    >
+      <h2 id="titulo-lista-espera" className="text-xs font-medium text-texto/60 lg:text-sm">
+        Lista de espera
+      </h2>
+      <p className="font-titulo text-2xl leading-tight font-bold text-texto tabular-nums lg:text-3xl">
+        {enEspera.toLocaleString("es-MX")} {enEspera === 1 ? "persona espera" : "personas esperan"} un lugar
+      </p>
+      <p className="text-sm text-texto/70">
+        {conLugar > 0
+          ? `${conLugar.toLocaleString("es-MX")} ${conLugar === 1 ? "ya recibió un lugar y tiene" : "ya recibieron un lugar y tienen"} 10 minutos para pagar. `
+          : ""}
+        Cuando un apartado vence, el lugar pasa a la primera persona de la fila.
+      </p>
     </Tarjeta>
   );
 }

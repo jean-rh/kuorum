@@ -4,7 +4,8 @@
 // en modo privado o con el almacenamiento lleno, simplemente no se guarda.
 
 export type ApartadoGuardado = {
-  // Ruta de su pantalla: /o/[slug]/apartado/[id], /o/[slug]/equipo/[id] o /e/[token]/pago/[integrante].
+  // Ruta de su pantalla: /o/[slug]/apartado/[id], /o/[slug]/equipo/[id],
+  // /e/[token]/pago/[integrante] o /o/[slug]/espera/[token] (lista de espera).
   ruta: string;
   // K-0001234, si ya tiene cobro.
   folio: string | null;
@@ -13,7 +14,11 @@ export type ApartadoGuardado = {
 
 const MAXIMO_POR_OFERTA = 10;
 const llave = (slug: string) => `kuorum:apartados:${slug}`;
-const RUTA_VALIDA = /^\/(o\/[a-z0-9-]+\/(apartado|equipo)\/[0-9a-f-]{36}|e\/[0-9a-f]{64}\/pago\/[0-9a-f-]{36})$/;
+const RUTA_VALIDA =
+  /^\/(o\/[a-z0-9-]+\/(apartado|equipo)\/[0-9a-f-]{36}|o\/[a-z0-9-]+\/espera\/[0-9a-f]{64}|e\/[0-9a-f]{64}\/pago\/[0-9a-f-]{36})$/;
+
+// La pantalla de la lista de espera no es un apartado: se muestra distinto.
+export const esEspera = (ruta: string) => /^\/o\/[a-z0-9-]+\/espera\//.test(ruta);
 
 export function leerCrudo(slug: string): string | null {
   try {

@@ -72,6 +72,7 @@ const nextConfig: NextConfig = {
       "/c/:ruta*",
       "/o/:slug/apartado/:ruta*",
       "/o/:slug/equipo/:ruta*",
+      "/o/:slug/espera/:ruta*",
       "/o/:slug/recuperar",
       "/api/:ruta*",
     ]

@@ -15,6 +15,7 @@ import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, concordar, formatearPesos as pesos, textosUnidad, type TextosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
+import { promoverFila } from "@/lib/espera";
 import { JsonLd, datosOferta } from "@/lib/seo/json-ld";
 import { BotonApartar } from "./boton-apartar";
 
@@ -81,10 +82,17 @@ function maximoPorCompra(o: OfertaPublica): number {
 
 async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   const { slug } = await params;
-  const o = await obtenerOfertaPublica(slug);
-  if (!o) notFound();
+  const publica = await obtenerOfertaPublica(slug);
+  if (!publica) notFound();
 
   await io();
+  // Lista de espera (0032_lista_espera.sql): un lugar que se liberó es primero
+  // de quien está formado, así que antes de mostrar disponibles se mueve la fila.
+  const dados = publica.group_size === 1 && publica.disponibles ? await promoverFila(publica.id) : 0;
+  const o: OfertaPublica =
+    dados > 0 && publica.disponibles !== null
+      ? { ...publica, disponibles: Math.max(0, publica.disponibles - dados) }
+      : publica;
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
   const cerrada = new Date(o.deadline).getTime() <= Date.now();
   const agotada = o.disponibles === 0;
@@ -221,6 +229,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           enEquipo ? { integrantes: o.group_size, total: pesos(o.unit_price_cents * o.group_size) } : undefined
         }
         todoONada={apuntarse}
+        listaEspera={!enEquipo}
         cantidad={
           enEquipo
             ? undefined

@@ -94,6 +94,10 @@ export type DetalleOferta = {
   // "Entraron 12 de 20" (personas), de mis_entradas (0031_entrada.sql). null
   // si no se pudo leer (o la base es anterior a 0031).
   entradas: { entraron: number; total: number } | null;
+  // Lista de espera, de mis_lista_espera (0032_lista_espera.sql): personas
+  // formadas y a cuántas ya se les dio lugar sin que hayan pagado. null si no
+  // se pudo leer (o la base es anterior a 0032).
+  listaEspera?: { enEspera: number; conLugar: number } | null;
 };
 
 // Una fila de mis_alertas (0029_alertas_panel.sql): solo ofertas con algo.

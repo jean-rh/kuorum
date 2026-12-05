@@ -15,7 +15,9 @@ import {
   apartarEquipo,
   apartarLugar,
   apuntarse,
+  unirseAListaEspera,
   type EstadoApartar,
+  type EstadoEspera,
   type EstadoApartarEquipo,
   type EstadoApuntarse,
 } from "./acciones";
@@ -39,6 +41,7 @@ const BARRA_INTERIOR =
 const inicial: EstadoApartar = {};
 const inicialEquipo: EstadoApartarEquipo = {};
 const inicialApuntarse: EstadoApuntarse = {};
+const inicialEspera: EstadoEspera = {};
 
 // Datos de una oferta por equipos, ya formateados en el servidor (solo se muestran).
 export type DatosEquipo = { integrantes: number; total: string };
@@ -62,6 +65,7 @@ export function BotonApartar({
   equipo,
   todoONada,
   cantidad,
+  listaEspera = false,
 }: {
   estado: Estado;
   slug: string;
@@ -74,6 +78,8 @@ export function BotonApartar({
   // Solo en ofertas Todo o nada que no han llegado al mínimo: "Me apunto".
   todoONada?: DatosTodoONada;
   cantidad?: DatosCantidad;
+  // Ofertas individuales: si está agotada, "Avísame si se libera un lugar".
+  listaEspera?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [pronto, setPronto] = useState(false);
@@ -129,6 +135,26 @@ export function BotonApartar({
             onCerrar={() => setAbierto(false)}
           />
         ) : null}
+      </>
+    );
+  }
+
+  if (estado === "agotada" && listaEspera && disponible) {
+    const unLugar = cantidad ? `${cantidad.femenino ? "una" : "un"} ${cantidad.singular}` : "un lugar";
+    return (
+      <>
+        <div className={BARRA}>
+          <div className={BARRA_INTERIOR}>
+            <Boton tamano="grande" ancho onClick={() => setAbierto(true)}>
+              Avísame si se libera {unLugar}
+            </Boton>
+            <p className="mt-2 text-center text-xs leading-snug text-texto/60">
+              Está agotado. Fórmate y, si alguien no paga, te toca a ti.
+            </p>
+          </div>
+        </div>
+
+        {abierto ? <HojaEspera slug={slug} precio={precio} unLugar={unLugar} onCerrar={() => setAbierto(false)} /> : null}
       </>
     );
   }
@@ -332,6 +358,80 @@ function HojaApartar({
 
         <Boton type="submit" disabled={enviando} tamano="grande" ancho className="mt-1">
           {enviando ? "Apartando…" : `Apartar por ${total}`}
+        </Boton>
+        <AceptarAlContinuar />
+        <Boton variante="texto" onClick={onCerrar} disabled={enviando}>
+          Cancelar
+        </Boton>
+      </form>
+    </Hoja>
+  );
+}
+
+// Lista de espera: alias y celular. No se cobra nada al formarse; al tocarle
+// lugar, la persona lo ve en su pantalla y solo paga si toca "Pagar".
+function HojaEspera({
+  slug,
+  precio,
+  unLugar,
+  onCerrar,
+}: {
+  slug: string;
+  precio: string;
+  unLugar: string;
+  onCerrar: () => void;
+}) {
+  const [estado, accion, enviando] = useActionState(unirseAListaEspera.bind(null, slug), inicialEspera);
+  const formulario = useEnfocarError<HTMLFormElement>(estado.errores);
+  const [alias, setAlias] = useState(estado.alias ?? "");
+  const [celular, setCelular] = useState("");
+
+  return (
+    <Hoja
+      titulo="Avísame si se libera"
+      texto={`Te formamos en la fila sin cobrarte nada. Si se libera ${unLugar}, te toca en orden de llegada: lo ves en tu pantalla de la fila y tienes 10 minutos para tocar “Pagar” (${precio}) con CoDi.`}
+      enviando={enviando}
+      onCerrar={onCerrar}
+    >
+      <form ref={formulario} action={accion} noValidate className="mt-5 flex flex-col gap-4">
+        <CampoTrampa />
+        <Campo id="alias" etiqueta="¿Cómo te llamamos?" error={estado.errores?.alias}>
+          <Entrada
+            id="alias"
+            name="alias"
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            maxLength={40}
+            autoComplete="given-name"
+            placeholder="Ej. Sofi"
+            error={estado.errores?.alias}
+          />
+        </Campo>
+
+        <Campo
+          id="celular"
+          etiqueta="Celular"
+          ayuda="A 10 dígitos. Solo lo usamos para tu cobro CoDi si te toca lugar; nadie más lo ve."
+          error={estado.errores?.celular}
+        >
+          <Entrada
+            id="celular"
+            name="celular"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            value={celular}
+            onChange={(e) => setCelular(e.target.value)}
+            maxLength={16}
+            placeholder="55 1234 5678"
+            error={estado.errores?.celular}
+          />
+        </Campo>
+
+        {estado.errorGeneral ? <Aviso tipo="error">{estado.errorGeneral}</Aviso> : null}
+
+        <Boton type="submit" disabled={enviando} tamano="grande" ancho className="mt-1">
+          {enviando ? "Formándote…" : "Formarme en la fila"}
         </Boton>
         <AceptarAlContinuar />
         <Boton variante="texto" onClick={onCerrar} disabled={enviando}>

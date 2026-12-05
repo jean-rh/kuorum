@@ -39,7 +39,9 @@ export const LIMITES = {
   unirse: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
   // "Me apunto" en Todo o nada.
   apuntarse: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
-  // Cambiar de método (nuevo cobro o push) y "Yo te cubro".
+  // "Avísame si se libera un lugar" (lista de espera).
+  espera: { ip: 30, clave: 5, ventanaSegundos: DIEZ_MINUTOS },
+  // Cambiar de método (nuevo cobro o push), "Yo te cubro" y "Pagar" desde la lista de espera.
   cobro: { ip: 30, clave: null, ventanaSegundos: DIEZ_MINUTOS },
   // Pedir el enlace para entrar al panel (clave = correo).
   entrar: { ip: 10, clave: 3, ventanaSegundos: DIEZ_MINUTOS },
