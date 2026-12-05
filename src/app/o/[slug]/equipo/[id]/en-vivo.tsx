@@ -1,7 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
+import type { Quien } from "@/lib/apartados/esquema";
 import type { EquipoPublico, PlazaPublica } from "@/lib/apartados/estado";
+import { cubrirPlaza, type EstadoCubrir } from "./acciones";
 
 // Estado del equipo compartido en la pantalla: lo pinta el servidor y lo
 // actualiza la consulta cada 2 s de Esperando (una sola consulta para la
@@ -35,8 +37,14 @@ const CLASE_ESTADO = {
   pagado: "border-2 border-verde bg-verde text-white",
 } as const;
 
+function textoCubre(plaza: PlazaPublica): string | null {
+  if (!plaza.cubre) return null;
+  return plaza.cubre.pagado ? `Cubierto por ${plaza.cubre.alias}` : `${plaza.cubre.alias} la va a cubrir`;
+}
+
 function Plaza({ plaza, numero }: { plaza: PlazaPublica; numero: number }) {
-  const etiqueta = `Plaza ${numero}${plaza.capitan ? ", capitán" : ""}${plaza.iniciales ? ` (${plaza.iniciales})` : ""}: ${TEXTO_ESTADO[plaza.estado]}`;
+  const cubre = textoCubre(plaza);
+  const etiqueta = `Plaza ${numero}${plaza.capitan ? ", capitán" : ""}${plaza.iniciales ? ` (${plaza.iniciales})` : ""}: ${TEXTO_ESTADO[plaza.estado]}${cubre ? `. ${cubre}` : ""}`;
   return (
     <li
       aria-label={etiqueta}
@@ -56,7 +64,68 @@ function Plaza({ plaza, numero }: { plaza: PlazaPublica; numero: number }) {
   );
 }
 
-export function BarraQuorum() {
+// "Yo te cubro" junto a una plaza pendiente. El servidor revisa que quien lo
+// toca ya haya pagado y aparta la plaza con bloqueo: si alguien más ganó, lo
+// dice aquí.
+function BotonCubrir({ quien, numero, libre }: { quien: Quien; numero: number; libre: boolean }) {
+  const [estado, accion, enviando] = useActionState<EstadoCubrir, FormData>(
+    cubrirPlaza.bind(null, quien, numero, libre, null),
+    {},
+  );
+  return (
+    <form action={accion} className="contents">
+      <button
+        type="submit"
+        disabled={enviando}
+        className="h-9 shrink-0 rounded-xl bg-violeta px-3 font-titulo text-sm font-semibold text-white transition active:scale-[0.97] disabled:opacity-60 motion-reduce:transition-none"
+      >
+        {enviando ? "Apartando…" : "Yo te cubro"}
+      </button>
+      {estado.error ? (
+        <p className="basis-full text-xs text-coral" role="alert">
+          {estado.error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+// Lista bajo la barra: quién cubre cada plaza y, para quien ya pagó, el botón
+// "Yo te cubro" junto a cada plaza pendiente (sin unirse o sin pagar).
+function Coberturas({ plazas, cubrir }: { plazas: PlazaPublica[]; cubrir?: Quien }) {
+  const filas = plazas
+    .map((plaza, i) => ({ plaza, numero: i + 1 }))
+    .filter(({ plaza }) => plaza.cubre || (cubrir && plaza.estado !== "pagado"));
+  if (filas.length === 0) return null;
+
+  return (
+    <ul className="mt-4 flex flex-col divide-y divide-tinta/5 rounded-2xl border border-tinta/10" aria-label="Plazas por cubrir">
+      {filas.map(({ plaza, numero }) => {
+        const quienEs = plaza.capitan ? "Capitán" : plaza.iniciales ? plaza.iniciales : `Plaza ${numero}`;
+        const cubre = textoCubre(plaza);
+        return (
+          <li key={numero} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-tinta">
+                {quienEs}
+                {plaza.capitan && plaza.iniciales ? ` (${plaza.iniciales})` : ""}
+              </p>
+              <p className={`truncate text-xs ${plaza.cubre?.pagado ? "font-semibold text-green-700" : "text-tinta/60"}`}>
+                {cubre ?? (plaza.estado === "libre" ? "Falta unirse" : "Falta pagar")}
+              </p>
+            </div>
+            {cubrir && plaza.estado !== "pagado" && !plaza.cubre ? (
+              <BotonCubrir quien={cubrir} numero={numero} libre={plaza.estado === "libre"} />
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// `cubrir`: solo si quien ve la pantalla ya pagó y el equipo sigue abierto.
+export function BarraQuorum({ cubrir }: { cubrir?: Quien } = {}) {
   const valor = useContext(Contexto);
   if (!valor) return null;
   const { equipo } = valor;
@@ -85,6 +154,7 @@ export function BarraQuorum() {
           {porUnirse === 1 ? "1 lugar sigue sin unirse" : `${porUnirse} lugares siguen sin unirse`}
         </p>
       ) : null}
+      {equipo.modo === "dividido" ? <Coberturas plazas={equipo.plazas} cubrir={cubrir} /> : null}
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tinta/60" aria-hidden>
         <li className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border border-dashed border-tinta/30 bg-tinta/5" />

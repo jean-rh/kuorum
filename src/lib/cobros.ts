@@ -19,7 +19,14 @@ type Reservacion = {
   status: string;
   expires_at: string | null;
   offer: { slug: string; name: string } | null;
-  members: { id: string; phone: string; share_cents: number; payment_status: string; is_captain: boolean }[];
+  members: {
+    id: string;
+    phone: string | null;
+    share_cents: number;
+    payment_status: string;
+    is_captain: boolean;
+    payer_member_id: string | null;
+  }[];
 };
 
 export type TipoReservacion = Reservacion["kind"];
@@ -50,16 +57,27 @@ export function metodoPorDispositivo(tipoDispositivo: string | undefined): Metod
 // del cobro es lo que le queda al apartado (mínimo 6 minutos, por regla de pey:
 // si queda menos, se extiende el apartado para que ambos venzan juntos).
 // Si sale bien, los cobros pendientes anteriores del integrante quedan cancelados.
+//
+// "Yo te cubro": con `pagadorId`, el cobro es por la parte de la plaza
+// `integranteId` (que cubrir_plaza ya apartó para ese pagador) y el push va al
+// celular del pagador, nunca al de la persona cubierta. Solo se cancelan los
+// cobros de cobertura anteriores de ese mismo pagador: el cobro propio de la
+// persona cubierta sigue vigente hasta que alguno de los dos pague
+// (confirmar_pago cancela el otro, 0013_cubrir.sql).
 export async function generarCobro(
   reservacionId: string,
   metodo: MetodoCobro,
-  { slugEsperado, integranteId }: { slugEsperado?: string; integranteId?: string } = {},
+  {
+    slugEsperado,
+    integranteId,
+    pagadorId,
+  }: { slugEsperado?: string; integranteId?: string; pagadorId?: string } = {},
 ): Promise<ResultadoCobro> {
   const admin = createAdminClient();
 
   const { data: r, error } = await admin
     .from("reservations")
-    .select("id, kind, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents, payment_status, is_captain)")
+    .select("id, kind, status, expires_at, offer:offers(slug, name), members(id, phone, share_cents, payment_status, is_captain, payer_member_id)")
     .eq("id", reservacionId)
     .maybeSingle<Reservacion>();
 
@@ -76,6 +94,14 @@ export async function generarCobro(
   if (!r || !r.offer || !integrante || integrante.payment_status !== "pendiente" || r.status !== "apartado" || !r.expires_at) {
     return { ok: false, motivo: "no_vigente" };
   }
+  // Quien paga: el propio integrante o, si cubre la plaza, el pagador.
+  const pagador = pagadorId
+    ? r.kind === "grupo" && integrante.payer_member_id === pagadorId
+      ? r.members.find((m) => m.id === pagadorId && m.payment_status === "pagado")
+      : undefined
+    : integrante;
+  if (!pagador?.phone) return { ok: false, motivo: "no_vigente" };
+  const celular = pagador.phone;
   if (slugEsperado && r.offer.slug !== slugEsperado) return { ok: false, motivo: "no_vigente" };
 
   const restante = Math.floor((new Date(r.expires_at).getTime() - Date.now()) / 1000);
@@ -110,6 +136,7 @@ export async function generarCobro(
         method: metodo,
         expires_at: venceEn,
         simulated: simulado,
+        payer_member_id: pagadorId ?? null,
       })
       .select("id, num_ref")
       .single();
@@ -137,7 +164,7 @@ export async function generarCobro(
     if (simulado) {
       idPey = `SIM-${randomUUID()}`;
     } else if (metodo === "push") {
-      ({ idPey } = await crearCobroPush({ ...entrada, celular: integrante.phone }));
+      ({ idPey } = await crearCobroPush({ ...entrada, celular }));
     } else {
       ({ idPey, qrImagen } = await crearCobroQR(entrada));
     }
@@ -162,12 +189,14 @@ export async function generarCobro(
 
   // El cobro anterior (si cambió de método) ya no se muestra. pey no permite
   // cancelarlo: si aun así lo pagan, el webhook lo encuentra por su numRef.
-  await admin
+  // Solo los del mismo pagador: el propio y el de quien cubre conviven.
+  const anteriores = admin
     .from("charges")
     .update({ status: "cancelado" })
     .eq("member_id", integrante.id)
     .eq("status", "pendiente")
     .neq("id", cobro.id);
+  await (pagadorId ? anteriores.eq("payer_member_id", pagadorId) : anteriores.is("payer_member_id", null));
 
   return { ok: true, tipo: r.kind };
 }

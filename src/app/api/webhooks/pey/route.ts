@@ -21,7 +21,7 @@ const eventoPago = z.object({
 
 const encabezadoId = z.string().min(1).max(200);
 
-// Resultados que regresa confirmar_pago (0012_confirmar_equipos.sql).
+// Resultados que regresa confirmar_pago (versión actual en 0013_cubrir.sql).
 const RESULTADOS_AVISO = new Set([
   "cobro_no_encontrado",
   "monto_distinto",

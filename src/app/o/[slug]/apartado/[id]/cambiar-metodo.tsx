@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { cambiarMetodoIntegrante } from "@/app/e/[token]/acciones";
+import { cubrirPlaza } from "@/app/o/[slug]/equipo/[id]/acciones";
+import type { Quien } from "@/lib/apartados/esquema";
 import { cambiarMetodo, type EstadoCambio } from "./acciones";
 
 const inicial: EstadoCambio = {};
@@ -17,6 +19,7 @@ export function CambiarMetodo({
   metodo,
   variante = "enlace",
   integrante,
+  cobertura,
 }: {
   slug: string;
   id: string;
@@ -24,11 +27,15 @@ export function CambiarMetodo({
   variante?: "enlace" | "boton";
   // Integrante que se unió por invitación: su cobro se busca por el token.
   integrante?: { token: string; id: string };
+  // "Yo te cubro": el cobro es el de la plaza que cubre quien ve la pantalla.
+  cobertura?: { quien: Quien; plaza: number };
 }) {
   const [estado, accion, enviando] = useActionState(
-    integrante
-      ? cambiarMetodoIntegrante.bind(null, integrante.token, integrante.id, metodo)
-      : cambiarMetodo.bind(null, slug, id, metodo),
+    cobertura
+      ? cubrirPlaza.bind(null, cobertura.quien, cobertura.plaza, false, metodo)
+      : integrante
+        ? cambiarMetodoIntegrante.bind(null, integrante.token, integrante.id, metodo)
+        : cambiarMetodo.bind(null, slug, id, metodo),
     inicial,
   );
   const t = TEXTOS[metodo];

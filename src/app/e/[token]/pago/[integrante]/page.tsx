@@ -60,7 +60,8 @@ async function PagoIntegrante({ params }: Pick<PageProps<"/e/[token]/pago/[integ
 
   if (error) console.error("[pago integrante] No se pudo leer el equipo", error.code, error.message);
   const yo = data?.members.find((m) => m.id === idIntegrante.data);
-  if (!data?.offer || !yo) notFound();
+  // Sin celular es una plaza cubierta por alguien más: no tiene pantalla propia.
+  if (!data?.offer || !yo?.phone) notFound();
   // El capitán tiene su propia pantalla.
   if (yo.is_captain) redirect(rutaApartado(data.offer.slug, data.id, "grupo"));
 

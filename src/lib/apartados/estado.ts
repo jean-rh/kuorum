@@ -14,13 +14,16 @@ export type RespuestaEstado = {
 export const llaveCelebrar = (id: string) => `kuorum:celebrar:${id}`;
 
 // Barra del quórum de un equipo: una plaza por integrante esperado. Solo
-// iniciales, estados y conteos: nunca alias completos ni celulares.
+// iniciales, estados, conteos y el alias de quien cubre una plaza: nunca
+// celulares ni el alias completo de los demás.
 export type EstadoPlaza = "libre" | "unido" | "pagado";
 
 export type PlazaPublica = {
   iniciales: string | null;
   estado: EstadoPlaza;
   capitan: boolean;
+  // "Yo te cubro": quien cubre la plaza y si ya pagó por ella.
+  cubre: { alias: string; pagado: boolean } | null;
 };
 
 export type EquipoPublico = {

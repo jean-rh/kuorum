@@ -76,7 +76,16 @@ type FilaEquipo = {
   expires_at: string | null;
   payment_mode: "todo" | "dividido" | null;
   expected_members: number | null;
-  members: { alias: string; payment_status: string; is_captain: boolean; created_at: string }[];
+  members: {
+    id: string;
+    alias: string;
+    phone: string | null;
+    payment_status: string;
+    is_captain: boolean;
+    created_at: string;
+    payer_member_id: string | null;
+    charges: { status: string; payer_member_id: string | null }[];
+  }[];
 };
 
 export type ResultadoEquipo =
@@ -84,13 +93,13 @@ export type ResultadoEquipo =
   | { ok: false; error: "no_encontrado" | "no_disponible" };
 
 // Estado del equipo para la barra del quórum, por el token de invitación (lo
-// usan el capitán y los integrantes). Solo iniciales, estados y conteos: el
-// alias completo y el celular nunca salen de aquí.
+// usan el capitán y los integrantes). Solo iniciales, estados, conteos y el
+// alias de quien cubre una plaza: los celulares nunca salen de aquí.
 export async function consultarEquipo(token: string): Promise<ResultadoEquipo> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("reservations")
-    .select("id, status, expires_at, payment_mode, expected_members, members(alias, payment_status, is_captain, created_at)")
+    .select("id, status, expires_at, payment_mode, expected_members, members(id, alias, phone, payment_status, is_captain, created_at, payer_member_id, charges(status, payer_member_id))")
     .eq("invite_token", token)
     .eq("kind", "grupo")
     .maybeSingle<FilaEquipo>();

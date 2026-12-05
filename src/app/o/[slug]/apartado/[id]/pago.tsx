@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Quien } from "@/lib/apartados/esquema";
 import { CambiarMetodo } from "./cambiar-metodo";
 
 // Piezas de servidor que comparten la pantalla del apartado individual y la del
@@ -34,6 +35,7 @@ export function Pago({
   celular4,
   monto,
   integrante,
+  cobertura,
 }: {
   slug: string;
   id: string;
@@ -41,6 +43,8 @@ export function Pago({
   celular4: string;
   monto: string;
   integrante?: { token: string; id: string };
+  // "Yo te cubro": cobro por la plaza que cubre quien ve la pantalla.
+  cobertura?: { quien: Quien; plaza: number };
 }) {
   if (!cobro || !cobro.method) {
     return (
@@ -50,8 +54,8 @@ export function Pago({
           El lugar sigue apartado, pero no tenemos un cobro activo. Elige cómo quieres pagar.
         </p>
         <div className="mt-4 flex flex-col gap-2">
-          <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" integrante={integrante} />
-          <CambiarMetodo slug={slug} id={id} metodo="qr" integrante={integrante} />
+          <CambiarMetodo slug={slug} id={id} metodo="push" variante="boton" integrante={integrante} cobertura={cobertura} />
+          <CambiarMetodo slug={slug} id={id} metodo="qr" integrante={integrante} cobertura={cobertura} />
         </div>
       </section>
     );
@@ -97,7 +101,13 @@ export function Pago({
       <p className="mt-3 text-center text-xs text-tinta/50">Referencia: {cobro.num_ref}</p>
 
       <div className="mt-2">
-        <CambiarMetodo slug={slug} id={id} metodo={cobro.method === "push" ? "qr" : "push"} integrante={integrante} />
+        <CambiarMetodo
+          slug={slug}
+          id={id}
+          metodo={cobro.method === "push" ? "qr" : "push"}
+          integrante={integrante}
+          cobertura={cobertura}
+        />
       </div>
 
       {cobro.simulated && process.env.NODE_ENV !== "production" ? (

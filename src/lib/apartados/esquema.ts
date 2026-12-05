@@ -92,3 +92,13 @@ export function validarApartadoEquipo(
 export function ultimos4(celular: string): string {
   return celular.slice(-4);
 }
+
+// Quién ve la pantalla del equipo: el capitán (por el id de la reservación, que
+// solo él tiene) o un integrante (por el token y su propio id). Lo mismo que ya
+// trae en la URL; el servidor lo vuelve a buscar en la base.
+export const esquemaQuien = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("capitan"), slug: esquemaSlug, id: esquemaIdReservacion }),
+  z.object({ tipo: z.literal("integrante"), token: esquemaToken, id: esquemaIdIntegrante }),
+]);
+
+export type Quien = z.input<typeof esquemaQuien>;

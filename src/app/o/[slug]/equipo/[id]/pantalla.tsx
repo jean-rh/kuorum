@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ultimos4 } from "@/lib/apartados/esquema";
-import { resumirEquipo } from "@/lib/apartados/equipo";
+import { ultimos4, type Quien } from "@/lib/apartados/esquema";
+import { ordenarIntegrantes, resumirEquipo } from "@/lib/apartados/equipo";
 import { Confirmado } from "../../apartado/[id]/confirmado";
 import { Esperando } from "../../apartado/[id]/esperando";
 import { Estado, Pago, VolverALaOferta, pesos, type Cobro } from "../../apartado/[id]/pago";
@@ -19,12 +19,16 @@ const ZONA = "America/Mexico_City";
 export type IntegranteEquipo = {
   id: string;
   alias: string;
-  phone: string;
+  // null: plaza libre que alguien cubrió con "Yo te cubro" (0013_cubrir.sql).
+  phone: string | null;
   share_cents: number;
   payment_status: string;
   is_captain: boolean;
   created_at: string;
-  charges: Cobro[];
+  // Quién cubre esta plaza (null = la persona misma).
+  payer_member_id: string | null;
+  // payer_member_id del cobro: null = lo paga la persona; si no, quien la cubre.
+  charges: (Cobro & { payer_member_id: string | null })[];
 };
 
 export type ReservacionEquipo = {
@@ -41,7 +45,7 @@ export type ReservacionEquipo = {
 
 // Columnas que leen las dos páginas (con service_role, solo en el servidor).
 export const COLUMNAS_EQUIPO =
-  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at))";
+  "id, kind, status, expires_at, created_at, team_name, payment_mode, expected_members, total_cents, invite_token, offer:offers(slug, name), members(id, alias, phone, share_cents, payment_status, is_captain, created_at, payer_member_id, charges(num_ref, method, status, qr_image, simulated, amount_cents, paid_at, created_at, payer_member_id))";
 
 export function Esqueleto() {
   return (
@@ -88,7 +92,15 @@ export function PantallaEquipo({
 
   const miParte = pesos(yo.share_cents);
   const total = pesos(r.total_cents);
-  const celular4 = ultimos4(yo.phone);
+  const celular4 = ultimos4(yo.phone ?? "");
+  // Los cobros de esta plaza que paga la persona misma (los de quien la
+  // cubre se muestran en la pantalla de quien cubre, no aquí).
+  const propios = yo.charges.filter((c) => !c.payer_member_id);
+  const aliasDe = (id: string | null) => r.members.find((m) => m.id === id)?.alias ?? "Alguien de tu equipo";
+  const meCubrio = yo.charges.find((c) => c.status === "pagado" && c.payer_member_id);
+  const quien: Quien = integrante
+    ? { tipo: "integrante", token: integrante.token, id: integrante.id }
+    : { tipo: "capitan", slug, id: llave };
   const yaPague = yo.payment_status === "pagado";
   const porDevolver = yo.payment_status === "reembolso_pendiente";
   const pagado = r.status === "confirmado";
@@ -97,13 +109,21 @@ export function PantallaEquipo({
     r.status === "vencido" ||
     r.status === "cancelado" ||
     (r.status === "apartado" && (!r.expires_at || new Date(r.expires_at).getTime() <= ahora));
-  const enRevision = !pagado && yo.charges.some((c) => c.status === "revisar");
+  const enRevision = !pagado && propios.some((c) => c.status === "revisar");
   const cobro =
-    yo.charges
+    propios
       .filter((c) => c.status === "pendiente")
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
   const hora = (iso: string) =>
     new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: ZONA }).format(new Date(iso));
+
+  // "Yo te cubro": solo quien ya pagó, con el equipo abierto y en "Cada quien
+  // paga lo suyo". El servidor lo vuelve a revisar todo (cubrir_plaza).
+  const puedoCubrir = yaPague && !todoYo && !pagado && !vencido && !!yo.phone;
+  const orden = ordenarIntegrantes(r.members);
+  const misCoberturas = orden
+    .map((m, i) => ({ m, plaza: i + 1 }))
+    .filter(({ m }) => m.payer_member_id === yo.id && m.payment_status === "pendiente");
 
   const tarjetaQuorum = (invitar: boolean) => (
     <section className="mt-3 rounded-3xl bg-white p-5" aria-labelledby="titulo-quorum">
@@ -118,7 +138,7 @@ export function PantallaEquipo({
           ? `Pago todo yo: el cobro del capitán de ${total} cubre a los ${integrantes}.`
           : `Cada quien paga lo suyo: ${miParte} por integrante. Entran cuando paguen los ${integrantes}.`}
       </p>
-      <BarraQuorum />
+      <BarraQuorum cubrir={invitar && puedoCubrir ? quien : undefined} />
       {invitar && !todoYo ? (
         <InvitarEquipo ruta={rutaInvitacion} equipo={equipo} oferta={oferta} soyCapitan={soyCapitan} />
       ) : null}
@@ -250,14 +270,57 @@ export function PantallaEquipo({
 
       {enRevision ? null : yaPague ? (
         <section className="mt-3 rounded-3xl border border-verde/30 bg-verde/10 p-5">
-          <h2 className="font-titulo text-base font-semibold text-tinta">Ya pagaste tu parte</h2>
+          <h2 className="font-titulo text-base font-semibold text-tinta">
+            {meCubrio ? `¡${aliasDe(meCubrio.payer_member_id)} cubrió tu parte!` : "Ya pagaste tu parte"}
+          </h2>
           <p className="mt-1 text-sm leading-relaxed text-tinta/70">
-            Recibimos tus {miParte}. En cuanto paguen todos, {equipo} entra.
+            {meCubrio
+              ? `Pagó tus ${miParte}, así que ya no tienes que pagar. En cuanto paguen todos, ${equipo} entra.`
+              : `Recibimos tus ${miParte}. En cuanto paguen todos, ${equipo} entra.`}
           </p>
         </section>
       ) : (
-        <Pago slug={slug} id={pagoId} cobro={cobro} celular4={celular4} monto={miParte} integrante={integrante} />
+        <>
+          {yo.payer_member_id ? (
+            <section className="mt-3 rounded-3xl border border-violeta/20 bg-violeta/5 p-5" role="status">
+              <h2 className="font-titulo text-base font-semibold text-tinta">
+                {aliasDe(yo.payer_member_id)} va a cubrir tu parte
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-tinta/70">
+                En cuanto pague, tu lugar queda pagado y cancelamos tu cobro. Si pagas tú primero, cancelamos el
+                suyo: nadie paga dos veces.
+              </p>
+            </section>
+          ) : null}
+          <Pago slug={slug} id={pagoId} cobro={cobro} celular4={celular4} monto={miParte} integrante={integrante} />
+        </>
       )}
+
+      {misCoberturas.map(({ m, plaza }) => {
+        const cobroCobertura =
+          m.charges
+            .filter((c) => c.status === "pendiente" && c.payer_member_id === yo.id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+        return (
+          <div key={m.id} className="mt-3 rounded-3xl bg-violeta/5 p-2 pt-4">
+            <h2 className="px-3 font-titulo text-base font-semibold text-tinta">
+              {m.phone ? `Vas a cubrir a ${m.alias}` : "Vas a cubrir un lugar sin unirse"}
+            </h2>
+            <p className="px-3 text-sm text-tinta/70">
+              Es un cobro aparte por {pesos(m.share_cents)}, a tu celular.
+              {m.phone ? ` Si ${m.alias} paga antes, cancelamos este cobro.` : ""}
+            </p>
+            <Pago
+              slug={slug}
+              id={pagoId}
+              cobro={cobroCobertura}
+              celular4={celular4}
+              monto={pesos(m.share_cents)}
+              cobertura={{ quien, plaza }}
+            />
+          </div>
+        );
+      })}
 
       {tarjetaQuorum(true)}
       {detalles}
