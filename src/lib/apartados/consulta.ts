@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { EstadoPublico, RespuestaEstado } from "@/lib/apartados/estado";
+import { resumirEquipo } from "@/lib/apartados/equipo";
+import type { EstadoPublico, RespuestaEquipo, RespuestaEstado } from "@/lib/apartados/estado";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Estado público de un apartado, buscado por su id (pantalla del capitán o del
@@ -69,7 +70,70 @@ function estadoPublico(r: Fila): EstadoPublico {
 
 export const SIN_CACHE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
-export function responder(resultado: ResultadoConsulta): Response {
+type FilaEquipo = {
+  id: string;
+  status: Fila["status"];
+  expires_at: string | null;
+  payment_mode: "todo" | "dividido" | null;
+  expected_members: number | null;
+  members: { alias: string; payment_status: string; is_captain: boolean; created_at: string }[];
+};
+
+export type ResultadoEquipo =
+  | { ok: true; cuerpo: RespuestaEquipo }
+  | { ok: false; error: "no_encontrado" | "no_disponible" };
+
+// Estado del equipo para la barra del quórum, por el token de invitación (lo
+// usan el capitán y los integrantes). Solo iniciales, estados y conteos: el
+// alias completo y el celular nunca salen de aquí.
+export async function consultarEquipo(token: string): Promise<ResultadoEquipo> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("reservations")
+    .select("id, status, expires_at, payment_mode, expected_members, members(alias, payment_status, is_captain, created_at)")
+    .eq("invite_token", token)
+    .eq("kind", "grupo")
+    .maybeSingle<FilaEquipo>();
+
+  if (error) {
+    console.error("[estado equipo] No se pudo leer el equipo", error.code, error.message);
+    return { ok: false, error: "no_disponible" };
+  }
+  if (!data || !data.payment_mode || !data.expected_members) return { ok: false, error: "no_encontrado" };
+
+  const expirado =
+    data.status === "apartado" && (!data.expires_at || new Date(data.expires_at).getTime() <= Date.now());
+
+  // Se marca 'vencido' con now() de la base; quienes ya pagaron quedan en
+  // reembolso_pendiente (0012_confirmar_equipos.sql).
+  if (expirado) {
+    const { error: e } = await admin.rpc("vencer_apartados", { p_reservacion_id: data.id });
+    if (e) console.error("[estado equipo] No se pudo marcar como vencido", e.code, e.message);
+  }
+
+  const estado: EstadoPublico =
+    data.status === "confirmado"
+      ? "confirmado"
+      : data.status !== "apartado" || expirado || data.members.some((m) => m.payment_status === "reembolso_pendiente")
+        ? "vencido"
+        : "apartado";
+
+  return {
+    ok: true,
+    cuerpo: {
+      estado,
+      vencimiento: data.expires_at,
+      pagados: data.members.filter((m) => m.payment_status === "pagado").length,
+      equipo: resumirEquipo({
+        payment_mode: data.payment_mode,
+        expected_members: data.expected_members,
+        members: data.members,
+      }),
+    },
+  };
+}
+
+export function responder(resultado: ResultadoConsulta | ResultadoEquipo): Response {
   if (resultado.ok) return Response.json(resultado.cuerpo, { headers: SIN_CACHE });
   return Response.json(
     { error: resultado.error },

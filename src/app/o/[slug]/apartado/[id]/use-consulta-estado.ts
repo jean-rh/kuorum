@@ -9,7 +9,7 @@ import { llaveCelebrar, type EstadoPublico, type RespuestaEstado } from "@/lib/a
 // respecto a `estadoInicial`, recarga la página para que el servidor la pinte;
 // si cambió a confirmado, deja la marca para que "¡Ya quedaste!" celebre.
 // Con `hasta` (epoch ms) deja de consultar al llegar a esa hora. Con `url`
-// consulta otra ruta (p. ej. /api/e/[token]/estado para un integrante); `id`
+// consulta otra ruta (p. ej. /api/e/[token]/equipo en la pantalla del equipo); `id`
 // sigue siendo la llave de la celebración.
 export function useConsultaEstado({
   id,

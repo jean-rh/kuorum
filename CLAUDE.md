@@ -72,7 +72,8 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Si el equipo vence sin completarse, `liberar_equipo` (desde `vencer_apartados` o desde un pago tardío, que regresa `equipo_vencido`) libera su lugar y pasa a `reembolso_pendiente` a quienes ya pagaron. Un pago tardío confirma al equipo solo si lo completa, hay lugar y nadie del equipo quedó ya por devolver.
 - Pantalla del capitán: `/o/[slug]/equipo/[id]`.
 - Invitación: `/e/[token]`. Cada integrante se une con su propio celular vía `unirse_equipo` (`supabase/migrations/0011_unirse.sql`), que con la reservación bloqueada rechaza equipos completos, vencidos, confirmados, con "Pago todo yo" o con ese celular repetido. Su parte es `total_cents / expected_members`.
-- Pantalla de pago del integrante: `/e/[token]/pago/[integrante]`. El id de la reservación nunca llega a su navegador: el estado se consulta en `/api/e/[token]/estado`.
+- Pantalla de pago del integrante: `/e/[token]/pago/[integrante]`. El id de la reservación nunca llega a su navegador.
+- El capitán y los integrantes ven la misma pantalla del equipo (`PantallaEquipo` en `src/app/o/[slug]/equipo/[id]/pantalla.tsx`): arriba su propio cobro y cuenta regresiva, luego la barra del quórum (un círculo por plaza: gris si falta unirse, ámbar si falta pagar, verde si pagó) y el botón "Invitar a mi equipo". La barra se actualiza cada 2 s con `/api/e/[token]/equipo`, que solo devuelve iniciales, estados y conteos: nunca alias completos ni celulares.
 
 ## Identidad visual
 

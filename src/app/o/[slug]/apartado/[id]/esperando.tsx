@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { EquipoPublico } from "@/lib/apartados/estado";
+import { usePublicarEquipo } from "../../equipo/[id]/en-vivo";
 import { useConsultaEstado } from "./use-consulta-estado";
 
 const CADA_MS = 2000;
@@ -22,6 +24,8 @@ export function Esperando({
   etiqueta = "Esperando tu pago",
   pagadosIniciales,
   urlEstado,
+  tituloConfirmado = "¡Ya quedaste!",
+  textoConfirmado = "Recibimos tu pago. Preparando tu comprobante…",
 }: {
   id: string;
   alias: string;
@@ -34,11 +38,15 @@ export function Esperando({
   pagadosIniciales?: number;
   // Ruta de la consulta de estado, si no es la del apartado por id.
   urlEstado?: string;
+  tituloConfirmado?: string;
+  textoConfirmado?: string;
 }) {
   const router = useRouter();
   const [vence, setVence] = useState(venceEn);
   const [restante, setRestante] = useState<number | null>(null);
   const [confirmado, setConfirmado] = useState(false);
+  // Dentro de la pantalla del equipo: alimenta la barra del quórum.
+  const publicarEquipo = usePublicarEquipo();
 
   // Cuenta regresiva.
   useEffect(() => {
@@ -55,6 +63,8 @@ export function Esperando({
     cadaMs: CADA_MS,
     alRecibir: (datos) => {
       if (typeof datos.vencimiento === "string") setVence(datos.vencimiento);
+      const equipo = (datos as { equipo?: EquipoPublico }).equipo;
+      if (equipo && publicarEquipo) publicarEquipo(equipo);
       if (datos.estado === "confirmado") setConfirmado(true);
       else if (pagadosIniciales !== undefined && typeof datos.pagados === "number" && datos.pagados !== pagadosIniciales) {
         router.refresh();
@@ -71,9 +81,9 @@ export function Esperando({
   if (confirmado) {
     return (
       <section className="mt-4 rounded-3xl bg-verde p-6 text-white shadow-xl shadow-verde/20 transition-colors duration-500 motion-reduce:transition-none">
-        <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight">¡Ya quedaste!</h1>
+        <h1 className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight">{tituloConfirmado}</h1>
         <p className="mt-2 text-sm opacity-90" role="status">
-          Recibimos tu pago. Preparando tu comprobante…
+          {textoConfirmado}
         </p>
       </section>
     );
