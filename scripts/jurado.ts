@@ -204,7 +204,8 @@ const NOMBRES = [
   "Andrés", "Bere", "César", "Diana", "Edgar", "Flor", "Gus", "Hilda", "Iván", "Juli",
 ];
 let siguienteNombre = 0;
-const alias = () => NOMBRES[siguienteNombre++ % NOMBRES.length];
+// Se ven como ejemplos en el panel, el CSV y los comprobantes: "Ana (ejemplo)".
+const alias = () => `${NOMBRES[siguienteNombre++ % NOMBRES.length]} (ejemplo)`;
 
 type Oferta = { id: string; unit_price_cents: number };
 
@@ -330,7 +331,7 @@ async function equipo(
     holder_alias: capitan,
     status: opciones.estado,
     units: 1,
-    team_name: opciones.nombre,
+    team_name: `${opciones.nombre} (ejemplo)`,
     payment_mode: opciones.modo,
     expected_members: integrantes,
     total_cents: total,

@@ -6,6 +6,7 @@ import { LogoEnlace } from "@/components/logo";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Etiqueta } from "@/components/ui/etiqueta";
+import { TEXTO_EJEMPLO, esEjemploJurado } from "@/lib/ofertas/demo";
 import { Cargando, Esqueleto, EstadoVacio } from "@/components/ui/estados";
 import { Barra, Pagina, Titulo } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -192,6 +193,11 @@ async function Contenido({ searchParams }: Pick<PageProps<"/panel">, "searchPara
                           {o.min_units ? " · Todo o nada" : ""}
                         </p>
                         <p className="mt-0.5 line-clamp-2 font-titulo text-lg leading-snug font-semibold">{o.nombre}</p>
+                        {esEjemploJurado(o.slug) ? (
+                          <Etiqueta tono="gris" className="mt-1.5 whitespace-normal">
+                            {TEXTO_EJEMPLO}
+                          </Etiqueta>
+                        ) : null}
                       </div>
                       <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
                     </div>

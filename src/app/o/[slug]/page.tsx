@@ -10,7 +10,7 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Barra, Pagina } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { ApartadosGuardados } from "@/components/apartados/guardados";
-import { esDemo } from "@/lib/ofertas/demo";
+import { TEXTO_EJEMPLO, esDemo, esEjemploJurado } from "@/lib/ofertas/demo";
 import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, concordar, formatearPesos as pesos, textosUnidad, type TextosUnidad } from "@/lib/ofertas/textos";
@@ -124,7 +124,9 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           {o.min_units ? (
             <span className="rounded-full bg-ambar/15 px-3 py-1 text-xs font-semibold text-ambar">Todo o nada</span>
           ) : null}
-          {esDemo(slug) ? (
+          {esEjemploJurado(slug) ? (
+            <span className="rounded-full bg-hueso px-3 py-1 text-xs font-semibold text-tinta">{TEXTO_EJEMPLO}</span>
+          ) : esDemo(slug) ? (
             <span className="rounded-full border border-hueso/20 px-3 py-1 text-xs font-medium text-hueso/70">
               Demostración
             </span>

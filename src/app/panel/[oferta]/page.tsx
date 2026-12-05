@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { claseBoton } from "@/components/ui/boton";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Pagina, Titulo } from "@/components/ui/pagina";
+import { TEXTO_EJEMPLO, esEjemploJurado } from "@/lib/ofertas/demo";
 import { TEXTOS_TIPO, type TipoOferta, textosUnidad } from "@/lib/ofertas/textos";
 import { cargarDetalle, cargarOfertaPropia, esquemaIdOferta } from "@/lib/panel/datos";
 import { createClient } from "@/lib/supabase/server";
@@ -71,6 +72,11 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
         {oferta.min_units ? ` · mín. ${oferta.min_units}` : ""}
       </p>
       <Titulo className="mt-1 lg:text-[2.25rem]">{oferta.name}</Titulo>
+      {esEjemploJurado(oferta.slug) ? (
+        <Aviso tipo="info" titulo={TEXTO_EJEMPLO} className="mt-3">
+          Los apartados, pagos y personas de esta oferta son ficticios: ningún cobro pasó por pey.
+        </Aviso>
+      ) : null}
       <div className="mt-3 flex items-center justify-between gap-3">
         <Link
           href={`/o/${oferta.slug}`}

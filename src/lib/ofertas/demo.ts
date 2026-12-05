@@ -7,5 +7,9 @@ export const SLUGS_DEMO = {
   producto: "demo-producto",
 } as const;
 
-// También las de la cuenta del jurado (scripts/jurado.ts), que llevan slug "jurado-".
-export const esDemo = (slug: string) => slug.startsWith("demo-") || slug.startsWith("jurado-");
+export const esDemo = (slug: string) => slug.startsWith("demo-");
+
+// Ofertas de ejemplo de la cuenta del jurado (scripts/jurado.ts): slug "jurado-"
+// y actividad simulada. Se marcan con este texto en la oferta pública y el panel.
+export const esEjemploJurado = (slug: string) => slug.startsWith("jurado-");
+export const TEXTO_EJEMPLO = "Oferta de ejemplo · actividad simulada";
