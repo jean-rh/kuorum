@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { TERMINOS_VERSION } from "@/lib/legal";
 import { CAMPOS_OFERTA, validarOferta, type CampoOferta } from "@/lib/ofertas/esquema";
 import { conSufijo, slugBase } from "@/lib/ofertas/slug";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type EstadoNuevaOferta = {
@@ -66,12 +67,17 @@ export async function crearOferta(
       : {}),
   };
 
+  // El organizador no escribe en offers con su sesión (0024_ofertas_servidor.sql):
+  // así nadie se salta esta validación con la API de Supabase. Se inserta con
+  // service_role, ya validado y con owner_id de la sesión verificada (getClaims
+  // revisa la firma del token); nada de la fila viene sin pasar por zod.
+  const admin = createAdminClient();
+
   // Primero el slug "limpio"; si ya existe (23505), con sufijo aleatorio.
-  // No se puede consultar antes: RLS no deja ver ofertas privadas de otros.
   const base = slugBase(d.nombre);
   for (let intento = 0; intento < 5; intento++) {
     const slug = intento === 0 ? base : conSufijo(base);
-    const { error } = await supabase.from("offers").insert({ ...fila, slug });
+    const { error } = await admin.from("offers").insert({ ...fila, slug });
 
     if (!error) redirect(`/panel?creada=${encodeURIComponent(slug)}`);
     if (error.code === "23505" && error.message.includes("slug")) continue;

@@ -136,6 +136,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - Encabezados en `next.config.ts` para todas las respuestas: CSP sin nonces (los nonces obligan a renderizar todo en cada petición y no van con Partial Prefetching; los scripts en línea de Next llevan `'unsafe-inline'`), `frame-ancestors 'none'` y `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (las rutas llevan tokens), `X-Content-Type-Options: nosniff` y `Permissions-Policy`. `connect-src` solo permite el propio sitio y el origen de `NEXT_PUBLIC_SUPABASE_URL`; las imágenes, el propio sitio, `data:` y `blob:` (los QR de pey llegan como data:). Si agregas un script, fuente o servicio externo, agrégalo a la CSP.
 - Texto del organizador dentro de un `<script>` (JSON-LD): siempre con `jsonSeguro` de `src/lib/seo/json-ld.tsx`.
 - Redirecciones con rutas que vienen del usuario: siempre con `rutaInternaSegura` (`src/lib/redireccion.ts`).
+- `offers` es de solo lectura desde el navegador (`supabase/migrations/0024_ofertas_servidor.sql`): el organizador no tiene INSERT, UPDATE ni DELETE con su sesión, para que nadie se salte zod con la API de Supabase. "Nueva oferta" inserta con service_role después de validar, con `owner_id` de la sesión verificada (`getClaims`). Cualquier edición futura de ofertas va igual: server action, zod y revisar que el dueño sea el de la sesión.
 
 ## Términos y privacidad
 

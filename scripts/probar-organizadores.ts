@@ -68,8 +68,10 @@ async function main() {
   const manana = new Date(Date.now() + 86_400_000).toISOString();
   const sufijo = randomUUID().slice(0, 8);
 
-  // A crea con su propia sesión una oferta publicada y un borrador.
-  const { data: ofertas, error: eOferta } = await sesionA
+  // Una oferta publicada y un borrador de A, creados como lo hace el servidor
+  // (service_role después de validar): desde 0024_ofertas_servidor.sql el
+  // organizador ya no escribe en offers con su sesión.
+  const { data: ofertas, error: eOferta } = await admin
     .from("offers")
     .insert([
       { owner_id: a.id, type: "evento", slug: `prueba-a-${sufijo}`, name: "Oferta de A", deadline: manana, unit_price_cents: 10_000, units: 5, published: true },
@@ -135,6 +137,20 @@ async function main() {
     pagosA.error ? describir(pagosA.error) : "ok",
   );
 
+  // --- A tampoco escribe directo en offers (se saltaría la validación) -------
+  await nadaVisible(
+    "A: crear una oferta sin pasar por el servidor",
+    sesionA
+      .from("offers")
+      .insert({ owner_id: a.id, type: "producto", slug: `prueba-a-directa-${sufijo}`, name: "Directa", deadline: manana, unit_price_cents: 100, units: 1, published: true })
+      .select("id"),
+  );
+  await nadaVisible(
+    "A: cambiar el precio de su oferta directo",
+    sesionA.from("offers").update({ unit_price_cents: 1 }).eq("id", ofertaA).select("id"),
+  );
+  await nadaVisible("A: borrar su oferta directo", sesionA.from("offers").delete().eq("id", borradorA).select("id"));
+
   // --- B, con su sesión, no ve ni toca nada de A ----------------------------
   const resumenB = await sesionB.rpc("mis_ofertas_resumen");
   const idsB = ((resumenB.data as { id: string }[] | null) ?? []).map((o) => o.id);
@@ -175,8 +191,12 @@ async function main() {
     resolverB.error ? `rechazado (${resolverB.error.message})` : "¡LO RESOLVIÓ!",
   );
 
-  const { data: ofertaTrasB } = await admin.from("offers").select("name, owner_id").eq("id", ofertaA).single();
-  anotar("La oferta de A sigue intacta", ofertaTrasB?.name === "Oferta de A" && ofertaTrasB?.owner_id === a.id, ofertaTrasB?.name ?? "¡ya no existe!");
+  const { data: ofertaTrasB } = await admin.from("offers").select("name, owner_id, unit_price_cents").eq("id", ofertaA).single();
+  anotar(
+    "La oferta de A sigue intacta",
+    ofertaTrasB?.name === "Oferta de A" && ofertaTrasB?.owner_id === a.id && ofertaTrasB?.unit_price_cents === 10_000,
+    ofertaTrasB ? `${ofertaTrasB.name}, ${ofertaTrasB.unit_price_cents} centavos` : "¡ya no existe!",
+  );
 
   // --- Control final: A sí puede resolver su pago ---------------------------
   const resolverA = await sesionA.rpc("resolver_pago", { p_num_ref: numRef });
