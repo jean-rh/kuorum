@@ -1,22 +1,34 @@
 import { BotonLink } from "@/components/ui/boton";
 import { Pagina } from "@/components/ui/pagina";
+import Link from "next/link";
 import { Tarjeta } from "@/components/ui/tarjeta";
+import { SLUGS_DEMO } from "@/lib/ofertas/demo";
 
-const MODOS = [
+// Cada caso de uso lleva a su oferta de demostración (npm run demos).
+const CASOS = [
   {
     titulo: "Pago individual",
     texto: "Cada quien aparta y paga su lugar con CoDi desde la app de su banco.",
     color: "bg-violeta",
+    slug: SLUGS_DEMO.evento,
   },
   {
     titulo: "Pago en grupo",
     texto: "El total se reparte y cada integrante paga su parte desde su celular.",
     color: "bg-verde",
+    slug: SLUGS_DEMO.equipos,
   },
   {
     titulo: "Todo o nada",
     texto: "Solo se cobra si se junta el mínimo. Si no, nadie paga.",
     color: "bg-ambar",
+    slug: SLUGS_DEMO.preventa,
+  },
+  {
+    titulo: "Producto limitado",
+    texto: "Pocas piezas: quien aparta primero y paga, se la lleva.",
+    color: "bg-coral",
+    slug: SLUGS_DEMO.producto,
   },
 ] as const;
 
@@ -33,17 +45,31 @@ export default function Inicio() {
         <BotonLink href="/panel/nueva" tamano="grande" ancho className="mt-6">
           Crear mi oferta
         </BotonLink>
+        <BotonLink
+          href={`/o/${SLUGS_DEMO.equipos}`}
+          variante="texto"
+          ancho
+          className="mt-2 text-hueso/80 hover:text-hueso"
+        >
+          Ver una oferta de ejemplo
+        </BotonLink>
       </Tarjeta>
 
-      <h2 className="mt-8 px-1 font-titulo text-lg font-semibold text-texto">Tres formas de cobrar</h2>
+      <h2 className="mt-8 px-1 font-titulo text-lg font-semibold text-texto">Pruébalo con una demo</h2>
       <ul className="mt-3 flex flex-col gap-3">
-        {MODOS.map((m) => (
-          <Tarjeta as="li" key={m.titulo} className="flex items-start gap-3">
-            <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${m.color}`} aria-hidden />
-            <span>
-              <span className="block font-titulo text-base font-semibold">{m.titulo}</span>
-              <span className="mt-0.5 block text-sm leading-relaxed text-texto/70">{m.texto}</span>
-            </span>
+        {CASOS.map((c) => (
+          <Tarjeta as="li" key={c.titulo} relleno="ninguno">
+            <Link
+              href={`/o/${c.slug}`}
+              className="flex items-start gap-3 rounded-tarjeta p-5 transition hover:bg-hundido active:scale-[0.99] motion-reduce:transition-none"
+            >
+              <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${c.color}`} aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-titulo text-base font-semibold">{c.titulo}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-texto/70">{c.texto}</span>
+                <span className="mt-2 block text-sm font-semibold text-violeta-texto">Ver la demo →</span>
+              </span>
+            </Link>
           </Tarjeta>
         ))}
       </ul>

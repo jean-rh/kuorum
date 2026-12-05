@@ -8,6 +8,7 @@ import { Etiqueta } from "@/components/ui/etiqueta";
 import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Barra, Pagina } from "@/components/ui/pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
+import { esDemo } from "@/lib/ofertas/demo";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, formatearPesos as pesos, textosUnidad } from "@/lib/ofertas/textos";
 import { cerrarSinMinimo } from "@/lib/quorum";
@@ -86,6 +87,11 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           </span>
           {o.min_units ? (
             <span className="rounded-full bg-ambar/15 px-3 py-1 text-xs font-semibold text-ambar">Todo o nada</span>
+          ) : null}
+          {esDemo(slug) ? (
+            <span className="rounded-full border border-hueso/20 px-3 py-1 text-xs font-medium text-hueso/70">
+              Demostración
+            </span>
           ) : null}
         </div>
 

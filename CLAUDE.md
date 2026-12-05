@@ -102,6 +102,11 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 - El comprobante de "¡Ya quedaste!" (folio `K-` + numRef) es un boleto con un QR que abre `/c/[codigo]`. `codigo` es `charges.comprobante_code` (`supabase/migrations/0017_comprobante.sql`): 64 hex aleatorios por cobro, nunca el folio. El QR se dibuja en el servidor (`qrComprobante` en `src/lib/comprobante/index.ts`); si el código no se puede leer, el comprobante sale sin QR.
 - `/c/[codigo]` es pública, con noindex (metadata y `X-Robots-Tag` en `next.config.ts`). Solo dice "Comprobante válido" (verde) si el cobro está `pagado`, el integrante sigue `pagado` y la reservación está `confirmado`; muestra oferta, alias, equipo, fecha de pago y estado actual. Si no existe, se devolvió o quedó por devolver: "Este comprobante no es válido" (coral). Nunca celulares ni montos.
 
+## Ofertas de demostración
+
+- `npm run demos -- <correo>` (`scripts/crear-demos.ts`) crea o actualiza, buscando por slug, `demo-evento`, `demo-equipos`, `demo-preventa` y `demo-producto`, publicadas a nombre del organizador con ese correo (debe haber entrado al panel una vez). No crea apartados ni pagos. Si un slug ya es de otra persona, no lo toca.
+- La portada lleva cada caso de uso a su demo y "Ver una oferta de ejemplo" a `demo-equipos`. Las ofertas con slug `demo-` muestran la etiqueta "Demostración" (`esDemo` en `src/lib/ofertas/demo.ts`).
+
 ## Identidad visual
 
 | Nombre | Hex | Uso sugerido |
