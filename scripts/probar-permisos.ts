@@ -1,5 +1,6 @@
 // Prueba lo que puede hacer cualquier persona con la llave pública (anon) y sin sesión.
-// Todo debe fallar o devolver vacío. No usa la llave service_role.
+// Todo debe fallar o devolver vacío, salvo el control de las columnas públicas
+// de las ofertas. No usa la llave service_role.
 // Uso: npx tsx scripts/probar-permisos.ts
 
 import { randomUUID } from "node:crypto";
@@ -85,6 +86,29 @@ async function main() {
   // Extras de solo lectura: lo demás que anon tampoco debería ver.
   await lecturaBloqueada("Leer reservations", supabase.from("reservations").select("*"));
   await lecturaBloqueada("Leer ofertas NO publicadas", supabase.from("offers").select("id").eq("published", false));
+
+  // Columnas privadas de las ofertas publicadas (0026_columnas_publicas.sql).
+  await lecturaBloqueada("Leer owner_id de las publicadas", supabase.from("offers").select("owner_id").eq("published", true).limit(1));
+  await lecturaBloqueada(
+    "Leer términos y created_at de las publicadas",
+    supabase.from("offers").select("terminos_version, terminos_aceptados_en, created_at").eq("published", true).limit(1),
+  );
+  await lecturaBloqueada("Leer todas las columnas (select *)", supabase.from("offers").select("*").eq("published", true).limit(1));
+
+  // Control: lo que sí debe poder leer, igual que /o/[slug], su imagen OG y el
+  // sitemap (columnas de src/lib/ofertas/publica.ts y src/app/sitemap.ts).
+  const publicas = await supabase
+    .from("offers")
+    .select(
+      "id, slug, type, name, description, deadline, unit_price_cents, units, group_size, min_units, max_per_person, payment_window_minutes, quorum_payment_minutes, quorum_reached_at, event_starts_at, event_ends_at, location_type, venue_name, venue_address, online_platform, updated_at",
+    )
+    .eq("published", true)
+    .limit(1);
+  resultados.push({
+    prueba: "Control: leer las columnas públicas",
+    ok: !publicas.error,
+    detalle: publicas.error ? `¡BLOQUEADO! ${describirError(publicas.error)}` : `ok (${publicas.data.length} fila(s))`,
+  });
 
   // Funciones del panel (0016_panel.sql): sin sesión, rechazadas o vacías.
   const ofertaCualquiera = randomUUID();

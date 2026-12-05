@@ -15,7 +15,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/panel/[ofer
   const duenoId = data?.claims?.sub;
   if (!duenoId) return Response.json({ error: "sin_sesion" }, { status: 401, headers: SIN_CACHE });
 
-  if (!(await cargarOfertaPropia(supabase, id.data, duenoId))) {
+  if (!(await cargarOfertaPropia(id.data, duenoId))) {
     return Response.json({ error: "no_encontrado" }, { status: 404, headers: SIN_CACHE });
   }
 

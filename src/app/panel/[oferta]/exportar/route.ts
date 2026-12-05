@@ -27,7 +27,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/panel/[oferta]/
   const duenoId = sesion?.claims?.sub;
   if (!duenoId) return new Response("Inicia sesión", { status: 401, headers: SIN_CACHE });
 
-  const oferta = await cargarOfertaPropia(supabase, id.data, duenoId);
+  const oferta = await cargarOfertaPropia(id.data, duenoId);
   if (!oferta) return new Response("No encontrado", { status: 404, headers: SIN_CACHE });
 
   const { data, error } = await supabase.rpc("exportar_apartados", { p_offer_id: id.data });

@@ -57,7 +57,7 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
   const duenoId = data?.claims?.sub;
   if (!duenoId) redirect(`/entrar?siguiente=/panel/${id.data}`);
 
-  const oferta = await cargarOfertaPropia(supabase, id.data, duenoId);
+  const oferta = await cargarOfertaPropia(id.data, duenoId);
   if (!oferta) notFound();
 
   const resultado = await cargarDetalle(supabase, id.data);

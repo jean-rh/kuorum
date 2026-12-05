@@ -1,12 +1,13 @@
 import "server-only";
 
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import type { ApartadoPanel, DetalleOferta, MetricasOferta, PagoPorAtender } from "./tipos";
 
-// Lecturas del panel. Siempre con el cliente de la sesión (llave anon +
-// cookies): las funciones de 0016_panel.sql filtran por auth.uid(), así que un
-// organizador solo recibe lo de sus propias ofertas.
+// Lecturas del panel. Con el cliente de la sesión (llave anon + cookies): las
+// funciones de 0016_panel.sql filtran por auth.uid(), así que un organizador
+// solo recibe lo de sus propias ofertas. La excepción es cargarOfertaPropia.
 
 type ClienteSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -20,10 +21,12 @@ const SIN_METRICAS: MetricasOferta = {
   pagos_medidos: 0,
 };
 
-// La oferta, solo si es del usuario. RLS también deja leer las publicadas de
-// otros: por eso se filtra por dueño.
-export async function cargarOfertaPropia(supabase: ClienteSupabase, ofertaId: string, duenoId: string) {
-  const { data, error } = await supabase
+// La oferta, solo si es del usuario. El navegador no puede leer owner_id
+// (0026_columnas_publicas.sql) y RLS también deja leer las publicadas de otros,
+// así que el dueño se revisa aquí con service_role. duenoId sale de getClaims,
+// que verifica la firma del token: nunca viene del navegador.
+export async function cargarOfertaPropia(ofertaId: string, duenoId: string) {
+  const { data, error } = await createAdminClient()
     .from("offers")
     .select("id, slug, type, name, deadline, units, group_size, min_units, unit_price_cents")
     .eq("id", ofertaId)
