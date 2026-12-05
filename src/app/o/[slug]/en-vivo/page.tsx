@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { esquemaSlug } from "@/lib/ofertas/publica";
 import type { TipoOferta } from "@/lib/ofertas/textos";
 import { cargarEnVivo, cargarOfertaPropiaPorSlug } from "@/lib/panel/datos";
 import { qrSvg } from "@/lib/qr";
+import { cerrarYCobrar } from "@/lib/quorum";
 import { absoluta } from "@/lib/sitio";
 import { createClient } from "@/lib/supabase/server";
 import { PantallaGrande } from "./pantalla";
@@ -35,6 +37,9 @@ async function Contenido({ params }: Pick<PageProps<"/o/[slug]/en-vivo">, "param
 
   const oferta = await cargarOfertaPropiaPorSlug(slug.data, duenoId);
   if (!oferta) notFound();
+  // Precio escalonado (0034): si ya pasó la fecha límite con el mínimo, abrir
+  // esta pantalla también cierra y cobra (la base revisa la fecha y que sea una sola vez).
+  if (oferta.quorum_reached_at) after(() => cerrarYCobrar(oferta.id));
 
   const inicial = await cargarEnVivo(supabase, oferta);
   const url = absoluta(`/o/${oferta.slug}`);

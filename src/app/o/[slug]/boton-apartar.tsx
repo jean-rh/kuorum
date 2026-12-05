@@ -47,7 +47,9 @@ const inicialEspera: EstadoEspera = {};
 export type DatosEquipo = { integrantes: number; total: string };
 
 // Todo o nada todavía sin alcanzar el mínimo (ya formateado en el servidor).
-export type DatosTodoONada = { nombre: string; minimo: string; fecha: string; plural: string };
+// `escalonada`: con precio escalonado el cobro no sale al juntarse el mínimo
+// sino al cierre, con el precio alcanzado (0034_precio_escalonado.sql).
+export type DatosTodoONada = { nombre: string; minimo: string; fecha: string; plural: string; escalonada?: boolean };
 
 // Cantidad por compra (no en equipos). `maximo` sale del servidor: lo que queda,
 // el máximo por persona y el tope de $1,000,000 por cobro. Solo es para la
@@ -102,7 +104,9 @@ export function BotonApartar({
   }
 
   if (todoONada) {
-    const explicacion = `No pagas nada hasta que se junten ${todoONada.minimo}. Si no se juntan antes del ${todoONada.fecha}, no se cobra a nadie.`;
+    const explicacion = todoONada.escalonada
+      ? `No pagas nada hasta el cierre. Los cobros se envían al cierre, con el precio alcanzado; si no se juntan ${todoONada.minimo} antes del ${todoONada.fecha}, no se cobra a nadie.`
+      : `No pagas nada hasta que se junten ${todoONada.minimo}. Si no se juntan antes del ${todoONada.fecha}, no se cobra a nadie.`;
     return (
       <>
         <div className={BARRA}>
@@ -539,6 +543,8 @@ function PantallaApuntado({
   const idTitulo = useId();
   const pantalla = useFocoAlAbrir<HTMLDivElement>();
   const faltan = Math.max(0, apuntado.minimo - apuntado.compromisos);
+  // Con escalones nadie recibe cobro al juntarse el mínimo: llega al cierre.
+  const cobroYa = apuntado.alcanzoMinimo && !datos.escalonada;
   const porcentaje = Math.min(100, Math.round((apuntado.compromisos / apuntado.minimo) * 100));
   const n = (x: number) => x.toLocaleString("es-MX");
 
@@ -585,9 +591,11 @@ function PantallaApuntado({
           ¡Ya estás apuntado!
         </h2>
         <p className="mt-2 text-center text-[0.95rem] leading-relaxed text-texto/70">
-          {apuntado.alcanzoMinimo
+          {cobroYa
             ? "¡Contigo se juntó el mínimo! Revisa la app de tu banco: te va a llegar tu cobro CoDi."
-            : `No pagas nada todavía. Si no se juntan ${datos.minimo} antes del ${datos.fecha}, no se cobra a nadie.`}
+            : datos.escalonada
+              ? "No pagas nada todavía. Los cobros se envían al cierre, con el precio alcanzado: entre más se junten, más baja."
+              : `No pagas nada todavía. Si no se juntan ${datos.minimo} antes del ${datos.fecha}, no se cobra a nadie.`}
         </p>
 
         <Tarjeta as="div" className="mt-8">
@@ -608,24 +616,26 @@ function PantallaApuntado({
         </Tarjeta>
 
         <p className="mt-4 text-center text-sm leading-relaxed text-texto/70">
-          {apuntado.alcanzoMinimo
+          {cobroYa
             ? "En tu lugar ves tu cobro y cuánto tiempo te queda para pagar."
-            : "Guarda el link de tu lugar: ahí pagas cuando se junte el mínimo."}
+            : datos.escalonada
+              ? "Guarda el link de tu lugar: ahí pagas cuando cierre."
+              : "Guarda el link de tu lugar: ahí pagas cuando se junte el mínimo."}
         </p>
 
         <div className="mt-auto flex flex-col gap-3 pt-8">
           <Link
             href={apuntado.ruta}
             className={claseBoton(
-              apuntado.alcanzoMinimo ? { tamano: "grande", ancho: true } : { variante: "secundario", ancho: true },
+              cobroYa ? { tamano: "grande", ancho: true } : { variante: "secundario", ancho: true },
             )}
           >
-            {apuntado.alcanzoMinimo ? "Ir a pagar" : "Ver mi lugar"}
+            {cobroYa ? "Ir a pagar" : "Ver mi lugar"}
           </Link>
           <Boton
             onClick={compartir}
-            variante={apuntado.alcanzoMinimo ? "secundario" : "principal"}
-            tamano={apuntado.alcanzoMinimo ? "normal" : "grande"}
+            variante={cobroYa ? "secundario" : "principal"}
+            tamano={cobroYa ? "normal" : "grande"}
             ancho
             aria-live="polite"
           >

@@ -17,6 +17,11 @@ export const CAMPOS_OFERTA = [
   "maximoPorPersona",
   "minutosPago",
   "minutosQuorum",
+  // Precio escalonado de Todo o nada (opcional, 0034_precio_escalonado.sql).
+  "escalon1Unidades",
+  "escalon1Precio",
+  "escalon2Unidades",
+  "escalon2Precio",
   // Solo eventos (0021_fecha_lugar.sql).
   "fechaEvento",
   "finEvento",
@@ -60,6 +65,25 @@ function entero(mensaje: string, min: number, max: number) {
     .pipe(z.number().int().min(min, mensaje).max(max, mensaje));
 }
 
+// "$1,250.50" -> 125050 centavos, sin pasar por flotantes.
+function precioEnCentavos(mensajeMinimo: string) {
+  return z
+    .string()
+    .transform((v) => v.replace(/[$,\s]/g, ""))
+    .pipe(z.string().regex(/^\d+(\.\d{1,2})?$/, "Escribe un precio en pesos, por ejemplo 250 o 199.50."))
+    .transform((v) => {
+      const [pesos, centavos = ""] = v.split(".");
+      return Number(pesos) * 100 + Number(centavos.padEnd(2, "0"));
+    })
+    .pipe(
+      z
+        .number()
+        .int()
+        .min(100, mensajeMinimo)
+        .max(PRECIO_MAXIMO_CENTAVOS, "El precio máximo es de $1,000,000.00."),
+    );
+}
+
 const esquema = z
   .object({
     tipo: z.enum(TIPOS_OFERTA, "Elige si es un evento, un producto o una preventa."),
@@ -71,22 +95,7 @@ const esquema = z
     descripcion: z.string().max(2000, "La descripción no puede pasar de 2,000 caracteres."),
     fechaLimite: fechaMx("Elige una fecha y hora límite.")
       .refine((f) => f.getTime() > Date.now() + 60 * 60 * 1000, "La fecha límite debe ser al menos dentro de una hora."),
-    // "$1,250.50" -> 125050 centavos, sin pasar por flotantes.
-    precio: z
-      .string()
-      .transform((v) => v.replace(/[$,\s]/g, ""))
-      .pipe(z.string().regex(/^\d+(\.\d{1,2})?$/, "Escribe un precio en pesos, por ejemplo 250 o 199.50."))
-      .transform((v) => {
-        const [pesos, centavos = ""] = v.split(".");
-        return Number(pesos) * 100 + Number(centavos.padEnd(2, "0"));
-      })
-      .pipe(
-        z
-          .number()
-          .int()
-          .min(100, "El precio mínimo es de $1.00.")
-          .max(PRECIO_MAXIMO_CENTAVOS, "El precio máximo es de $1,000,000.00."),
-      ),
+    precio: precioEnCentavos("El precio mínimo es de $1.00."),
     unidades: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max),
     personasPorEquipo: entero(
       "Las personas por equipo van de 1 a 100, sin decimales.",
@@ -99,6 +108,11 @@ const esquema = z
     minutosPago: entero("Los minutos para pagar van de 6 a 1,440 (24 horas).", 6, 1440),
     // Todo o nada: tiempo para pagar cuando se junta el mínimo.
     minutosQuorum: entero("El tiempo para pagar va de 6 a 1,440 minutos (24 horas).", 6, 1440),
+    // Precio escalonado: "si llegamos a 20, cuesta $80". Se revisa en superRefine.
+    escalon1Unidades: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
+    escalon1Precio: precioEnCentavos("El precio mínimo es de $1.00.").optional(),
+    escalon2Unidades: entero("Escribe un número entero entre 1 y 10,000.", UNIDADES.min, UNIDADES.max).optional(),
+    escalon2Precio: precioEnCentavos("El precio mínimo es de $1.00.").optional(),
     // Eventos: cuándo es y dónde. Se revisan en superRefine solo si es evento.
     fechaEvento: fechaMx("Elige la fecha y hora del evento.").optional(),
     finEvento: fechaMx("Elige una fecha y hora de término válidas.").optional(),
@@ -169,8 +183,75 @@ const esquema = z
         path: ["minimo"],
         message: `El mínimo no puede ser mayor que el total de ${plural} disponibles (${d.unidades}).`,
       });
+      return;
     }
+    revisarEscalones(d, ctx);
   });
+
+// Mismas reglas que offers_escalones_check (0034_precio_escalonado.sql): solo
+// con mínimo, cada escalón completo (cantidad y precio), mínimo < escalón 1 <
+// escalón 2 <= unidades y cada uno más barato que el anterior.
+function revisarEscalones(
+  d: {
+    tipo: (typeof TIPOS_OFERTA)[number];
+    personasPorEquipo: number;
+    unidades: number;
+    precio: number;
+    minimo?: number;
+    escalon1Unidades?: number;
+    escalon1Precio?: number;
+    escalon2Unidades?: number;
+    escalon2Precio?: number;
+  },
+  ctx: z.RefinementCtx,
+) {
+  const { plural } = textosUnidad(d.tipo, d.personasPorEquipo);
+  const error = (path: CampoOferta, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  const escalones = [
+    { n: 1, unidades: d.escalon1Unidades, precio: d.escalon1Precio, campoU: "escalon1Unidades", campoP: "escalon1Precio" },
+    { n: 2, unidades: d.escalon2Unidades, precio: d.escalon2Precio, campoU: "escalon2Unidades", campoP: "escalon2Precio" },
+  ] as const;
+  const hay = escalones.filter((e) => e.unidades !== undefined || e.precio !== undefined);
+  if (hay.length === 0) return;
+
+  if (d.minimo === undefined) {
+    error(hay[0].campoU, "El precio escalonado solo se puede usar con un mínimo de Todo o nada.");
+    return;
+  }
+  if (hay.some((e) => e.n === 2) && !hay.some((e) => e.n === 1)) {
+    error("escalon1Unidades", "Llena primero el escalón 1.");
+    return;
+  }
+
+  let anteriorUnidades = d.minimo;
+  let anteriorPrecio = d.precio;
+  let anteriorTexto = "el mínimo";
+  for (const e of hay) {
+    if (e.unidades === undefined) {
+      error(e.campoU, `Escribe a cuántos ${plural} baja el precio.`);
+      return;
+    }
+    if (e.precio === undefined) {
+      error(e.campoP, "Escribe el precio de este escalón.");
+      return;
+    }
+    if (e.unidades <= anteriorUnidades) {
+      error(e.campoU, `Debe ser mayor que ${anteriorTexto} (${anteriorUnidades}).`);
+      return;
+    }
+    if (e.unidades > d.unidades) {
+      error(e.campoU, `No puede ser mayor que el total de ${plural} (${d.unidades}).`);
+      return;
+    }
+    if (e.precio >= anteriorPrecio) {
+      error(e.campoP, e.n === 1 ? "Debe ser más barato que el precio base." : "Debe ser más barato que el escalón 1.");
+      return;
+    }
+    anteriorUnidades = e.unidades;
+    anteriorPrecio = e.precio;
+    anteriorTexto = "el escalón 1";
+  }
+}
 
 export type OfertaValidada = z.output<typeof esquema>;
 
@@ -194,6 +275,10 @@ export function validarOferta(
     maximoPorPersona: valores.maximoPorPersona || undefined,
     minutosPago: valores.minutosPago || "15",
     minutosQuorum: valores.minutosQuorum || "60",
+    escalon1Unidades: valores.escalon1Unidades || undefined,
+    escalon1Precio: valores.escalon1Precio || undefined,
+    escalon2Unidades: valores.escalon2Unidades || undefined,
+    escalon2Precio: valores.escalon2Precio || undefined,
     // Productos y preventas no llevan fecha ni ubicación: se ignora lo que llegue.
     fechaEvento: (valores.tipo === "evento" && valores.fechaEvento) || undefined,
     finEvento: (valores.tipo === "evento" && valores.finEvento) || undefined,

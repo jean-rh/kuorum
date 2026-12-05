@@ -68,7 +68,7 @@ const MENSAJES: Record<string, string> = {
   oferta_cerrada: "Esta oferta ya cerró.",
   oferta_no_encontrada: "No encontramos esta oferta.",
   solo_individual: "Esta oferta es por equipos: muy pronto vas a poder apartar desde aquí.",
-  todo_o_nada_no_disponible: "Esta oferta es Todo o nada: apúntate mientras se junta el mínimo.",
+  todo_o_nada_no_disponible: "Esta oferta es Todo o nada: apúntate con “Me apunto”.",
   minimo_alcanzado: "¡Ya se juntó el mínimo! Recarga la página para apartar tu lugar.",
   alias_invalido: "Revisa tu alias.",
   celular_invalido: "Revisa tu celular: deben ser 10 dígitos.",
@@ -221,7 +221,8 @@ export async function apuntarse(
   // Este compromiso juntó el mínimo: comprometerse ya pasó a todos a 'apartado'
   // en su transacción. Los cobros push se crean después de responder, uno por
   // persona; si alguno falla queda marcado para reintentar (src/lib/quorum.ts).
-  if (alcanzo_minimo) after(() => generarCobrosQuorum(oferta.id));
+  // Con precio escalonado (0034) no hay cobros todavía: salen al cierre.
+  if (alcanzo_minimo && !oferta.tier1_units) after(() => generarCobrosQuorum(oferta.id));
 
   // Vuelve a pintar la página con el marcador al día.
   refresh();

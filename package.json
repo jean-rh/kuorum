@@ -13,6 +13,7 @@
     "webhook:simular": "tsx scripts/simular-webhook.ts",
     "probar:permisos": "tsx scripts/probar-permisos.ts",
     "probar:organizadores": "tsx scripts/probar-organizadores.ts",
+    "probar:escalones": "npm run respaldo && node --conditions=react-server --import tsx scripts/probar-escalones.ts",
     "test:base-real": "npm run probar:permisos && npm run probar:organizadores",
     "demos": "tsx scripts/crear-demos.ts",
     "respaldo": "tsx scripts/respaldo.ts",

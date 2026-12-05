@@ -400,6 +400,55 @@ export function FormularioNuevaOferta({
         </Campo>
       ) : null}
 
+      {conMinimo ? (
+        <fieldset className="flex flex-col gap-4 lg:col-span-2">
+          <legend className="font-titulo text-base font-semibold">Precio escalonado (opcional)</legend>
+          <p className="-mt-2 text-sm text-texto/70">
+            Entre más se junten, más baja el precio para todos. Hasta 2 escalones; el precio base aplica al llegar
+            al mínimo. Con escalones, los cobros se envían al cierre (o cuando tú decidas cerrar) con el precio
+            alcanzado.
+          </p>
+          {([1, 2] as const).map((n) => {
+            const campoU = `escalon${n}Unidades` as const;
+            const campoP = `escalon${n}Precio` as const;
+            return (
+              <div key={n} className="grid grid-cols-2 gap-3">
+                <Campo etiqueta={`Escalón ${n}: si llegamos a`} error={err(campoU)} id={campoU}>
+                  <Entrada
+                    id={campoU}
+                    name={campoU}
+                    type="number"
+                    inputMode="numeric"
+                    step={1}
+                    min={UNIDADES.min}
+                    max={UNIDADES.max}
+                    defaultValue={v[campoU]}
+                    placeholder={n === 1 ? `Ej. 20 ${u.plural}` : `Ej. 30 ${u.plural}`}
+                    error={err(campoU)}
+                  />
+                </Campo>
+                <Campo etiqueta={`cuesta (por ${u.precioPor})`} error={err(campoP)} id={campoP}>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-texto/60">
+                      $
+                    </span>
+                    <Entrada
+                      id={campoP}
+                      name={campoP}
+                      inputMode="decimal"
+                      defaultValue={v[campoP]}
+                      placeholder={n === 1 ? "80" : "70"}
+                      className="pl-8"
+                      error={err(campoP)}
+                    />
+                  </div>
+                </Campo>
+              </div>
+            );
+          })}
+        </fieldset>
+      ) : null}
+
       <Campo
         etiqueta="Minutos para pagar"
         ayuda={
@@ -512,7 +561,7 @@ export function FormularioNuevaOferta({
     </form>
 
     <aside className="hidden lg:sticky lg:top-8 lg:block" aria-label="Vista previa">
-      <VistaPrevia vista={vista} tipo={tipo} personas={personasN} precio={precio} minimo={conMinimo ? minimo : ""} ubicacion={ubicacion} />
+      <VistaPrevia vista={vista} tipo={tipo} personas={personasN} precio={precio} minimo={conMinimo ? minimo : ""} ubicacion={ubicacion} escalonada={conMinimo} />
     </aside>
     </div>
   );

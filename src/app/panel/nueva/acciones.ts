@@ -47,6 +47,16 @@ export async function crearOferta(
     min_units: d.minimo ?? null,
     // Solo si se pidió: así también se puede crear con la base anterior a 0019.
     ...(d.maximoPorPersona !== undefined ? { max_per_person: d.maximoPorPersona } : {}),
+    // Precio escalonado solo si se pidió: así también se puede crear con la
+    // base anterior a 0034 (precio_escalonado.sql).
+    ...(d.escalon1Unidades !== undefined && d.escalon1Precio !== undefined
+      ? {
+          tier1_units: d.escalon1Unidades,
+          tier1_price_cents: d.escalon1Precio,
+          tier2_units: d.escalon2Unidades ?? null,
+          tier2_price_cents: d.escalon2Precio ?? null,
+        }
+      : {}),
     payment_window_minutes: d.minutosPago,
     quorum_payment_minutes: d.minutosQuorum,
     published: valores.publicar === "on",

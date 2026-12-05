@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { escalonesDe, precioVigente } from "@/lib/ofertas/escalones";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import type {
@@ -210,6 +211,11 @@ export async function cargarOfertaParaDuplicar(
 
   const texto = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   const cents = Number(data.unit_price_cents);
+  const pesosTexto = (v: unknown) => {
+    const n = Number(v);
+    if (v === null || v === undefined || !Number.isInteger(n)) return "";
+    return n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2);
+  };
   const ubicacion =
     data.location_type === "presencial" || data.location_type === "en_linea" ? data.location_type : "no_aplica";
   return {
@@ -223,6 +229,11 @@ export async function cargarOfertaParaDuplicar(
     maximoPorPersona: texto(data.max_per_person),
     minutosPago: texto(data.payment_window_minutes),
     minutosQuorum: texto(data.quorum_payment_minutes),
+    // Precio escalonado (0034); sin esas columnas quedan vacíos.
+    escalon1Unidades: texto(data.tier1_units),
+    escalon1Precio: pesosTexto(data.tier1_price_cents),
+    escalon2Unidades: texto(data.tier2_units),
+    escalon2Precio: pesosTexto(data.tier2_price_cents),
     ubicacion,
     lugar: texto(data.venue_name),
     direccion: texto(data.venue_address),
@@ -267,14 +278,19 @@ export async function cargarEnVivo(
   const juntados = avance?.juntados ?? null;
   const quorumAlcanzado =
     Boolean(oferta.quorum_reached_at) || (oferta.min_units !== null && (juntados ?? 0) >= oferta.min_units);
+  // Precio escalonado (0034): con el mínimo juntado siguen apuntados hasta el
+  // cierre (solo ahí hay compromisos después del quórum). Cuentan como dentro.
+  const escalonadaAbierta = quorumAlcanzado && filas.some((f) => f.estado === "comprometido");
   // Mientras se junta el mínimo, los apuntados también salen (todavía nadie paga).
-  const visibles = new Set(oferta.min_units !== null && !quorumAlcanzado ? ["confirmado", "comprometido"] : ["confirmado"]);
+  const visibles = new Set(
+    (oferta.min_units !== null && !quorumAlcanzado) || escalonadaAbierta ? ["confirmado", "comprometido"] : ["confirmado"],
+  );
 
   let confirmados = 0;
   const personas: PersonaEnVivo[] = [];
   for (const f of filas) {
     const cantidad = f.integrantes !== null ? 1 : Number(f.cantidad ?? 1);
-    if (f.estado === "confirmado") confirmados += cantidad;
+    if (f.estado === "confirmado" || (escalonadaAbierta && f.estado === "comprometido")) confirmados += cantidad;
     if (visibles.has(f.estado) && personas.length < MAXIMO_PERSONAS_EN_VIVO) {
       personas.push({ id: f.id, nombre: (f.integrantes !== null && f.equipo) || f.alias, cantidad });
     }
@@ -285,5 +301,56 @@ export async function cargarEnVivo(
     disponibles: avance?.disponibles ?? null,
     quorumAlcanzado,
     personas,
+  };
+}
+
+// "Cerrar y cobrar ahora" (precio escalonado, 0034_precio_escalonado.sql): lo
+// que necesita el panel para mostrar el botón y su confirmación. Mismo filtro
+// por dueño que cargarOfertaPropia. null si la oferta no tiene escalones (o la
+// base no tiene 0034).
+export type CierrePanel = {
+  // Ya se juntó el mínimo y no se ha cerrado: se puede cerrar y cobrar ahora.
+  disponible: boolean;
+  cerradaEn: string | null;
+  precioCierreCentavos: number | null;
+  // Lo que pasaría si se cierra ahora (solo para mostrar: el monto lo calcula la base).
+  cobros: number;
+  juntados: number;
+  precioActualCentavos: number;
+  conCantidad: boolean;
+};
+
+export async function cargarCierre(ofertaId: string, duenoId: string): Promise<CierrePanel | null> {
+  const admin = createAdminClient();
+  const { data: o, error } = await admin
+    .from("offers")
+    .select("id, unit_price_cents, quorum_reached_at, tier1_units, tier1_price_cents, tier2_units, tier2_price_cents, cierre_cobrado_at, precio_cierre_cents")
+    .eq("id", ofertaId)
+    .eq("owner_id", duenoId)
+    .maybeSingle();
+  if (error) {
+    if (error.code !== "42703") console.error("[panel] No se pudo leer el cierre", error.code, error.message);
+    return null;
+  }
+  const escalones = o ? escalonesDe(o) : [];
+  if (!o || escalones.length === 0) return null;
+
+  const { data: filas, error: e } = await admin
+    .from("reservations")
+    .select("units")
+    .eq("offer_id", ofertaId)
+    .eq("status", "comprometido");
+  if (e) console.error("[panel] No se pudieron contar los compromisos", e.code, e.message);
+  const compromisos = filas ?? [];
+  const juntados = compromisos.reduce((total, r) => total + Number(r.units), 0);
+
+  return {
+    disponible: Boolean(o.quorum_reached_at) && !o.cierre_cobrado_at && !e,
+    cerradaEn: o.cierre_cobrado_at,
+    precioCierreCentavos: o.precio_cierre_cents,
+    cobros: compromisos.length,
+    juntados,
+    precioActualCentavos: precioVigente(o.unit_price_cents, escalones, juntados),
+    conCantidad: compromisos.some((r) => Number(r.units) > 1),
   };
 }

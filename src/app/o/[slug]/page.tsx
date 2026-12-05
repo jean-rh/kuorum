@@ -18,7 +18,8 @@ import { TEXTO_EJEMPLO, esDemo, esEjemploJurado } from "@/lib/ofertas/demo";
 import { linkMapa, textoFechaEvento, textoUbicacion } from "@/lib/ofertas/evento";
 import { obtenerOfertaPublica, type OfertaPublica } from "@/lib/ofertas/publica";
 import { TEXTOS_TIPO, concordar, formatearPesos as pesos, textosUnidad, type TextosUnidad } from "@/lib/ofertas/textos";
-import { cerrarSinMinimo } from "@/lib/quorum";
+import { cerrarSinMinimo, cerrarYCobrar } from "@/lib/quorum";
+import { escalonesDe, precioVigente, siguienteEscalon, type Escalon } from "@/lib/ofertas/escalones";
 import { promoverFila } from "@/lib/espera";
 import { JsonLd, datosOferta } from "@/lib/seo/json-ld";
 import { BotonApartar } from "./boton-apartar";
@@ -98,7 +99,13 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       ? { ...publica, disponibles: Math.max(0, publica.disponibles - dados) }
       : publica;
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
-  const cerrada = new Date(o.deadline).getTime() <= Date.now();
+  const vencida = new Date(o.deadline).getTime() <= Date.now();
+  // Precio escalonado (0034): el organizador puede cerrar y cobrar antes de la fecha límite.
+  const cerrada = vencida || Boolean(o.cierre_cobrado_at);
+  const escalones = escalonesDe(o);
+  const escalonada = escalones.length > 0;
+  // Lo que se muestra; el monto que se cobra lo calcula la base al cerrar.
+  const precioActual = o.precio_cierre_cents ?? precioVigente(o.unit_price_cents, escalones, o.juntados ?? 0);
   const agotada = o.disponibles === 0;
   const u = textosUnidad(o.type, o.group_size);
   const enEquipo = o.group_size >= 2;
@@ -107,9 +114,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
   const quorum = estadoQuorum(o, cerrada);
   // Como los vencimientos: se calcula al consultar y la base se pone al día aparte.
   if (quorum === "cancelada") after(() => cerrarSinMinimo(o.id));
+  // Con escalones, el cobro sale al cierre: si ya pasó la fecha límite y nadie
+  // ha cerrado, esta visita cierra y manda los cobros (una sola vez, en la base).
+  if (escalonada && o.quorum_reached_at && !o.cierre_cobrado_at && vencida) after(() => cerrarYCobrar(o.id));
   const apuntarse =
-    quorum === "juntando" && o.min_units !== null && !enEquipo
-      ? { nombre: o.name, minimo: numero(o.min_units), fecha: fechaLarga(o.deadline), plural: u.plural }
+    (quorum === "juntando" || quorum === "bajando") && o.min_units !== null && !enEquipo
+      ? { nombre: o.name, minimo: numero(o.min_units), fecha: fechaLarga(o.deadline), plural: u.plural, escalonada }
       : undefined;
   // "Escríbele al organizador": solo si la oferta tiene WhatsApp (el número no llega a esta página).
   const conWhatsapp = await tieneWhatsapp(slug);
@@ -149,12 +159,12 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
         <p className="mt-3 flex items-center gap-2 text-sm text-hueso/70">
           <span className={`size-2 shrink-0 rounded-full ${cerrada ? "bg-coral" : "bg-verde"}`} aria-hidden />
           {cerrada ? "Cerró el " : o.event_starts_at ? "Aparta antes del " : "Cierra el "}
-          {fechaLarga(o.deadline)}
+          {fechaLarga(o.cierre_cobrado_at && o.cierre_cobrado_at < o.deadline ? o.cierre_cobrado_at : o.deadline)}
         </p>
 
         <div className="mt-6 border-t border-hueso/10 pt-5 lg:hidden">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(o.unit_price_cents)}</span>
+            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(precioActual)}</span>
             <span className="text-base text-hueso/70">por {u.precioPor}</span>
           </p>
           {enEquipo ? (
@@ -206,7 +216,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
       >
         <div className="hidden lg:block">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(o.unit_price_cents)}</span>
+            <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums">{pesos(precioActual)}</span>
             <span className="text-base text-texto/60">por {u.precioPor}</span>
           </p>
           {enEquipo ? (
@@ -226,25 +236,34 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
           <Disponibilidad o={o} u={u} agotada={agotada} className="max-lg:order-3" />
         ) : null}
 
-        {quorum ? <TodoONada o={o} plural={u.plural} estado={quorum} className="max-lg:order-4" /> : null}
+        {quorum ? (
+          <TodoONada
+            o={o}
+            plural={u.plural}
+            estado={quorum}
+            escalones={escalones}
+            precioActual={precioActual}
+            className="max-lg:order-4"
+          />
+        ) : null}
 
       <BotonApartar
         estado={quorum === "cancelada" ? "cancelada" : cerrada ? "cerrada" : agotada ? "agotada" : "abierta"}
         slug={slug}
         disponible={!o.min_units || quorum === "alcanzado"}
-        precio={pesos(o.unit_price_cents)}
+        precio={pesos(precioActual)}
         minutosPago={o.payment_window_minutes}
         equipo={
           enEquipo ? { integrantes: o.group_size, total: pesos(o.unit_price_cents * o.group_size) } : undefined
         }
         todoONada={apuntarse}
-        listaEspera={!enEquipo}
+        listaEspera={!enEquipo && !escalonada}
         cantidad={
           enEquipo
             ? undefined
             : {
                 maximo: maximoPorCompra(o),
-                precioCentavos: o.unit_price_cents,
+                precioCentavos: precioActual,
                 singular: u.singular,
                 plural: u.plural,
                 femenino: u.femenino,
@@ -263,7 +282,7 @@ async function Oferta({ params }: Pick<PageProps<"/o/[slug]">, "params">) {
                 disponibles: o.disponibles,
                 minimo: o.min_units,
                 juntados: o.juntados,
-                quorumAlcanzado: quorum === "alcanzado",
+                quorumAlcanzado: quorum === "alcanzado" || quorum === "bajando",
                 url: absoluta(`/o/${slug}`),
               }}
             />
@@ -385,11 +404,13 @@ function Disponibilidad({
   );
 }
 
-type EstadoQuorum = "juntando" | "alcanzado" | "cancelada";
+// "bajando": precio escalonado, ya se juntó el mínimo y sigue abierta (la gente
+// se sigue apuntando y el precio puede bajar; el cobro sale al cierre).
+type EstadoQuorum = "juntando" | "bajando" | "alcanzado" | "cancelada";
 
 function estadoQuorum(o: OfertaPublica, cerrada: boolean): EstadoQuorum | null {
   if (!o.min_units) return null;
-  if (o.quorum_reached_at) return "alcanzado";
+  if (o.quorum_reached_at) return escalonesDe(o).length > 0 && !cerrada ? "bajando" : "alcanzado";
   return cerrada ? "cancelada" : "juntando";
 }
 
@@ -397,20 +418,54 @@ function TodoONada({
   o,
   plural,
   estado,
+  escalones,
+  precioActual,
   className = "",
 }: {
   o: OfertaPublica;
   plural: string;
   estado: EstadoQuorum;
+  escalones: readonly Escalon[];
+  precioActual: number;
   className?: string;
 }) {
   const minimo = o.min_units ?? 0;
+  const escalonada = escalones.length > 0;
 
   if (estado === "alcanzado") {
     return (
       <Aviso tipo="exito" grande antetitulo="Todo o nada" titulo="¡Se juntó el mínimo! Revisa la app de tu banco" className={`mt-3 lg:mt-5 ${className}`} role="status">
-        Si te apuntaste, te llegó un cobro CoDi al celular que nos diste. Tienes{" "}
+        Si te apuntaste, te llegó un cobro CoDi al celular que nos diste
+        {escalonada ? <> con el precio alcanzado ({pesos(precioActual)} por cada uno)</> : null}. Tienes{" "}
         {minutos(o.quorum_payment_minutes)} para pagarlo; si no, tu lugar se libera para alguien más.
+      </Aviso>
+    );
+  }
+
+  if (estado === "bajando") {
+    const juntados = o.juntados ?? 0;
+    const siguiente = siguienteEscalon(escalones, juntados);
+    return (
+      <Aviso tipo="exito" grande antetitulo="Todo o nada · precio escalonado" titulo="¡Ya se juntó el mínimo! Va" className={`mt-3 lg:mt-5 ${className}`}>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-texto">
+          <span className="font-titulo text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">{numero(juntados)}</span>
+          <span className="text-base text-texto/70">{plural} apuntados</span>
+        </p>
+        <p className="mt-2 text-texto">
+          Precio actual: <strong className="tabular-nums">{pesos(precioActual)}</strong>
+          {siguiente ? (
+            <>
+              {" · "}
+              <strong className="text-verde-texto">
+                {numero(siguiente.faltan)} más y baja a {pesos(siguiente.escalon.precioCentavos)} para todos
+              </strong>
+            </>
+          ) : (
+            " · ya es el precio más bajo"
+          )}
+        </p>
+        <Escalones o={o} escalones={escalones} juntados={juntados} />
+        <p className="mt-3 text-texto/75">Los cobros se envían al cierre, con el precio alcanzado.</p>
       </Aviso>
     );
   }
@@ -448,10 +503,38 @@ function TodoONada({
           Mínimo: {numero(minimo)} {plural}
         </p>
       )}
+      {escalonada ? <Escalones o={o} escalones={escalones} juntados={juntados ?? 0} /> : null}
       <p className="mt-3 text-texto/75">
         Si no se juntan {numero(minimo)} {plural} antes de la fecha límite, no se cobra a nadie.
+        {escalonada ? " Los cobros se envían al cierre, con el precio alcanzado." : null}
       </p>
     </Aviso>
+  );
+}
+
+// Lista de precios: el base al llegar al mínimo y cada escalón, con el alcanzado marcado.
+function Escalones({ o, escalones, juntados }: { o: OfertaPublica; escalones: readonly Escalon[]; juntados: number }) {
+  const filas = [{ unidades: o.min_units ?? 0, precioCentavos: o.unit_price_cents }, ...escalones];
+  const vigente = precioVigente(o.unit_price_cents, escalones, juntados);
+  const alcanzado = (o.min_units ?? 0) <= juntados;
+  return (
+    <ul className="mt-3 flex flex-col gap-1 text-sm" aria-label="Precios por escalón">
+      {filas.map((f, i) => {
+        const actual = alcanzado && f.precioCentavos === vigente;
+        return (
+          <li key={f.unidades} className={`flex justify-between gap-3 ${actual ? "font-semibold text-texto" : "text-texto/70"}`}>
+            <span>
+              {i === 0 ? "Al llegar al mínimo" : "Si llegamos a"} ({numero(f.unidades)})
+              {actual ? <span className="sr-only"> (precio actual)</span> : null}
+            </span>
+            <span className="tabular-nums">
+              {actual ? "✓ " : ""}
+              {pesos(f.precioCentavos)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -13,8 +13,10 @@ import { MENSAJE_PAGOS_NO_DISPONIBLES, PEY_SIN_COBROS, rutaApartado } from "@/li
 import { qrComprobante } from "@/lib/comprobante";
 import { calendarioDelCobro } from "@/lib/comprobante/calendario";
 import { segundosConfirmacion, textoConfirmacion } from "@/lib/confirmacion";
-import { cerrarSinMinimo, cobrarApartado } from "@/lib/quorum";
+import { cerrarEscalonada, cerrarSinMinimo, cobrarApartado, generarCobrosQuorum } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { escalonesDe, precioVigente, siguienteEscalon } from "@/lib/ofertas/escalones";
+import { obtenerOfertaPublica } from "@/lib/ofertas/publica";
 import { Confirmado } from "./confirmado";
 import { RecordarApartado } from "@/components/apartados/guardados";
 import { EscribirOrganizador } from "@/components/escribir-organizador";
@@ -95,6 +97,24 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
       .maybeSingle<Fila>();
   let { data, error } = await leer();
 
+  // Precio escalonado (0034): un compromiso con la fecha límite vencida y el
+  // mínimo juntado. Esta visita cierra la oferta (una sola vez, en la base, con
+  // el precio del escalón alcanzado); su cobro sale abajo y el de los demás
+  // después de responder.
+  if (
+    data?.status === "comprometido" &&
+    data.offer?.slug === slug.data &&
+    data.offer.quorum_reached_at &&
+    // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
+    new Date(data.offer.deadline).getTime() <= Date.now()
+  ) {
+    const ofertaId = data.offer.id;
+    if (await cerrarEscalonada(ofertaId)) {
+      after(() => generarCobrosQuorum(ofertaId));
+      ({ data, error } = await leer());
+    }
+  }
+
   // Todo o nada: el cobro push del quórum falló (o no se ha creado). Se reintenta
   // aquí, al abrir la persona su link; cobrarApartado lo reclama, así que no se
   // duplica con la pasada que corre después del quórum.
@@ -171,13 +191,43 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
   }
 
   if (data.status === "comprometido") {
+    const cierre = new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(
+      new Date(data.offer.deadline),
+    );
+    // Precio escalonado (0034): el cobro sale al cierre. Lo que se muestra es
+    // el precio de hoy; el monto final lo calcula la base al cerrar.
+    const publica = await obtenerOfertaPublica(slug.data);
+    const escalones = publica ? escalonesDe(publica) : [];
+    if (publica && escalones.length > 0) {
+      const juntados = publica.juntados ?? 0;
+      const hoy = precioVigente(publica.unit_price_cents, escalones, juntados);
+      const siguiente = siguienteEscalon(escalones, juntados);
+      const yaSeJunto = Boolean(data.offer.quorum_reached_at);
+      return (
+        <Angosto>
+          {recordar}
+          <Estado
+            tono="destacada"
+            titulo={`¡Listo, ${vista.alias}! Estás apuntado`}
+            texto={`Todavía no pagas nada. Los cobros se envían al cierre (${cierre}), con el precio alcanzado, al celular •• •••• ${vista.celular4}. ${
+              yaSeJunto
+                ? `Ya se juntó el mínimo: hoy pagarías ${pesos(hoy * data.units)}${data.units > 1 ? ` (${pesos(hoy)} cada uno)` : ""}.`
+                : `Si no se juntan ${(data.offer.min_units ?? 0).toLocaleString("es-MX")} antes del cierre, no se cobra a nadie.`
+            }${siguiente ? ` ${siguiente.faltan.toLocaleString("es-MX")} más y baja a ${pesos(siguiente.escalon.precioCentavos)} para todos.` : ""}`}
+          />
+          <EsperandoMinimo id={data.id} escalonada />
+          <VolverALaOferta slug={slug.data} />
+          {duda()}
+        </Angosto>
+      );
+    }
     return (
       <Angosto>
         {recordar}
         <Estado
           tono="destacada"
           titulo={`¡Listo, ${vista.alias}! Estás apuntado`}
-          texto={`Todavía no pagas nada. Cuando se junte el mínimo, te llega un cobro CoDi de ${vista.monto} al celular •• •••• ${vista.celular4} y aquí ves cuánto tiempo tienes para pagar. Si no se junta antes del ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: ZONA }).format(new Date(data.offer.deadline))}, no se cobra a nadie.`}
+          texto={`Todavía no pagas nada. Cuando se junte el mínimo, te llega un cobro CoDi de ${vista.monto} al celular •• •••• ${vista.celular4} y aquí ves cuánto tiempo tienes para pagar. Si no se junta antes del ${cierre}, no se cobra a nadie.`}
         />
         <EsperandoMinimo id={data.id} />
         <VolverALaOferta slug={slug.data} />
@@ -186,10 +236,15 @@ async function Apartado({ params }: Pick<PageProps<"/o/[slug]/apartado/[id]">, "
     );
   }
 
-  // Si el apartado nació de un compromiso, su tiempo para pagar empezó al juntarse el mínimo.
+  // Si el apartado nació de un compromiso, su tiempo para pagar empezó al juntarse
+  // el mínimo o, con precio escalonado, al cierre: su primer cobro sale entonces.
   const quorum = data.offer.quorum_reached_at;
-  const inicio =
-    quorum && new Date(quorum).getTime() > new Date(data.created_at).getTime() ? quorum : data.created_at;
+  const primerCobro = quorum
+    ? [...integrante.charges].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.created_at
+    : undefined;
+  const inicio = [data.created_at, quorum, primerCobro]
+    .filter((f): f is string => Boolean(f))
+    .reduce((ultimo, f) => (new Date(f).getTime() > new Date(ultimo).getTime() ? f : ultimo));
   const vencido =
     data.status === "vencido" ||
     data.status === "cancelado" ||

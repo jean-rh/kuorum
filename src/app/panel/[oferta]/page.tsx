@@ -8,7 +8,11 @@ import { Cargando, Esqueleto } from "@/components/ui/estados";
 import { Pagina, Titulo } from "@/components/ui/pagina";
 import { TEXTO_EJEMPLO, esEjemploJurado } from "@/lib/ofertas/demo";
 import { TEXTOS_TIPO, type TipoOferta, textosUnidad } from "@/lib/ofertas/textos";
-import { cargarDetalle, cargarOfertaPropia, cargarWhatsappPropio, esquemaIdOferta } from "@/lib/panel/datos";
+import { cargarCierre, cargarDetalle, cargarOfertaPropia, cargarWhatsappPropio, esquemaIdOferta } from "@/lib/panel/datos";
+import { formatearPesos } from "@/lib/ofertas/textos";
+import { cerrarYCobrar } from "@/lib/quorum";
+import { after } from "next/server";
+import { CerrarYCobrar } from "./cerrar-cobrar";
 import { absoluta } from "@/lib/sitio";
 import { EditarWhatsapp } from "./whatsapp";
 import { createClient } from "@/lib/supabase/server";
@@ -63,15 +67,20 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
   const oferta = await cargarOfertaPropia(id.data, duenoId);
   if (!oferta) notFound();
 
-  const [resultado, whatsapp] = await Promise.all([
+  const [resultado, whatsapp, cierre] = await Promise.all([
     cargarDetalle(supabase, id.data),
     cargarWhatsappPropio(id.data, duenoId),
+    cargarCierre(id.data, duenoId),
   ]);
   const tipo = oferta.type as TipoOferta;
   const u = textosUnidad(tipo, oferta.group_size);
   // createClient() ya llamó a io(): la hora es la de esta petición.
   // eslint-disable-next-line react-hooks/purity -- después de io() corre en cada petición
-  const cerrada = new Date(oferta.deadline).getTime() <= Date.now();
+  const vencida = new Date(oferta.deadline).getTime() <= Date.now();
+  // Precio escalonado (0034): también cierra cuando el organizador cobra antes.
+  const cerrada = vencida || Boolean(cierre?.cerradaEn);
+  // Ya pasó la fecha límite con el mínimo y nadie ha cerrado: esta visita cierra y cobra.
+  if (cierre?.disponible && vencida) after(() => cerrarYCobrar(oferta.id));
   // "Compartir avance": solo publicada y mientras se puede apartar (los números van en vivo).
   const compartir = cerrada || !oferta.published
     ? null
@@ -135,6 +144,20 @@ async function Contenido({ params }: Pick<PageProps<"/panel/[oferta]">, "params"
           Revisa tu conexión y recarga la página.
         </Aviso>
       )}
+
+      {cierre?.disponible && !vencida ? (
+        <CerrarYCobrar
+          ofertaId={oferta.id}
+          cobros={cierre.cobros}
+          precioCentavos={cierre.precioActualCentavos}
+          conCantidad={cierre.conCantidad}
+          unidad={u.singular}
+        />
+      ) : cierre?.cerradaEn && cierre.precioCierreCentavos ? (
+        <Aviso tipo="exito" titulo="Oferta cerrada y cobrada" className="mt-6">
+          Se cobró con el precio alcanzado: {formatearPesos(cierre.precioCierreCentavos)} por {u.singular}.
+        </Aviso>
+      ) : null}
 
       {whatsapp.disponible ? <EditarWhatsapp ofertaId={oferta.id} actual={whatsapp.numero} /> : null}
     </section>

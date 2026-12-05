@@ -83,6 +83,63 @@ export async function cobrarApartado(reservacionId: string): Promise<boolean> {
   return false;
 }
 
+// Precio escalonado (0034_precio_escalonado.sql): con escalones el cobro no
+// sale al juntarse el mínimo sino al cierre, con el precio del escalón
+// alcanzado. cerrar_escalonada, con la oferta bloqueada y una sola vez, pone el
+// monto final en members.share_cents (lo calcula la base, nunca el navegador)
+// y marca los apartados con cobro_por_generar; aquí se mandan los cobros.
+//
+// Sin `anticipado` solo cierra si ya pasó la fecha límite (lo llaman las
+// pantallas de la oferta y el cron diario). Con `anticipado` es "Cerrar y
+// cobrar ahora" del panel: quien llama ya revisó que la sesión sea del dueño.
+export type Cierre = { cobros: number; precioCentavos: number; juntados: number };
+
+// Solo la base: cierra (si toca) y deja los apartados marcados para cobrar.
+// Regresa null si no había nada que cerrar (sin escalones, sin mínimo, ya
+// cerrada, todavía abierta o sin la migración).
+export async function cerrarEscalonada(
+  ofertaId: string,
+  { anticipado = false }: { anticipado?: boolean } = {},
+): Promise<Cierre | null> {
+  const { data, error } = await createAdminClient().rpc("cerrar_escalonada", {
+    p_offer_id: ofertaId,
+    p_anticipado: anticipado,
+  });
+  if (error) {
+    // PGRST202: a la base le falta 0034; no hay escalones que cerrar.
+    if (error.code !== "PGRST202") console.error("[escalones] cerrar_escalonada falló", { ofertaId, error: error.message });
+    return null;
+  }
+  const fila = (data as { cobros: number; precio_cents: number; juntados: number }[] | null)?.[0];
+  return fila ? { cobros: fila.cobros, precioCentavos: fila.precio_cents, juntados: fila.juntados } : null;
+}
+
+// Cierra y manda los cobros. Si la oferta ya estaba cerrada, igual reintenta
+// los cobros que quedaron marcados (pey falló o nadie los ha mandado).
+export async function cerrarYCobrar(
+  ofertaId: string,
+  opciones: { anticipado?: boolean } = {},
+): Promise<Cierre | null> {
+  const cierre = await cerrarEscalonada(ofertaId, opciones);
+  await generarCobrosQuorum(ofertaId);
+  return cierre;
+}
+
+// Respaldo del cron diario: cierra las ofertas con escalones cuya fecha límite
+// pasó sin que nadie abriera una pantalla, y reintenta sus cobros pendientes.
+export async function cerrarEscalonadasVencidas(): Promise<number> {
+  const { data, error } = await createAdminClient().rpc("escalonadas_por_cerrar");
+  if (error) {
+    if (error.code !== "PGRST202") console.error("[escalones] escalonadas_por_cerrar falló", error.message);
+    return 0;
+  }
+  let cerradas = 0;
+  for (const id of (data as string[] | null) ?? []) {
+    if (await cerrarYCobrar(id)) cerradas++;
+  }
+  return cerradas;
+}
+
 // La fecha límite pasó sin el mínimo: los compromisos quedan 'cancelado' en la
 // base (solo para tenerla al día; nadie recibió cobro).
 export async function cerrarSinMinimo(ofertaId: string): Promise<void> {

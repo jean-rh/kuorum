@@ -35,12 +35,28 @@ export type OfertaPublica = {
   // Todo o nada: tiempo para pagar al juntarse el mínimo y cuándo se juntó (null = todavía no).
   quorum_payment_minutes: number;
   quorum_reached_at: string | null;
+  // Precio escalonado (0034_precio_escalonado.sql): null sin escalones o sin la migración.
+  tier1_units: number | null;
+  tier1_price_cents: number | null;
+  tier2_units: number | null;
+  tier2_price_cents: number | null;
+  // Cuándo se cerró y cobró una oferta con escalones, y a qué precio.
+  cierre_cobrado_at: string | null;
+  precio_cierre_cents: number | null;
   disponibles: number | null;
   juntados: number | null;
 };
 
 const COLUMNAS_EVENTO = "event_starts_at, event_ends_at, location_type, venue_name, venue_address, online_platform";
+const COLUMNAS_ESCALONES =
+  "tier1_units, tier1_price_cents, tier2_units, tier2_price_cents, cierre_cobrado_at, precio_cierre_cents";
 type ColumnaNueva =
+  | "tier1_units"
+  | "tier1_price_cents"
+  | "tier2_units"
+  | "tier2_price_cents"
+  | "cierre_cobrado_at"
+  | "precio_cierre_cents"
   | "max_per_person"
   | "event_starts_at"
   | "event_ends_at"
@@ -63,9 +79,11 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
       .eq("published", true)
       .maybeSingle<Omit<OfertaPublica, "disponibles" | "juntados" | ColumnaNueva> & Partial<Pick<OfertaPublica, ColumnaNueva>>>();
 
-  // 42703: a la base todavía le falta 0021_fecha_lugar.sql o 0019_cantidad.sql;
-  // se lee sin esas columnas (sin fecha ni lugar, sin máximo por persona).
-  let { data: o, error } = await leer(`, max_per_person, ${COLUMNAS_EVENTO}`);
+  // 42703: a la base todavía le falta 0034_precio_escalonado.sql, 0021_fecha_lugar.sql
+  // o 0019_cantidad.sql; se lee sin esas columnas (sin escalones, sin fecha ni
+  // lugar, sin máximo por persona).
+  let { data: o, error } = await leer(`, max_per_person, ${COLUMNAS_EVENTO}, ${COLUMNAS_ESCALONES}`);
+  if (error?.code === "42703") ({ data: o, error } = await leer(`, max_per_person, ${COLUMNAS_EVENTO}`));
   if (error?.code === "42703") ({ data: o, error } = await leer(", max_per_person"));
   if (error?.code === "42703") ({ data: o, error } = await leer(""));
 
@@ -83,6 +101,12 @@ export const obtenerOfertaPublica = cache(async (slugCrudo: string): Promise<Ofe
     ...o,
     type: o.type as TipoOferta,
     max_per_person: o.max_per_person ?? null,
+    tier1_units: o.tier1_units ?? null,
+    tier1_price_cents: o.tier1_price_cents ?? null,
+    tier2_units: o.tier2_units ?? null,
+    tier2_price_cents: o.tier2_price_cents ?? null,
+    cierre_cobrado_at: o.cierre_cobrado_at ?? null,
+    precio_cierre_cents: o.precio_cierre_cents ?? null,
     event_starts_at: o.event_starts_at ?? null,
     event_ends_at: o.event_ends_at ?? null,
     location_type: o.location_type ?? null,

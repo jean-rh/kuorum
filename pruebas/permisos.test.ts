@@ -17,7 +17,7 @@ let ofertaBorradorA = "";
 
 // Columnas que leen /o/[slug], su imagen OG y el sitemap (0026_columnas_publicas.sql).
 const COLUMNAS_PUBLICAS =
-  "id, slug, type, name, description, deadline, unit_price_cents, units, group_size, min_units, max_per_person, payment_window_minutes, quorum_payment_minutes, quorum_reached_at, event_starts_at, event_ends_at, location_type, venue_name, venue_address, online_platform, updated_at";
+  "id, slug, type, name, description, deadline, unit_price_cents, units, group_size, min_units, max_per_person, payment_window_minutes, quorum_payment_minutes, quorum_reached_at, event_starts_at, event_ends_at, location_type, venue_name, venue_address, online_platform, tier1_units, tier1_price_cents, tier2_units, tier2_price_cents, cierre_cobrado_at, precio_cierre_cents, updated_at";
 
 before(async () => {
   db = await crearBaseLocal();

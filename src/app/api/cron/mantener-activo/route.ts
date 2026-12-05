@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { cerrarEscalonadasVencidas } from "@/lib/quorum";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const SIN_CACHE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -26,5 +27,8 @@ export async function GET(request: Request) {
     console.error("[cron mantener-activo] la consulta falló:", error.code, error.message);
     return Response.json({ ok: false }, { status: 503, headers: SIN_CACHE });
   }
-  return Response.json({ ok: true }, { headers: SIN_CACHE });
+  // Respaldo del precio escalonado: si nadie abrió una pantalla de la oferta
+  // después de su fecha límite, aquí se cierra y se mandan los cobros.
+  const cerradas = await cerrarEscalonadasVencidas();
+  return Response.json({ ok: true, cerradas }, { headers: SIN_CACHE });
 }

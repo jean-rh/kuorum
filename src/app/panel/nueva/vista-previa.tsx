@@ -14,6 +14,10 @@ export type Vista = {
   fechaLimite: string;
   unidades: string;
   maximoPorPersona: string;
+  escalon1Unidades: string;
+  escalon1Precio: string;
+  escalon2Unidades: string;
+  escalon2Precio: string;
 };
 
 export function vistaInicial(v: Record<string, string>): Vista {
@@ -25,6 +29,10 @@ export function vistaInicial(v: Record<string, string>): Vista {
     fechaLimite: v.fechaLimite ?? "",
     unidades: v.unidades ?? "",
     maximoPorPersona: v.maximoPorPersona ?? "",
+    escalon1Unidades: v.escalon1Unidades ?? "",
+    escalon1Precio: v.escalon1Precio ?? "",
+    escalon2Unidades: v.escalon2Unidades ?? "",
+    escalon2Precio: v.escalon2Precio ?? "",
   };
 }
 
@@ -42,6 +50,10 @@ export function leerVista(formulario: HTMLFormElement): Vista {
     fechaLimite: texto("fechaLimite"),
     unidades: texto("unidades"),
     maximoPorPersona: texto("maximoPorPersona"),
+    escalon1Unidades: texto("escalon1Unidades"),
+    escalon1Precio: texto("escalon1Precio"),
+    escalon2Unidades: texto("escalon2Unidades"),
+    escalon2Precio: texto("escalon2Precio"),
   };
 }
 
@@ -82,6 +94,7 @@ export function VistaPrevia({
   precio,
   minimo,
   ubicacion,
+  escalonada = false,
 }: {
   vista: Vista;
   tipo: TipoOferta;
@@ -89,6 +102,8 @@ export function VistaPrevia({
   precio: string;
   minimo: string;
   ubicacion: Ubicacion;
+  // Con mínimo: muestra los escalones que se vayan escribiendo.
+  escalonada?: boolean;
 }) {
   const u = textosUnidad(tipo, personas);
   const enEquipo = personas >= 2;
@@ -96,6 +111,12 @@ export function VistaPrevia({
   const unidades = entero(vista.unidades);
   const minimoN = entero(minimo);
   const maximo = entero(vista.maximoPorPersona);
+  const escalones = escalonada
+    ? [
+        { unidades: entero(vista.escalon1Unidades), precio: centavos(vista.escalon1Precio) },
+        { unidades: entero(vista.escalon2Unidades), precio: centavos(vista.escalon2Precio) },
+      ].filter((e): e is { unidades: number; precio: number } => e.unidades !== null && e.precio !== null)
+    : [];
   const evento = tipo === "evento" ? fechaLegible(vista.fechaEvento) : null;
   const cierre = fechaLegible(vista.fechaLimite);
   const donde =
@@ -171,6 +192,16 @@ export function VistaPrevia({
                   <span className="ml-1.5 text-base font-semibold text-ambar-texto">· faltan {minimoN}</span>
                 </p>
                 <Barra porcentaje={0} color="bg-ambar" className="mt-3 h-2" />
+                {escalones.length > 0 ? (
+                  <ul className="mt-3 flex flex-col gap-1 text-xs text-texto/70">
+                    {escalones.map((e) => (
+                      <li key={e.unidades}>
+                        Si llegamos a {e.unidades}: {formatearPesos(e.precio)} para todos
+                      </li>
+                    ))}
+                    <li className="text-texto/60">Los cobros se envían al cierre, con el precio alcanzado.</li>
+                  </ul>
+                ) : null}
               </>
             ) : (
               <>
