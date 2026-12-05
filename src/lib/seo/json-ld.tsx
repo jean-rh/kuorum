@@ -2,14 +2,21 @@ import type { OfertaPublica } from "@/lib/ofertas/publica";
 import { absoluta } from "@/lib/sitio";
 
 // Datos estructurados (schema.org) para buscadores y asistentes de IA.
-// "<" se escapa para que un texto de la oferta no pueda cerrar el <script>.
+//
+// Los textos de la oferta los escribe el organizador: "<", ">", "&" y los
+// separadores de línea Unicode (U+2028 y U+2029) salen como escapes de JSON
+// (barra invertida + u + 4 dígitos hex) para que nada pueda cerrar el <script>
+// ni abrir uno nuevo. El escape se arma con charCodeAt a propósito: un escape
+// Unicode escrito tal cual dentro de un string de JavaScript se convierte de
+// vuelta en "<" y no escaparía nada (ese fue el error de la versión anterior).
+const PELIGROSOS = /[<>&]|\p{Zl}|\p{Zp}/gu;
+
+export function jsonSeguro(datos: unknown): string {
+  return JSON.stringify(datos).replace(PELIGROSOS, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
 export function JsonLd({ datos }: { datos: Record<string, unknown> }) {
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(datos).replace(/</g, "\u003c") }}
-    />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonSeguro(datos) }} />;
 }
 
 const ORGANIZACION = { "@type": "Organization", name: "Kuorum", url: absoluta("/") };
