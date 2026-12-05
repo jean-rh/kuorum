@@ -161,8 +161,8 @@ async function PagoIntegrante({ params }: Pick<PageProps<"/e/[token]/pago/[integ
       {porDevolver ? (
         <Estado
           clase="bg-ambar text-tinta"
-          titulo="Recibimos tu pago, pero ya no había lugar"
-          texto="Tu pago llegó después de que venció el equipo y los lugares ya se habían ocupado. El organizador te va a devolver tu dinero."
+          titulo="Recibimos tu pago, pero el equipo no se completó"
+          texto={`${equipo} no terminó de pagar a tiempo y se liberó su lugar. El organizador te va a devolver tu parte.`}
         />
       ) : enRevision ? (
         <Estado

@@ -67,6 +67,7 @@ async function cargarOfertas(supabase: ClienteSupabase, duenoId: string) {
 
 type PagoPorAtender = {
   oferta: string;
+  equipo: string | null;
   alias: string;
   celular4: string;
   num_ref: string;
@@ -95,7 +96,8 @@ function PagosPorAtender({ pagos }: { pagos: PagoPorAtender[] }) {
               <div className="min-w-0">
                 <p className="truncate font-titulo text-base font-semibold text-tinta">{p.alias}</p>
                 <p className="truncate text-xs text-tinta/60">
-                  {p.oferta} · •• •••• {p.celular4}
+                  {p.oferta}
+                  {p.equipo ? ` · ${p.equipo}` : ""} · •• •••• {p.celular4}
                 </p>
               </div>
               <span className="shrink-0 rounded-full bg-ambar/20 px-2.5 py-1 text-xs font-semibold text-amber-800">
@@ -104,10 +106,12 @@ function PagosPorAtender({ pagos }: { pagos: PagoPorAtender[] }) {
             </div>
             <p className="mt-2 text-sm text-tinta/70">
               {p.estado === "reembolso_pendiente"
-                ? `Pagó ${formatearPesos(p.recibido ?? p.esperado)} cuando ya no había lugar. Hay que devolverle su dinero.`
+                ? p.equipo
+                  ? `Pagó ${formatearPesos(p.recibido ?? p.esperado)}, pero ${p.equipo} no se completó a tiempo y se liberó su lugar. Hay que devolverle su dinero.`
+                  : `Pagó ${formatearPesos(p.recibido ?? p.esperado)} cuando ya no había lugar. Hay que devolverle su dinero.`
                 : `Pagó ${formatearPesos(p.recibido ?? 0)} y se esperaban ${formatearPesos(p.esperado)}.`}
             </p>
-            <p className="mt-1 text-xs text-tinta/50">Referencia CoDi: {p.num_ref}</p>
+            <p className="mt-1 text-xs text-tinta/50">Folio K-{p.num_ref.padStart(7, "0")} · Referencia CoDi {p.num_ref}</p>
           </li>
         ))}
       </ul>

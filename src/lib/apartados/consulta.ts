@@ -38,7 +38,8 @@ export async function consultarEstado(filtro: { id: string } | { token: string }
   const estado = estadoPublico(data);
 
   // Ya venció pero sigue 'apartado' en la base: se marca 'vencido' ahí, con
-  // now() de la base (0008_vencer.sql). El lugar ya estaba libre de todos modos:
+  // now() de la base (0012_confirmar_equipos.sql; si es un equipo, quienes ya
+  // pagaron quedan en reembolso_pendiente). El lugar ya estaba libre de todos modos:
   // los conteos solo usan apartados con expires_at > now().
   if (estado === "vencido" && data.status === "apartado") {
     const { error: e } = await admin.rpc("vencer_apartados", { p_reservacion_id: data.id });

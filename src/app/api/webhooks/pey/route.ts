@@ -21,8 +21,15 @@ const eventoPago = z.object({
 
 const encabezadoId = z.string().min(1).max(200);
 
-// Resultados que regresa confirmar_pago (0007_confirmar.sql).
-const RESULTADOS_AVISO = new Set(["cobro_no_encontrado", "monto_distinto", "pago_repetido", "doble_pago", "reembolso_pendiente"]);
+// Resultados que regresa confirmar_pago (0012_confirmar_equipos.sql).
+const RESULTADOS_AVISO = new Set([
+  "cobro_no_encontrado",
+  "monto_distinto",
+  "pago_repetido",
+  "doble_pago",
+  "reembolso_pendiente",
+  "equipo_vencido",
+]);
 
 export async function POST(request: Request) {
   const secreto = process.env.PEY_WEBHOOK_SECRET;
