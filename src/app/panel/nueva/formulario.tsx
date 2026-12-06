@@ -40,7 +40,13 @@ export function FormularioNuevaOferta({
   const v = estado.valores ?? iniciales;
   const [verTodo, setVerTodo] = useState(false);
   // Un campo con error nunca queda oculto.
-  const oculto = (campo: CampoOferta) => !verTodo && ocultosPlantilla.includes(campo) && !estado.errores?.[campo];
+  // "Usa Todo o nada" muestra el mínimo aunque la plantilla lo oculte.
+  const [usarTodoONada, setUsarTodoONada] = useState(false);
+  const oculto = (campo: CampoOferta) =>
+    !verTodo &&
+    !(usarTodoONada && campo === "minimo") &&
+    ocultosPlantilla.includes(campo) &&
+    !estado.errores?.[campo];
   const hayOcultos = !verTodo && ocultosPlantilla.length > 0;
   const [tipo, setTipo] = useState<TipoOferta>(
     (TIPOS_OFERTA as readonly string[]).includes(v.tipo ?? "") ? (v.tipo as TipoOferta) : "evento",
@@ -62,6 +68,27 @@ export function FormularioNuevaOferta({
   // Lo demás que muestra la vista previa (nombre, fechas, lugar, unidades…),
   // leído del formulario en cada cambio. Solo es para ver: no se envía.
   const [vista, setVista] = useState<Vista>(() => vistaInicial(v));
+  const unidadesN = Number(vista.unidades);
+  // Sugerencia discreta: solo si se puede usar Todo o nada (1 persona por
+  // equipo y más de una unidad) y todavía no tiene mínimo.
+  const sugerirTodoONada =
+    individual && !conMinimo && !(Number.isInteger(unidadesN) && unidadesN === 1);
+
+  // Cambia a Todo o nada: muestra el mínimo, sugiere la mitad de las unidades
+  // y lo enfoca para editarlo. Solo es interfaz: el servidor valida igual.
+  function cambiarATodoONada() {
+    const sugerido =
+      Number.isInteger(unidadesN) && unidadesN >= 2 ? String(Math.ceil(unidadesN / 2)) : "";
+    setUsarTodoONada(true);
+    if (sugerido) setMinimo(sugerido);
+    requestAnimationFrame(() => {
+      const campo = document.getElementById("minimo");
+      if (!(campo instanceof HTMLInputElement)) return;
+      if (sugerido && campo.value.trim() === "") campo.value = sugerido;
+      campo.focus();
+      campo.select();
+    });
+  }
 
   return (
     // key: al volver con errores, React remonta los campos con los valores enviados.
@@ -378,6 +405,19 @@ export function FormularioNuevaOferta({
           <span className="text-texto/70">Todo o nada solo funciona con 1 persona por equipo.</span>
         </Aviso>
       )}
+
+      {sugerirTodoONada ? (
+        <p className="text-sm text-texto/70 lg:col-span-2">
+          ¿Quieres que el precio baje si se junta más gente?{" "}
+          <button
+            type="button"
+            onClick={cambiarATodoONada}
+            className="font-medium text-violeta-texto underline underline-offset-2 hover:no-underline"
+          >
+            Usa Todo o nada.
+          </button>
+        </p>
+      ) : null}
 
       {conMinimo ? (
         <Campo

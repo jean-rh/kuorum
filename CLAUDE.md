@@ -47,6 +47,7 @@ Kuorum es una plataforma para apartar y cobrar algo limitado (lugares de un even
 ## Plantillas y duplicar
 
 - `/panel/nueva` empieza con cuatro plantillas (`PLANTILLAS` en `src/lib/ofertas/plantillas.ts`, elegidas en `NuevaOferta`, `src/app/panel/nueva/nueva-oferta.tsx`): Preventa (Todo o nada, mínimo 15), Clase o taller (evento individual), Torneo o equipo (equipos de 5) y Pieza de Marketplace (1 pieza, 10 minutos para pagar), más "Empezar desde cero". Llenan el formulario con un ejemplo editable y fechas sugeridas, y ocultan lo que no aplica (`ocultos`; con valor, va en un input oculto). "Ver todas las opciones" los muestra y un campo con error nunca queda oculto. Solo es interfaz: el servidor valida igual.
+- Sin mínimo (y con 1 persona por equipo y más de 1 unidad), el formulario muestra "¿Quieres que el precio baje si se junta más gente? Usa Todo o nada.": el enlace (`cambiarATodoONada` en `src/app/panel/nueva/formulario.tsx`) muestra el mínimo aunque la plantilla lo oculte, sugiere la mitad de las unidades y lo enfoca.
 - "Duplicar" en cada tarjeta de `/panel` abre `/panel/nueva?duplicar=<id>`: `cargarOfertaParaDuplicar` (`src/lib/panel/datos.ts`, service_role filtrado por dueño) copia todo menos fechas, slug y actividad, y la deja sin "Publicar ahora" (borrador).
 
 ## Cantidad por compra
