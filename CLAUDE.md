@@ -223,6 +223,7 @@ Listadas en `.env.example` (solo nombres, sin valores). Los valores reales van e
 ## Operación
 
 - `npm run respaldo` (`scripts/respaldo.ts`): exporta todas las tablas que expone la API de Supabase (las descubre solo) y los usuarios de Auth (id, correo y fechas) a `respaldos/respaldo-<fecha>.json`. `respaldos/` está en `.gitignore` porque lleva celulares y correos. Las tablas que service_role no puede leer (`action_attempts` y `recovery_attempts`, hashes de 24 h) salen como omitidas. Solo lee. Córrelo antes de cualquier borrado o migración: la base es la misma en local y en producción.
+- `npm run piloto:resumen -- <slug>` (`scripts/piloto-resumen.ts`): solo lee, con service_role, y para una oferta imprime apartados por estado, confirmados (y unidades), cobros creados (y simulados), confirmación promedio y máxima (de `charges.created_at` a `webhook_at`, solo cobros pagados), cobros fallidos (`cancelado` sin `pey_charge_id`, como el panel), en revisión, por devolver y total cobrado. Nunca lee celulares ni alias.
 - Cron de Vercel (`vercel.json`, una vez al día, permitido en Hobby): `/api/cron/mantener-activo` hace una consulta ligera a `offers` para que Supabase gratis no pause el proyecto tras 7 días sin actividad. Revisa `CRON_SECRET` con comparación de tiempo constante y queda fuera del proxy. Se puede quitar cuando el proyecto pase a un plan de pago o ya no se use.
 
 ## Pruebas e integración continua

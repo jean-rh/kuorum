@@ -17,6 +17,7 @@
     "test:base-real": "npm run probar:permisos && npm run probar:organizadores",
     "demos": "tsx scripts/crear-demos.ts",
     "respaldo": "tsx scripts/respaldo.ts",
+    "piloto:resumen": "tsx scripts/piloto-resumen.ts",
     "jurado:crear": "tsx scripts/jurado.ts crear",
     "jurado:reiniciar": "npm run respaldo && tsx scripts/jurado.ts reiniciar"
   },
