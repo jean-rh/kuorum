@@ -31,10 +31,13 @@ export function PrimeraVezCodi({ metodo }: { metodo: "qr" | "push" }) {
     return () => clearTimeout(temporizador);
   }, []);
 
-  const ultimoPaso = metodo === "push" ? "Acepta la notificación de cobro de Kuorum." : "Escanea el QR de esta pantalla.";
+  const ultimoPaso =
+    metodo === "push"
+      ? "Acepta la notificación de cobro de Kuorum."
+      : "Elige Leer QR y escanea este código o, desde el celular, la imagen que guardaste en tu galería.";
   const pasos = [
     "Abre la app de tu banco.",
-    "Busca CoDi. A veces dice “Cobro Digital” o está dentro de Transferir.",
+    "Busca CoDi. A veces dice “Cobro Digital” o está dentro de Transferir. La primera vez hay que activarlo (solo una vez).",
     ultimoPaso,
   ];
 
@@ -88,9 +91,9 @@ export function PrimeraVezCodi({ metodo }: { metodo: "qr" | "push" }) {
           </ol>
 
           <p className="mt-4">
-            <span className="font-semibold text-texto">¿Tu banco te pide activar CoDi?</span> Es normal la primera vez.
-            Sigue los pasos que te muestra la app (suele pedirte confirmar tu cuenta o tu celular). Se hace una sola
-            vez y después ya puedes pagar.
+            <span className="font-semibold text-texto">Activa CoDi una vez en la app de tu banco.</span> Si nunca lo
+            has usado, la app te pide activarlo: sigue sus pasos (suele pedirte confirmar tu cuenta o tu celular). Se
+            hace una sola vez y después ya puedes pagar. Sin CoDi activado, el cobro a tu celular no te llega.
           </p>
 
           <p className="mt-3">

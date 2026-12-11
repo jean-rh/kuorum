@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { userAgent } from "next/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -10,8 +10,9 @@ import { Tarjeta, TarjetaEstado, type TonoTarjeta } from "@/components/ui/tarjet
 import type { Quien } from "@/lib/apartados/esquema";
 import { formatearPesos } from "@/lib/ofertas/textos";
 import { folio } from "@/lib/panel/tipos";
-import { metodoPorDispositivo } from "@/lib/cobros";
+import { COOKIE_RESPALDO_QR, esCelular, metodoPorDispositivo } from "@/lib/cobros";
 import { CambiarMetodo } from "./cambiar-metodo";
+import { GuardarQr } from "./guardar-qr";
 import { PrimeraVezCodi } from "./primera-vez-codi";
 
 // Piezas de servidor que comparten la pantalla del apartado individual y la del
@@ -63,10 +64,10 @@ export async function Pago({
   // misma pantalla (el propio y los de "Yo te cubro"): solo uno lo lleva.
   ayudaCodi?: boolean;
 }) {
+  const dispositivo = userAgent({ headers: await headers() }).device.type;
   if (!cobro || !cobro.method) {
-    // Sin cobro: el botón principal es el que toca por dispositivo (push en
-    // celular, QR en computadora) y el otro queda como enlace.
-    const preferido = metodoPorDispositivo(userAgent({ headers: await headers() }).device.type);
+    // Sin cobro: el botón principal es QR y el push queda como enlace.
+    const preferido = metodoPorDispositivo(dispositivo);
     const otro = preferido === "push" ? "qr" : "push";
     return (
       <Aviso tipo="error" grande titulo="Falta tu cobro CoDi" className="mt-3" role="status">
@@ -79,8 +80,17 @@ export async function Pago({
     );
   }
 
+  const enCelular = esCelular(dispositivo);
+  // Este QR se generó porque falló el push (generarCobro en src/lib/cobros.ts).
+  const respaldoQr = cobro.method === "qr" && (await cookies()).get(COOKIE_RESPALDO_QR)?.value === cobro.num_ref;
+
   return (
     <Tarjeta className="mt-3 lg:p-10">
+      {respaldoQr ? (
+        <Aviso tipo="advertencia" className="mb-4" role="status">
+          No pudimos mandarlo a tu celular, usa este QR.
+        </Aviso>
+      ) : null}
       {cobro.method === "push" ? (
         <>
           <h2 className="font-titulo text-lg leading-snug font-semibold">
@@ -94,10 +104,10 @@ export async function Pago({
       ) : (
         <>
           <h2 className="font-titulo text-lg font-semibold lg:text-center lg:text-3xl lg:font-bold">
-            Escanea con la app de tu banco
+            {enCelular && cobro.qr_image ? "Guarda el QR y págalo en la app de tu banco" : "Escanea con la app de tu banco"}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-texto/70 lg:text-center lg:text-base">
-            Abre CoDi en la app de tu banco y escanea este código para pagar{" "}
+            {enCelular && cobro.qr_image ? "Con este código pagas " : "Abre CoDi en la app de tu banco y escanea este código para pagar "}
             <span className="lg:font-semibold lg:text-texto">{monto}</span>.
           </p>
           {/* Negro sobre blanco también en modo oscuro: así lo leen las cámaras.
@@ -119,6 +129,14 @@ export async function Pago({
                   className="size-full [image-rendering:pixelated]"
                 />
               </QrAmpliable>
+              {enCelular ? (
+                <div className="mt-4">
+                  <GuardarQr base64={cobro.qr_image} nombre={`kuorum-${folio(cobro.num_ref)}.png`} />
+                  <p className="mt-2 text-center text-sm leading-relaxed text-texto/75">
+                    Abre la app de tu banco → CoDi → Leer QR → elige la imagen de tu galería.
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="mx-auto mt-4 flex aspect-square w-full max-w-64 items-center justify-center rounded-campo border border-borde bg-white p-3 lg:mt-8 lg:max-w-[22rem] lg:p-5">

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
 import { ErrorPey, VIGENCIA_MINIMA_SEGUNDOS, crearCobroPush, crearCobroQR } from "@/lib/pey";
 import { folio } from "@/lib/panel/tipos";
 import { mensajeDeError, registrar } from "@/lib/registro";
@@ -35,7 +36,7 @@ type Reservacion = {
 export type TipoReservacion = Reservacion["kind"];
 
 export type ResultadoCobro =
-  | { ok: true; tipo: TipoReservacion }
+  | { ok: true; tipo: TipoReservacion; respaldoQr?: boolean }
   | { ok: false; motivo: "no_vigente" | "fallo_cobro" | "pagos_no_disponibles" };
 
 // pey responde 400 INVALID_STATE cuando la llave no tiene CoDi habilitado
@@ -63,10 +64,24 @@ export function rutaIntegrante(token: string, integranteId: string): string {
   return `/e/${token}/pago/${integranteId}`;
 }
 
-// En celular no se puede escanear la propia pantalla: el cobro llega como push.
-export function metodoPorDispositivo(tipoDispositivo: string | undefined): MetodoCobro {
-  return tipoDispositivo === "mobile" || tipoDispositivo === "tablet" ? "push" : "qr";
+// QR siempre por defecto. En celular el push fallaba seguido durante el piloto,
+// así que también ahí sale el QR con "Guardar QR" para leerlo desde la galería (ver Pago en
+// src/app/o/[slug]/apartado/[id]/pago.tsx). El push queda como opción
+// secundaria: "Mejor mándamelo a mi celular".
+// Recibe el tipo de dispositivo por compatibilidad con quienes lo llaman.
+export function metodoPorDispositivo(tipoDispositivo?: string): MetodoCobro {
+  void tipoDispositivo;
+  return "qr";
 }
+
+export function esCelular(tipoDispositivo: string | undefined): boolean {
+  return tipoDispositivo === "mobile" || tipoDispositivo === "tablet";
+}
+
+// Cookie con el numRef del QR que se generó porque falló el push: la pantalla
+// de pago muestra "No pudimos mandarlo a tu celular, usa este QR" solo si el
+// cobro vigente es ese. No es dato personal y vence sola.
+export const COOKIE_RESPALDO_QR = "kuorum_respaldo_qr";
 
 // Crea el cobro CoDi de un apartado con el método pedido: en individual, el de
 // su único integrante; en equipo, el de `integranteId` o, sin él, el del
@@ -238,7 +253,41 @@ export async function generarCobro(
       .update({ status: "cancelado", fallo_tipo: falloTipo })
       .eq("id", cobro.id);
     if (eCancelar) await admin.from("charges").update({ status: "cancelado" }).eq("id", cobro.id);
-    return { ok: false, motivo: falloTipo === PEY_SIN_COBROS ? "pagos_no_disponibles" : "fallo_cobro" };
+    if (falloTipo === PEY_SIN_COBROS) return { ok: false, motivo: "pagos_no_disponibles" };
+
+    // Falló el push: en vez de un error, se genera el QR (cobro nuevo, con su
+    // propio numRef) y la pantalla lo explica.
+    if (metodo === "push") {
+      const respaldo = await generarCobro(reservacionId, "qr", { slugEsperado, integranteId, pagadorId });
+      if (respaldo.ok) {
+        try {
+          const { data: qr } = await admin
+            .from("charges")
+            .select("num_ref")
+            .eq("member_id", integrante.id)
+            .eq("status", "pendiente")
+            .eq("method", "qr")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (qr) {
+            (await cookies()).set(COOKIE_RESPALDO_QR, qr.num_ref, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: process.env.NODE_ENV === "production",
+              path: "/",
+              maxAge: 60 * 30,
+            });
+          }
+        } catch {
+          // Fuera de una acción (por ejemplo, desde after() del quórum) no se
+          // pueden escribir cookies: el QR sale sin el aviso.
+        }
+        return { ...respaldo, respaldoQr: true };
+      }
+      return respaldo;
+    }
+    return { ok: false, motivo: "fallo_cobro" };
   }
 
   // El cobro anterior (si cambió de método) ya no se muestra. pey no permite
